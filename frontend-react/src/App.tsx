@@ -114,9 +114,6 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Système',
     items: [
       { id: 'parametres', label: 'Paramètres', Icon: Settings },
-      { id: 'securite', label: 'Utilisateurs & sécurité', Icon: Lock },
-      { id: 'diagnostic', label: 'Diagnostic', Icon: Stethoscope },
-      { id: 'guide', label: 'Guide d’utilisation', Icon: BookOpen },
     ],
   },
 ];

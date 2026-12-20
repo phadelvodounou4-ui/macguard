@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   Check,
+  ChevronRight,
   Copy,
   EyeOff,
   KeyRound,
@@ -10,6 +12,7 @@ import {
   Power,
   RefreshCw,
   ShieldCheck,
+  Stethoscope,
 } from 'lucide-react';
 import type { MacGuardState, TetheringSettings, ThemeMode } from '../types';
 import { DEFAULT_TETHERING_SETTINGS, resolveTetheringSettings } from '../utils/tethering';
@@ -328,6 +331,7 @@ export function SettingsView({
   onSaveTetheringSettings,
   onRouterLogin,
   onRouterLogout,
+  navigate,
 }: ViewProps & {
   theme: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
@@ -783,6 +787,32 @@ export function SettingsView({
               </strong>{' '}
               adresses MAC par bande Wi-Fi. MacGuard vous alerte dès qu'une bande approche de la saturation.
             </p>
+          </Card>
+
+          <Card title="Plus d’options" subtitle="Sécurité, aide et diagnostic">
+            <div className="space-y-2">
+              {[
+                { id: 'securite' as const, label: 'Utilisateurs & sécurité', desc: 'Mots de passe et accès', Icon: Lock },
+                { id: 'diagnostic' as const, label: 'Diagnostic', desc: 'Vérifier le fonctionnement de l’app', Icon: Stethoscope },
+                { id: 'guide' as const, label: "Guide d’utilisation", desc: 'Aide et explications', Icon: BookOpen },
+              ].map(({ id, label, desc, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => navigate(id)}
+                  className="w-full flex items-center gap-3 p-3 rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-subtle)] text-left"
+                >
+                  <span className="w-10 h-10 rounded-[12px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-bold text-[var(--mg-ink)]">{label}</span>
+                    <span className="block text-[12px] text-[var(--mg-ink-secondary)]">{desc}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[var(--mg-ink-muted)] shrink-0" />
+                </button>
+              ))}
+            </div>
           </Card>
         </div>
       </div>
