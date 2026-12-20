@@ -1,0 +1,13 @@
+Signature de l'APK Android MacGuard (nouvelle clé, option 2)
+
+Fichier : mg-release.keystore (dans ce dossier)
+Alias   : macguard
+Mot de passe du keystore : macguard2026
+Mot de passe de la clé   : macguard2026
+Empreinte SHA-256 : 09:17:37:70:50:9F:91:66:53:1C:98:99:22:AC:4E:26:66:03:C1:06:5A:76:98:A2:FF:C4:12:11:B0:80:97:62
+
+ATTENTION : conservez ce fichier et ce mot de passe. Toute mise à jour future
+doit être signée avec la MÊME clé, sinon Android exigera la désinstallation.
+
+Schéma utilisé : APK Signature Scheme v3 (targetSdk 34).
+Outil : apksigner des Android build-tools 35 (téléchargé dans le temp).

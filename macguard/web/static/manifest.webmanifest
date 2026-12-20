@@ -1,0 +1,41 @@
+{
+  "name": "MacGuard — mes appareils Wi-Fi",
+  "short_name": "MacGuard",
+  "description": "Gérez simplement les appareils autorisés à se connecter à votre box Celtis",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6fb",
+  "theme_color": "#4f46e5",
+  "categories": ["utilities", "network"],
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Appareils autorisés",
+      "short_name": "Autorisés",
+      "url": "/#/autorises"
+    }
+  ]
+}

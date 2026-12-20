@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+  <meta name="description" content="MacGuard — gérez les appareils autorisés à se connecter à votre box.">
+  <title>MacGuard — gestion du Wi-Fi</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/v2/app.css">
+</head>
+
+<body>
+  <a class="skip" href="#view">Aller au contenu</a>
+
+  <!-- ============================================================ Icônes -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-list-filter" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+    <symbol id="i-router" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6.01 18H6"/><path d="M10.01 18H10"/><path d="M15 10v4"/><path d="M17.84 7.17a4 4 0 0 0-5.66 0"/><path d="M20.66 4.34a8 8 0 0 0-11.31 0"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/></symbol>
+    <symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  </svg>
+
+  <!-- ============================================================ Chargement -->
+  <div id="splash" class="splash" role="status" aria-live="polite">
+    <div class="splash-card">
+      <span class="splash-logo" data-icon="shield"></span>
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Connexion à MacGuard…</p>
+    </div>
+  </div>
+
+  <!-- ============================================================ Connexion -->
+  <section id="login-screen" class="login-screen" hidden aria-labelledby="login-title">
+    <div class="login-visual" aria-hidden="true">
+      <div class="login-orbit"></div>
+      <div class="login-orbit second"></div>
+      <div class="login-globe"></div>
+      <p class="login-quote">« Un réseau calme,<br>des accès maîtrisés. »</p>
+    </div>
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="login-logo" data-icon="shield"></span>
+        <div>
+          <p class="eyebrow">Box Celtis · Wi-Fi</p>
+          <h1 id="login-title">Bienvenue sur MacGuard</h1>
+        </div>
+      </div>
+      <p class="login-intro">Choisissez quels appareils peuvent utiliser votre Wi-Fi et programmez des fins d'accès en quelques clics.</p>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="login-password">Mot de passe de l'interface</label>
+          <div class="input-action">
+            <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Saisissez votre mot de passe" required>
+            <button type="button" id="toggle-password" class="icon-btn inside" aria-label="Afficher le mot de passe" title="Afficher le mot de passe">
+              <span data-icon="eye"></span>
+            </button>
+          </div>
+        </div>
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+        <button id="login-submit" class="btn primary block lg" type="submit">
+          <span data-icon="lock"></span><span>Se connecter</span>
+        </button>
+      </form>
+      <p class="login-help">Mot de passe oublié ? Vérifiez ou modifiez <code class="mono">WEB_PASSWORD</code> dans le fichier <code class="mono">.env</code>, puis redémarrez MacGuard.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ Application -->
+  <div id="app" class="shell" hidden>
+    <div id="nav-backdrop" class="nav-backdrop" hidden></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navigation principale">
+      <div class="side-brand">
+        <span class="brand-logo" data-icon="shield"></span>
+        <div class="brand-text">
+          <strong>MacGuard</strong>
+          <span>Box Celtis · Wi-Fi</span>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <p class="nav-label">Vue d'ensemble</p>
+        <a class="nav-link" href="#/tableau-de-bord" data-view="tableau-de-bord">
+          <span data-icon="layout-dashboard"></span><span>Tableau de bord</span>
+        </a>
+
+        <p class="nav-label">Appareils</p>
+        <a class="nav-link" href="#/connectes" data-view="connectes">
+          <span data-icon="wifi"></span><span>Appareils connectés</span>
+        </a>
+        <a class="nav-link" href="#/autorises" data-view="autorises">
+          <span data-icon="circle-check"></span><span>Appareils autorisés</span>
+        </a>
+        <a class="nav-link" href="#/filtrage" data-view="filtrage">
+          <span data-icon="shield"></span><span>Filtrage MAC</span>
+        </a>
+        <a class="nav-link" href="#/decouverte" data-view="decouverte">
+          <span data-icon="search"></span><span>Connecter un appareil</span>
+        </a>
+        <a class="nav-link" href="#/programmations" data-view="programmations">
+          <span data-icon="calendar"></span><span>Programmations</span>
+        </a>
+
+        <p class="nav-label">Réseau</p>
+        <a class="nav-link" href="#/surveillance" data-view="surveillance">
+          <span data-icon="activity"></span><span>Surveillance</span>
+        </a>
+        <a class="nav-link" href="#/historique" data-view="historique">
+          <span data-icon="clock"></span><span>Historique</span>
+        </a>
+        <a class="nav-link" href="#/routeur" data-view="routeur">
+          <span data-icon="router"></span><span>Infos routeur</span>
+        </a>
+
+        <p class="nav-label">Système</p>
+        <a class="nav-link" href="#/securite" data-view="securite">
+          <span data-icon="lock"></span><span>Utilisateurs & sécurité</span>
+        </a>
+        <a class="nav-link" href="#/parametres" data-view="parametres">
+          <span data-icon="settings"></span><span>Paramètres</span>
+        </a>
+        <a class="nav-link" href="#/diagnostic" data-view="diagnostic">
+          <span data-icon="stethoscope"></span><span>Diagnostic</span>
+        </a>
+      </nav>
+
+      <div class="side-footer">
+        <div id="side-router" class="side-router">
+          <span class="dot"></span>
+          <div><strong>Box</strong><span id="side-router-text">Connexion…</span></div>
+        </div>
+        <div class="side-tools">
+          <button id="theme-toggle" class="icon-btn" type="button" aria-label="Changer de thème" title="Changer de thème">
+            <span data-icon="moon"></span>
+          </button>
+          <a class="icon-btn" href="/classic" title="Ancienne interface" aria-label="Ouvrir l'ancienne interface">
+            <span data-icon="external-link"></span>
+          </a>
+          <button id="btn-logout-side" class="icon-btn" type="button" aria-label="Se déconnecter" title="Se déconnecter">
+            <span data-icon="logout"></span>
+          </button>
+        </div>
+        <p class="side-version">MacGuard 1.4 · <span id="side-time">—</span></p>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button id="nav-toggle" class="icon-btn only-mobile" type="button" aria-label="Ouvrir le menu" aria-expanded="false">
+          <span data-icon="menu"></span>
+        </button>
+        <div class="page-head">
+          <h1 id="page-title">Tableau de bord</h1>
+          <p id="page-sub">Vue d'ensemble de votre réseau Wi-Fi</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="conn-chip" class="chip" role="status" aria-live="polite">
+            <span class="dot"></span><span id="conn-text">Connexion…</span>
+          </span>
+          <button id="btn-refresh" class="icon-btn" type="button" aria-label="Actualiser les données" title="Actualiser">
+            <span data-icon="refresh"></span>
+          </button>
+          <button id="btn-add" class="btn primary" type="button">
+            <span data-icon="plus"></span><span class="hide-sm">Ajouter un appareil</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="banner" class="banner danger" hidden role="alert">
+        <span class="banner-icon" data-icon="alert-triangle"></span>
+        <div class="banner-body">
+          <strong id="banner-title">Impossible de joindre la box</strong>
+          <p id="banner-text">Vérifiez qu'elle est allumée et connectée au réseau.</p>
+        </div>
+        <button id="banner-retry" class="btn ghost sm" type="button">
+          <span data-icon="refresh"></span><span>Réessayer</span>
+        </button>
+      </div>
+
+      <div id="tether-banner" class="banner warning" hidden role="alert">
+        <span class="banner-icon" data-icon="zap"></span>
+        <div class="banner-body">
+          <strong>Consommation élevée détectée</strong>
+          <p id="tether-text"></p>
+        </div>
+      </div>
+
+      <div id="discovery-banner" class="banner warning" hidden role="status" aria-live="polite">
+        <span class="banner-icon" data-icon="wifi"></span>
+        <div class="banner-body">
+          <strong>Wi-Fi ouvert pour connecter un appareil</strong>
+          <p id="discovery-banner-text">Fermeture automatique dans quelques secondes.</p>
+        </div>
+        <button class="btn danger-soft sm" type="button" data-action="discovery-stop">
+          <span data-icon="x"></span><span>Fermer maintenant</span>
+        </button>
+      </div>
+
+      <main id="view" class="view" tabindex="-1"></main>
+
+      <footer class="footer">
+        <span>MacGuard · gestion du Wi-Fi de la box</span>
+        <span id="footer-status">Surveillance en attente…</span>
+      </footer>
+    </div>
+
+    <!-- Barre de navigation rapide mobile -->
+    <nav class="bottom-nav" aria-label="Navigation rapide mobile">
+      <a class="bottom-link" href="#/tableau-de-bord" data-view="tableau-de-bord">
+        <span data-icon="layout-dashboard"></span><span>Accueil</span>
+      </a>
+      <a class="bottom-link" href="#/connectes" data-view="connectes">
+        <span data-icon="wifi"></span><span>Connectés</span>
+      </a>
+      <a class="bottom-link" href="#/autorises" data-view="autorises">
+        <span data-icon="circle-check"></span><span>Autorisés</span>
+      </a>
+      <a class="bottom-link" href="#/decouverte" data-view="decouverte">
+        <span data-icon="search"></span><span>Connecter</span>
+      </a>
+      <button id="bottom-menu-btn" class="bottom-link" type="button" aria-label="Toutes les pages">
+        <span data-icon="menu"></span><span>Menu</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============================================================ Modale : ajouter -->
+  <dialog id="dlg-add" class="modal" aria-labelledby="add-title">
+    <form id="add-form" class="modal-card" novalidate>
+      <div class="modal-head">
+        <span class="modal-icon primary" data-icon="plus"></span>
+        <div>
+          <h2 id="add-title" class="modal-title">Ajouter un appareil</h2>
+          <p class="modal-text">Autorisez un appareil à se connecter à votre Wi-Fi.</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="field-label" for="add-name">Nom de l'appareil <span class="optional">(facultatif)</span></label>
+          <input type="text" id="add-name" maxlength="32" autocomplete="off" placeholder="Ex. Téléphone de Kofi">
+          <p class="hint">Choisissez un prénom ou un nom simple pour le reconnaître facilement.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="add-mac">Adresse MAC (identifiant Wi-Fi)</label>
+          <input type="text" id="add-mac" class="mono" inputmode="text" spellcheck="false" autocomplete="off" placeholder="A1:B2:C3:D4:E5:F6" aria-describedby="mac-help mac-feedback">
+          <p id="mac-help" class="hint">Suite de 12 chiffres/lettres unique à l'appareil. Exemple : A1:B2:C3:D4:E5:F6.</p>
+          <p id="mac-feedback" class="hint" role="status"></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="add-ssid">Réseau Wi-Fi (SSID)</label>
+          <select id="add-ssid"></select>
+          <p class="hint">Réseau 2,4 GHz ou 5 GHz sur lequel l'appareil va se connecter.</p>
+        </div>
+        <p id="add-error" class="form-error" role="alert" hidden></p>
+        <div class="note">
+          <span data-icon="info"></span>
+          <p><strong>Où trouver l'adresse MAC ?</strong><br>Android : Réglages › Wi-Fi › réseau › Adresse MAC.<br>iPhone : Réglages › Wi-Fi › (i) › Adresse Wi-Fi privée.</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" data-close="dlg-add">Annuler</button>
+        <button id="add-submit" class="btn primary" type="submit"><span data-icon="check"></span><span>Autoriser l'appareil</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============================================================ Modale : fin d'accès -->
+  <dialog id="dlg-exp" class="modal" aria-labelledby="exp-title">
+    <form id="exp-form" class="modal-card" novalidate>
+      <div class="modal-head">
+        <span class="modal-icon primary" data-icon="clock"></span>
+        <div>
+          <h2 id="exp-title" class="modal-title">Programmer une fin d'accès</h2>
+          <p id="exp-device" class="modal-text"></p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="field-label" for="exp-date">Date et heure de coupure automatique</label>
+          <input type="datetime-local" id="exp-date">
+          <div class="preset-row" role="group" aria-label="Durées rapides">
+            <button class="btn ghost sm" type="button" data-exp-preset="1">+1 h</button>
+            <button class="btn ghost sm" type="button" data-exp-preset="3">+3 h</button>
+            <button class="btn ghost sm" type="button" data-exp-preset="12">+12 h</button>
+            <button class="btn ghost sm" type="button" data-exp-preset="24">+24 h</button>
+            <button class="btn ghost sm" type="button" data-exp-preset="tonight">Ce soir 22h</button>
+          </div>
+          <p class="hint">À l'heure choisie, MacGuard retire automatiquement l'appareil du Wi-Fi.</p>
+        </div>
+        <div id="exp-info" class="note" hidden></div>
+        <p id="exp-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="modal-actions">
+        <button id="exp-delete" class="btn danger-soft" type="button" hidden><span data-icon="trash"></span><span>Supprimer</span></button>
+        <button class="btn ghost" type="button" data-close="dlg-exp">Annuler</button>
+        <button id="exp-save" class="btn primary" type="submit"><span data-icon="check"></span><span>Enregistrer</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============================================================ Modale : confirmation -->
+  <dialog id="dlg-confirm" class="modal sm" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="confirm-icon" class="modal-icon danger" data-icon="alert-triangle"></span>
+        <div>
+          <h2 id="confirm-title" class="modal-title">Confirmation</h2>
+          <p id="confirm-text" class="modal-text"></p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="btn ghost" type="button">Annuler</button>
+        <button id="confirm-ok" class="btn danger" type="button">Confirmer</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============================================================ Modale : saisie -->
+  <dialog id="dlg-prompt" class="modal sm" aria-labelledby="prompt-title">
+    <form id="prompt-form" class="modal-card" novalidate>
+      <div class="modal-head">
+        <span class="modal-icon primary" data-icon="pencil"></span>
+        <div>
+          <h2 id="prompt-title" class="modal-title">Renommer l'appareil</h2>
+          <p id="prompt-text" class="modal-text"></p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="field-label" for="prompt-input">Nom de l'appareil</label>
+          <input type="text" id="prompt-input" maxlength="32" autocomplete="off" placeholder="Ex. Téléphone de Kofi">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" data-close="dlg-prompt">Annuler</button>
+        <button class="btn primary" type="submit"><span data-icon="check"></span><span>Enregistrer</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="/static/v2/js/main.js"></script>
+</body>
+</html>

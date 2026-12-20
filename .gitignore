@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Configuration locale (mot de passe de la web, etc.)
+.env
+
+# Données locales (base SQLite, captures)
+data/
+
+# Artefacts de build
+build/
+dist/
+
+# Raccourcis Bureau
+*.lnk
+
+# Binaires d'applications Android / signatures
+*.apk
+*.idsig
+*.keystore
+
+# Outils Android (binaires lourds, préinstallés ailleurs)
+tools/android/

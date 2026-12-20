@@ -1,0 +1,169 @@
+MacGuard local sur le téléphone — notes d'utilisation
+=======================================================
+
+Qu'est-ce que c'est ?
+---------------------
+MacGuard est maintenant installé en application Android locale
+(com.macguard.app) sur le téléphone : il pilote directement le routeur
+Huawei (192.168.100.1), sans passer par le PC.
+
+Conflit de session — important
+------------------------------
+Le routeur n'accepte qu'UNE SEULE session d'administration à la fois :
+chaque nouvelle connexion chasse la précédente.
+
+=> Ne lancez PAS le serveur MacGuard du PC en même temps que
+   l'application du téléphone (les deux se battraient pour la session,
+   avec des erreurs 403 permanentes).
+
+Le serveur PC a été arrêté le 14/11/2026 pour cette raison.
+Pour le relancer volontairement (et utiliser l'interface sur PC) :
+
+    .\restart_macguard.ps1     (dans ce dossier)
+
+et dans ce cas, ne pas ouvrir MacGuard sur le téléphone en même temps.
+
+L'application téléphone
+-----------------------
+* Écran de connexion : tapez n'importe quoi (l'app est locale et
+  mono-utilisateur) — ou attendez 5 secondes, elle se connecte seule.
+* Le mode découverte désactive le filtrage MAC pendant la fenêtre
+  choisie (90 s par défaut) pour laisser les nouveaux appareils
+  s'associer, puis le rétablit automatiquement.
+* Les identifiants du routeur sont mémorisés dans l'application.
+  Pour les reconfigurer :
+      adb shell am start -n com.macguard.app/.MainActivity \
+        --es router_url http://192.168.100.1 \
+        --es router_username telecomadmin \
+        --es router_password "MOT_DE_PASSE"
+
+Limites actuelles
+-----------------
+* La surveillance est portée par le service au premier plan
+  `BgNotifier` : elle continue quand l'application est quittée.
+* L'app doit être rouverte après un redémarrage du téléphone
+  (Samsung bloque le démarrage automatique au boot).
+
+-------------------------------------------------------
+
+VERSION DISTRIBUABLE (v1.1) — pour d'autres personnes
+=======================================================
+
+Le fichier à partager : MacGuard.apk (v1.1, ~473 Ko)
+
+Premier lancement chez un nouvel utilisateur
+--------------------------------------------
+1. Installer l'APK (autoriser « installer depuis des sources
+   inconnues » quand Android le demande).
+2. L'app s'ouvre sur un écran de configuration :
+      - Adresse du routeur   (ex. http://192.168.100.1)
+      - Utilisateur admin    (ex. telecomadmin, root, admin...)
+      - Mot de passe admin
+3. « Enregistrer et connecter » : l'app TESTE la connexion au
+   routeur avant d'enregistrer. Si les identifiants sont faux,
+   l'erreur s'affiche immédiatement et rien n'est sauvegardé.
+4. Tableau de bord : liste blanche réelle, boutons
+   Renommer/Bloquer/Retirer, limite, mode découverte, journal.
+
+Notes pour les utilisateurs
+---------------------------
+* L'app cible les routeurs Huawei/ZTE d'opérateur de type HG8145V6
+  (interface .asp + CGI). Elle ne fonctionnera pas sur une box
+  Freebox/TP-Link/etc. qui a une interface différente.
+* Rappel important : le routeur n'accepte qu'une session admin à
+  la fois — si deux personnes pilotent le même routeur avec
+  MacGuard en même temps, elles se chasseront mutuellement (403).
+* Pour reconfigurer plus tard : ouvrir l'adresse
+  http://macguard.local/setup.html dans l'app (ou effacer les
+  données de l'app dans les réglages Android).
+* Aucune donnée ne sort du téléphone (aucun serveur, aucun
+  accès Internet — seulement le routeur local).
+
+-------------------------------------------------------
+
+SÉCURITÉ (audit v1.2)
+=====================
+
+Correctifs appliqués dans la v1.2
+---------------------------------
+1. Navigation web bloquée : la WebView ne charge plus que
+   http://macguard.local. Un lien externe s'ouvre dans le
+   navigateur du téléphone ; les schémas exotiques (intent:,
+   javascript:) sont refusés. Aucune page tierce ne peut
+   appeler l'API interne.
+2. Garde Referer : toute requête /api/* portant le Referer
+   d'une autre origine reçoit un 403 (anti-abus en profondeur).
+3. Provisioning par intent limité au premier lancement :
+   après la configuration, aucune autre application du
+   téléphone ne peut réécrire les identifiants.
+4. Mot de passe du routeur chiffré (AES-256-GCM, clé dans le
+   Keystore matériel — la clé ne quitte jamais le téléphone,
+   illisible même si les fichiers de l'app étaient extraits).
+   Migration automatique des anciennes valeurs en clair.
+5. Paramètres POST transportés dans un en-tête dédié
+   (X-MG-Params) : le mot de passe ne figure jamais dans une
+   URL (visibilité mémoire / débogage supprimée).
+6. Adresse du routeur contrôlée : uniquement http:// et une
+   adresse locale (192.168.x.x, 10.x.x.x, 172.16-31.x.x,
+   localhost, .local/.lan). La validation n'enverra jamais les
+   identifiants vers un serveur Internet.
+7. Sauvegarde des mots de passe désactivée dans la WebView.
+
+Points connus et acceptés (à documenter pour les utilisateurs)
+-------------------------------------------------------------
+* La connexion au routeur est en HTTP non chiffré : c'est le
+  firmware du routeur qui n'offre pas de HTTPS. Le mot de passe
+  admin transite donc en clair sur le réseau local (inhérent à
+  ce matériel, identique avec l'interface web du routeur).
+* /api/login accepte tout : l'application est mono-utilisateur
+  et son interface n'est joignable que depuis la WebView de
+  l'app elle-même (aucun serveur réseau sur le téléphone).
+* Le bouton « afficher les mots de passe configurés » montre
+  le mot de passe du routeur sur demande — c'est voulu (dépannage).
+* La clé de signature de l'APK est `mg-release.keystore` dans ce dossier
+  (voir `signing-info.txt`). La garder précieuse : elle signe les mises
+  à jour futures. L'ancienne clé `out\mg.keystore` était introuvable.
+
+Version v1.3 (27/11/2026) : interface Material 3 (thème clair/sombre,
+navigation basse à 4 onglets) + service de notifications en arrière-plan.
+L'APK à installer est `MacGuard-1.3.apk`. Comme la clé a changé, la
+première installation de la v1.3 a nécessité une désinstallation.
+Les versions suivantes pourront être installées par-dessus (`adb install -r`).
+
+Vérifié sur le téléphone le 27/11/2026 : APK installé et signé, permission
+de notification accordée, service `BgNotifier` actif au premier plan
+(canaux « Surveillance MacGuard » et « Alertes MacGuard »), moniteur en
+marche avec connexion au routeur, aucun crash, interface WebView chargée.
+Le service reste actif quand l'application est quittée.
+
+Version v1.4 (27/11/2026) : détection du partage de connexion (tethering)
+par analyse Wi-Fi. L'APK à installer est `MacGuard-1.4.apk` (mise à jour
+installable par-dessus la v1.3, même clé de signature).
+
+Pourquoi ce changement : le firmware HG8145V6 n'expose AUCUN compteur de
+trafic par adresse MAC (pages, AJAX, journaux, QoS, SNMP et UPnP vérifiés).
+L'ancien détecteur comparait des octets entre deux cycles : il ne pouvait
+donc jamais se déclencher depuis le téléphone. Les anciennes alertes
+venaient de la capture réseau du PC (qui exigeait les droits admin).
+
+Nouveau principe : toutes les 60 secondes, l'app scanne les réseaux Wi-Fi
+visibles. Si une adresse MAC autorisée apparaît comme BSSID d'un point
+d'accès, elle émet un hotspot : un événement `tethering` est journalisé et
+la notification « Partage de connexion détecté » est affichée. Une même MAC
+n'alerte qu'une fois toutes les 5 minutes.
+
+Conditions requises sur le téléphone :
+* permissions `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` et
+  `ACCESS_FINE_LOCATION` (demandées au lancement) ;
+* localisation du téléphone ACTIVÉE (Android refuse les résultats de scan
+  si la localisation est désactivée, même avec la permission accordée).
+  Sur le téléphone de test, la localisation a été réactivée via :
+      adb shell cmd location set-location-enabled true
+
+Vérifié le 27/11/2026 : v1.4 installée, signature valide, permissions
+accordées, aucun crash, service `BgNotifier` actif, scan effectif
+(7 réseaux vus, 15 appareils autorisés lus en base). Aucun hotspot portant
+une MAC autorisée n'était visible au moment du test : l'alerte n'a donc
+pas été déclenchée. Pour valider, activez le hotspot d'un téléphone dont
+la MAC est dans la liste blanche et observez la notification.
+
