@@ -1249,14 +1249,7 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* Topbar */}
         <header className="sticky top-0 z-30 bg-white dark:bg-[var(--mg-surface)] border-b border-[#e5e7eb] dark:border-[var(--mg-border)] px-4 py-3 flex items-center gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
-          <button
-            type="button"
-            onClick={() => setNavOpen(true)}
-            aria-label="Ouvrir le menu"
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[12px] text-[#111827] dark:text-[var(--mg-ink)] bg-transparent hover:bg-[#f4f5fb] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
+          {/* Correctif 5 : pas de bouton hamburger redondant sur mobile (la barre du bas a déjà "Menu"). */}
           <div className="min-w-0 flex-1">
             <p className="hidden sm:block text-[12px] font-semibold text-[#6b7280] dark:text-[var(--mg-ink-muted)] leading-none mb-1">{meta.group}</p>
             <h1 className="text-[20px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate leading-tight">{meta.title}</h1>

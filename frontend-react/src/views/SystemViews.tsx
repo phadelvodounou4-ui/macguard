@@ -321,6 +321,7 @@ export function SecurityView({
   );
 }
 
+
 /* ------------------------------------------------------------------ 11. Paramètres */
 export function SettingsView({
   data,
@@ -358,456 +359,248 @@ export function SettingsView({
   const [wifiPass2, setWifiPass2] = useState('');
   const [wifiShow, setWifiShow] = useState(false);
   const [wifiMsg, setWifiMsg] = useState<{ tone: 'success' | 'danger' | 'info'; text: string } | null>(null);
-  // Resynchronise les champs quand la valeur réelle côté serveur change.
-  useEffect(() => {
-    setLimitVal(String(data.limit.value));
-  }, [data.limit.value]);
-  useEffect(() => {
-    setThresholdVal(String(data.heavy_usage_threshold_mb));
-  }, [data.heavy_usage_threshold_mb]);
+  useEffect(() => { setLimitVal(String(data.limit.value)); }, [data.limit.value]);
+  useEffect(() => { setThresholdVal(String(data.heavy_usage_threshold_mb)); }, [data.heavy_usage_threshold_mb]);
   useEffect(() => {
     const next = resolveTetheringSettings(data.tethering_settings ?? DEFAULT_TETHERING_SETTINGS);
-    setTethEnabled(next.enabled);
-    setTethMedium(String(next.mediumThreshold));
-    setTethHigh(String(next.highThreshold));
-    setTethHeavyMb(String(next.totalHeavyMb));
-    setTethRatio(String(next.ratioMultiplier));
-    setTethRepeat(String(next.repeatCountThreshold));
+    setTethEnabled(next.enabled); setTethMedium(String(next.mediumThreshold)); setTethHigh(String(next.highThreshold));
+    setTethHeavyMb(String(next.totalHeavyMb)); setTethRatio(String(next.ratioMultiplier)); setTethRepeat(String(next.repeatCountThreshold));
   }, [data.tethering_settings]);
+
   const stats = getDeviceStats(data);
-  const pct = Math.min(100, Math.round((stats.used / Math.max(1, data.limit.value)) * 100));
+  const limitValue = Math.max(1, Number(data.limit.value) || 1);
+  const used = Math.max(0, Number(stats.used) || 0);
+  const overBy = Math.max(0, used - limitValue);
+  const isOverLimit = used > limitValue;
+  // Correctif 1 : barre clampée à 100% + état dépassement explicite.
+  const pct = Math.min(100, Math.round((used / limitValue) * 100));
+  const routerMaxPerSsid = Math.max(1, Number(data.limit.router_max_per_ssid) || 8);
 
   const loadWifiRadios = async () => {
-    setWifiLoading(true);
-    setWifiMsg(null);
+    setWifiLoading(true); setWifiMsg(null);
     try {
       const res = await api<{ ok?: boolean; radios?: Array<{ internal: string; name: string; band: string; enabled: boolean }> }>('/api/wifi', {});
       const radios = Array.isArray(res?.radios) ? res.radios : [];
       setWifiRadios(radios);
-      if (radios.length > 0) {
-        setWifiSsid((prev) => prev && radios.some((r) => r.internal === prev) ? prev : radios[0].internal);
-      }
-      if (radios.length === 0) {
-        setWifiMsg({ tone: 'info', text: 'Aucun réseau Wi-Fi trouvé sur la box.' });
-      }
+      if (radios.length > 0) setWifiSsid((prev) => prev && radios.some((r) => r.internal === prev) ? prev : radios[0].internal);
+      if (radios.length === 0) setWifiMsg({ tone: 'info', text: 'Aucun réseau Wi-Fi trouvé sur la box.' });
     } catch (err) {
       setWifiMsg({ tone: 'danger', text: err instanceof Error && err.message ? err.message : 'Impossible de lire les réseaux Wi-Fi.' });
-    } finally {
-      setWifiLoading(false);
-    }
+    } finally { setWifiLoading(false); }
   };
 
   const submitWifiPassword = async () => {
     const ssid = wifiSsid.trim();
     const pass = wifiPass;
-    if (!ssid) {
-      setWifiMsg({ tone: 'danger', text: 'Choisissez le réseau Wi-Fi à modifier.' });
-      return;
-    }
-    if (pass.length < 8 || pass.length > 63) {
-      setWifiMsg({ tone: 'danger', text: 'Le mot de passe Wi-Fi doit contenir entre 8 et 63 caractères.' });
-      return;
-    }
-    if (pass !== wifiPass2) {
-      setWifiMsg({ tone: 'danger', text: 'Les deux mots de passe ne correspondent pas.' });
-      return;
-    }
+    if (!ssid) { setWifiMsg({ tone: 'danger', text: 'Choisissez le réseau Wi-Fi à modifier.' }); return; }
+    if (pass.length < 8 || pass.length > 63) { setWifiMsg({ tone: 'danger', text: 'Le mot de passe Wi-Fi doit contenir entre 8 et 63 caractères.' }); return; }
+    if (pass !== wifiPass2) { setWifiMsg({ tone: 'danger', text: 'Les deux mots de passe ne correspondent pas.' }); return; }
     const confirmed = window.confirm(`Changer le mot de passe du Wi-Fi "${wifiRadios.find(r => r.internal === ssid)?.name || ssid}" ?\n\nLes appareils connectés à ce Wi-Fi seront déconnectés et devront se reconnecter avec le nouveau mot de passe.`);
     if (!confirmed) return;
-    setWifiSaving(true);
-    setWifiMsg(null);
+    setWifiSaving(true); setWifiMsg(null);
     try {
       await api('/api/wifi/password', { ssid, password: pass });
-      setWifiPass('');
-      setWifiPass2('');
+      setWifiPass(''); setWifiPass2('');
       setWifiMsg({ tone: 'success', text: 'Mot de passe Wi-Fi modifié. Reconnectez vos appareils avec le nouveau mot de passe.' });
     } catch (err) {
       setWifiMsg({ tone: 'danger', text: err instanceof Error && err.message ? err.message : 'Impossible de modifier le mot de passe Wi-Fi.' });
-    } finally {
-      setWifiSaving(false);
-    }
+    } finally { setWifiSaving(false); }
   };
 
+  // Correctif 3 : champ numérique avec unité intégrée (lisible sur mobile).
+  const NumberWithUnit = ({ id, label, value, onChange, min, max, step, unit }: { id: string; label: string; value: string; onChange: (v: string) => void; min?: number; max?: number; step?: number; unit?: string; }) => (
+    <div className="space-y-1.5 min-w-0">
+      <label htmlFor={id} className="block text-[13px] font-bold text-[var(--mg-ink)]">{label}</label>
+      <div className="flex items-center gap-2 rounded-[16px] border border-[#d7def2] dark:border-[var(--mg-border)] bg-[linear-gradient(180deg,#ffffff_0%,#fbfcff_100%)] dark:bg-[var(--mg-surface)] px-3.5 min-h-[52px] shadow-[0_2px_8px_rgba(17,24,39,.04)] focus-within:border-[#6366f1] focus-within:ring-4 focus-within:ring-[#6366f1]/10">
+        <input id={id} type="number" min={min} max={max} step={step} value={value} onChange={(e) => onChange(e.target.value)} className="w-full min-w-0 bg-transparent border-0 outline-none text-[16px] font-semibold text-[var(--mg-ink)] mg-tabular py-2" />
+        {unit ? <span className="shrink-0 rounded-[8px] bg-[#f4f5fb] dark:bg-[var(--mg-surface-subtle)] px-2 py-1 text-[12px] font-bold text-[#4f5b76] dark:text-[var(--mg-ink-muted)]">{unit}</span> : null}
+      </div>
+    </div>
+  );
+
+  const SectionBadge = ({ icon, tint, text }: { icon: React.ReactNode; tint: string; text: string }) => (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold ${tint}`}>{icon}{text}</span>
+  );
+
   return (
-    <div className="space-y-6">
-      <ViewHead
-        title="Paramètres"
-        subtitle="Configurez les limites d'appareils, les alertes de consommation, la connexion box et l'apparence."
-      />
+    <div className="space-y-6 pb-24 lg:pb-8">{/* Correctif 2 : marge basse pour ne pas passer sous la barre de nav mobile */}
+      <div className="relative overflow-hidden rounded-[26px] border border-[#cfd7ff] dark:border-[var(--mg-border)] bg-[linear-gradient(135deg,#312e81_0%,#4338ca_45%,#6366f1_100%)] p-5 sm:p-7 shadow-[0_18px_40px_rgba(67,56,202,.28)]">
+        <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
+        <div className="absolute -bottom-8 left-10 w-32 h-32 rounded-full bg-indigo-200/20 blur-2xl" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-indigo-100/90">Système</p>
+            <h2 className="mt-1 text-[30px] sm:text-[36px] font-extrabold tracking-[-0.03em] text-white">Paramètres</h2>
+            <p className="mt-2 text-[14px] sm:text-[15px] text-indigo-100/90 max-w-2xl leading-relaxed">Configurez les limites d'appareils, les alertes de consommation, la connexion box et l'apparence.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <SectionBadge icon={<ShieldCheck className="w-3.5 h-3.5" />} tint="bg-white/14 text-white border border-white/20 backdrop-blur-sm" text="Réglages locaux" />
+          </div>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
         <div className="xl:col-span-2 space-y-6">
-          <Card title="Limites et alertes">
+          <Card title="Limites et alertes" subtitle="Contrôlez la capacité et le seuil d’alerte">
             <div className="divide-y divide-[var(--mg-border)]">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
-                <div className="min-w-0 flex-1">
-                  <h4 className="mg-heading-sm">Limite d'appareils</h4>
-                  <p className="mg-body-secondary mt-0.5">
-                    Nombre maximal d'appareils distincts autorisés (entre 1 et 64).
-                  </p>
+              {/* Correctif 3 : libellé au-dessus, contrôles en dessous sur mobile */}
+              <div className="flex flex-col gap-4 pb-5">
+                <div className="min-w-0">
+                  <h4 className="text-[15px] font-extrabold text-[var(--mg-ink)]">Limite d'appareils</h4>
+                  <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] break-words">Nombre maximal d'appareils distincts autorisés (entre 1 et 64).</p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <input
-                    type="number"
-                    min={1}
-                    max={64}
-                    value={limitVal}
-                    onChange={(e) => setLimitVal(e.target.value)}
-                    aria-label="Limite d'appareils"
-                    className="mg-input w-24 text-right mg-tabular"
-                  />
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => onSaveLimit(Number.parseInt(limitVal, 10))}
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Enregistrer</span>
-                  </Button>
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                  <div className="w-full sm:max-w-[240px]"><NumberWithUnit id="mg-limit" label="Valeur" value={limitVal} onChange={setLimitVal} min={1} max={64} unit="appareils" /></div>
+                  <Button variant="primary" size="sm" onClick={() => onSaveLimit(Number.parseInt(limitVal, 10))} className="w-full sm:w-auto min-h-[46px]"><Check className="w-4 h-4" /><span>Enregistrer</span></Button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
-                <div className="min-w-0 flex-1">
-                  <h4 className="mg-heading-sm">Seuil d'alerte de consommation</h4>
-                  <p className="mg-body-secondary mt-0.5">
-                    Alerte visuelle si un appareil dépasse ce volume sur un intervalle (sans coupure).
-                  </p>
+              <div className="flex flex-col gap-4 pt-5">
+                <div className="min-w-0">
+                  <h4 className="text-[15px] font-extrabold text-[var(--mg-ink)]">Seuil d'alerte de consommation</h4>
+                  <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] break-words">Alerte visuelle si un appareil dépasse ce volume sur un intervalle (sans coupure).</p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <input
-                    type="number"
-                    min={1}
-                    max={10000}
-                    value={thresholdVal}
-                    onChange={(e) => setThresholdVal(e.target.value)}
-                    aria-label="Seuil en Mo"
-                    className="mg-input w-24 text-right mg-tabular"
-                  />
-                  <span className="text-[13px] text-[var(--mg-ink-secondary)]">Mo</span>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => onSaveThreshold(Number.parseInt(thresholdVal, 10))}
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Enregistrer</span>
-                  </Button>
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                  <div className="w-full sm:max-w-[240px]"><NumberWithUnit id="mg-threshold" label="Seuil" value={thresholdVal} onChange={setThresholdVal} min={1} max={10000} unit="Mo" /></div>
+                  <Button variant="primary" size="sm" onClick={() => onSaveThreshold(Number.parseInt(thresholdVal, 10))} className="w-full sm:w-auto min-h-[46px]"><Check className="w-4 h-4" /><span>Enregistrer</span></Button>
                 </div>
               </div>
             </div>
           </Card>
 
-          <Card
-            title="Détection de partage (100 % téléphone)"
-            subtitle="Seuils du score comportemental local — sans lecture TTL"
-          >
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--mg-border)]">
-                <div className="min-w-0 flex-1">
-                  <h4 className="mg-heading-sm">Analyse automatique dans l’app</h4>
-                  <p className="mg-body-secondary mt-0.5">
-                    Signale les appareils suspects selon le volume, l’écart à la médiane, le profil mobile et les répétitions.
-                  </p>
+          <Card title="Détection de partage (100 % téléphone)" subtitle="Seuils du score comportemental local — sans lecture TTL">
+            <div className="space-y-5">
+              <div className="flex flex-col gap-3 pb-5 border-b border-[var(--mg-border)]">
+                <div className="min-w-0">
+                  <h4 className="text-[15px] font-extrabold text-[var(--mg-ink)]">Analyse automatique dans l’app</h4>
+                  <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] break-words">Signale les appareils suspects selon le volume, l’écart à la médiane, le profil mobile et les répétitions.</p>
                 </div>
-                <SegmentedControl<'on' | 'off'>
-                  label="Activer la détection de partage"
-                  value={tethEnabled ? 'on' : 'off'}
-                  onChange={(val) => setTethEnabled(val === 'on')}
-                  options={[
-                    { value: 'on', label: 'Activée' },
-                    { value: 'off', label: 'Désactivée' },
-                  ]}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="space-y-1">
-                  <label htmlFor="mg-teth-medium" className="mg-label block">
-                    Seuil risque Moyen (/100)
-                  </label>
-                  <input
-                    id="mg-teth-medium"
-                    type="number"
-                    min={20}
-                    max={85}
-                    value={tethMedium}
-                    onChange={(e) => setTethMedium(e.target.value)}
-                    className="mg-input text-right mg-tabular"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="mg-teth-high" className="mg-label block">
-                    Seuil risque Fort (/100)
-                  </label>
-                  <input
-                    id="mg-teth-high"
-                    type="number"
-                    min={40}
-                    max={100}
-                    value={tethHigh}
-                    onChange={(e) => setTethHigh(e.target.value)}
-                    className="mg-input text-right mg-tabular"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="mg-teth-heavy" className="mg-label block">
-                    Volume élevé (Mo)
-                  </label>
-                  <input
-                    id="mg-teth-heavy"
-                    type="number"
-                    min={50}
-                    max={50000}
-                    value={tethHeavyMb}
-                    onChange={(e) => setTethHeavyMb(e.target.value)}
-                    className="mg-input text-right mg-tabular"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="mg-teth-ratio" className="mg-label block">
-                    Écart vs médiane (×)
-                  </label>
-                  <input
-                    id="mg-teth-ratio"
-                    type="number"
-                    min={1.2}
-                    max={10}
-                    step={0.1}
-                    value={tethRatio}
-                    onChange={(e) => setTethRatio(e.target.value)}
-                    className="mg-input text-right mg-tabular"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="mg-teth-repeat" className="mg-label block">
-                    Alertes répétées (min.)
-                  </label>
-                  <input
-                    id="mg-teth-repeat"
-                    type="number"
-                    min={1}
-                    max={20}
-                    value={tethRepeat}
-                    onChange={(e) => setTethRepeat(e.target.value)}
-                    className="mg-input text-right mg-tabular"
-                  />
+                {/* Correctif 4 : segmented control accessible (aria-pressed géré dans le composant) */}
+                <div>
+                  <SegmentedControl<'on' | 'off'> label="Activer la détection de partage" value={tethEnabled ? 'on' : 'off'} onChange={(val) => setTethEnabled(val === 'on')} options={[{ value: 'on', label: 'Activée' }, { value: 'off', label: 'Désactivée' }]} />
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--mg-border)]">
-                <p className="text-[12.5px] text-[var(--mg-ink-muted)]">
-                  Aucune action automatique : vous confirmez toujours avant d’avertir, limiter ou bloquer.
-                </p>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() =>
-                    onSaveTetheringSettings({
-                      enabled: tethEnabled,
-                      lowThreshold: currentTeth.lowThreshold,
-                      mediumThreshold: Number.parseInt(tethMedium, 10),
-                      highThreshold: Number.parseInt(tethHigh, 10),
-                      totalHeavyMb: Number.parseInt(tethHeavyMb, 10),
-                      ratioMultiplier: Number.parseFloat(tethRatio),
-                      repeatWindowMinutes: currentTeth.repeatWindowMinutes,
-                      repeatCountThreshold: Number.parseInt(tethRepeat, 10),
-                    })
-                  }
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Enregistrer les seuils</span>
+              {/* Correctif 3 : champs numériques lisibles avec unités */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <NumberWithUnit id="mg-teth-medium" label="Seuil risque Moyen" value={tethMedium} onChange={setTethMedium} min={20} max={85} unit="/100" />
+                <NumberWithUnit id="mg-teth-high" label="Seuil risque Fort" value={tethHigh} onChange={setTethHigh} min={40} max={100} unit="/100" />
+                <NumberWithUnit id="mg-teth-heavy" label="Volume élevé" value={tethHeavyMb} onChange={setTethHeavyMb} min={50} max={50000} unit="Mo" />
+                <NumberWithUnit id="mg-teth-ratio" label="Écart vs médiane" value={tethRatio} onChange={setTethRatio} min={1.2} max={10} step={0.1} unit="×" />
+                <NumberWithUnit id="mg-teth-repeat" label="Alertes répétées" value={tethRepeat} onChange={setTethRepeat} min={1} max={20} unit="min." />
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-[var(--mg-border)]">
+                <p className="text-[12.5px] text-[var(--mg-ink-muted)] break-words max-w-xl">Aucune action automatique : vous confirmez toujours avant d’avertir, limiter ou bloquer.</p>
+                <Button variant="primary" size="sm" className="w-full sm:w-auto min-h-[46px]" onClick={() => onSaveTetheringSettings({ enabled: tethEnabled, lowThreshold: currentTeth.lowThreshold, mediumThreshold: Number.parseInt(tethMedium, 10), highThreshold: Number.parseInt(tethHigh, 10), totalHeavyMb: Number.parseInt(tethHeavyMb, 10), ratioMultiplier: Number.parseFloat(tethRatio), repeatWindowMinutes: currentTeth.repeatWindowMinutes, repeatCountThreshold: Number.parseInt(tethRepeat, 10) })}>
+                  <Check className="w-4 h-4" /><span>Enregistrer les seuils</span>
                 </Button>
               </div>
             </div>
           </Card>
 
-          <Card
-            title="Mot de passe Wi-Fi"
-            subtitle="Changer le mot de passe d’un réseau Wi-Fi de la box"
-          >
+          <Card title="Mot de passe Wi-Fi" subtitle="Changer le mot de passe d’un réseau Wi-Fi de la box">
             <div className="space-y-4">
-              <InlineAlert tone="warning" title="Attention :">
-                Modifier le mot de passe déconnectera les appareils reliés à ce Wi-Fi. Ils devront se reconnecter avec le nouveau mot de passe.
-              </InlineAlert>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="secondary" size="sm" onClick={() => { void loadWifiRadios(); }} disabled={wifiLoading || !data.router.connected}>
-                  <RefreshCw className={`w-3.5 h-3.5 ${wifiLoading ? 'animate-spin' : ''}`} />
-                  <span>{wifiLoading ? 'Chargement…' : 'Charger les réseaux Wi-Fi'}</span>
-                </Button>
-                {!data.router.connected && (
-                  <span className="text-[12.5px] text-[var(--mg-ink-muted)]">Connectez la box d’abord.</span>
-                )}
+              <InlineAlert tone="warning" title="Attention :">Modifier le mot de passe déconnectera les appareils reliés à ce Wi-Fi. Ils devront se reconnecter avec le nouveau mot de passe.</InlineAlert>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <Button variant="secondary" size="sm" onClick={() => { void loadWifiRadios(); }} disabled={wifiLoading || !data.router.connected} className="w-full sm:w-auto min-h-[44px]"><RefreshCw className={`w-4 h-4 ${wifiLoading ? 'animate-spin' : ''}`} /><span>{wifiLoading ? 'Chargement…' : 'Charger les réseaux Wi-Fi'}</span></Button>
+                {!data.router.connected && <span className="text-[12.5px] text-[var(--mg-ink-muted)]">Connectez la box d’abord.</span>}
               </div>
-
               {wifiRadios.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1 sm:col-span-2">
-                    <label htmlFor="mg-wifi-ssid" className="mg-label block">Réseau Wi-Fi</label>
-                    <select
-                      id="mg-wifi-ssid"
-                      value={wifiSsid}
-                      onChange={(e) => setWifiSsid(e.target.value)}
-                      className="mg-input"
-                    >
-                      {wifiRadios.map((r) => (
-                        <option key={r.internal} value={r.internal}>
-                          {r.name || r.internal} ({r.internal}{r.band ? ` · ${r.band}` : ''})
-                        </option>
-                      ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-[16px] border border-[#e7eaf3] dark:border-[var(--mg-border)] bg-[#fbfbfe] dark:bg-[var(--mg-surface-subtle)] p-4">
+                  <div className="space-y-1.5 sm:col-span-2 min-w-0">
+                    <label htmlFor="mg-wifi-ssid" className="block text-[13px] font-bold text-[var(--mg-ink)]">Réseau Wi-Fi</label>
+                    <select id="mg-wifi-ssid" value={wifiSsid} onChange={(e) => setWifiSsid(e.target.value)} className="mg-input min-h-[50px] bg-white dark:bg-[var(--mg-surface)]">
+                      {wifiRadios.map((r) => (<option key={r.internal} value={r.internal}>{r.name || r.internal} ({r.internal}{r.band ? ` · ${r.band}` : ''})</option>))}
                     </select>
                   </div>
-
-                  <div className="space-y-1">
-                    <label htmlFor="mg-wifi-pass" className="mg-label block">Nouveau mot de passe</label>
-                    <input
-                      id="mg-wifi-pass"
-                      type={wifiShow ? 'text' : 'password'}
-                      value={wifiPass}
-                      onChange={(e) => setWifiPass(e.target.value)}
-                      className="mg-input"
-                      placeholder="8 caractères minimum"
-                      autoComplete="new-password"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label htmlFor="mg-wifi-pass2" className="mg-label block">Confirmer le mot de passe</label>
-                    <input
-                      id="mg-wifi-pass2"
-                      type={wifiShow ? 'text' : 'password'}
-                      value={wifiPass2}
-                      onChange={(e) => setWifiPass2(e.target.value)}
-                      className="mg-input"
-                      placeholder="Répétez le mot de passe"
-                      autoComplete="new-password"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
-                    <label className="inline-flex items-center gap-2 text-[13px] text-[var(--mg-ink-secondary)]">
-                      <input type="checkbox" checked={wifiShow} onChange={(e) => setWifiShow(e.target.checked)} />
-                      <span>Afficher le mot de passe</span>
-                    </label>
-                    <Button variant="primary" size="sm" onClick={() => { void submitWifiPassword(); }} disabled={wifiSaving || !data.router.connected}>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{wifiSaving ? 'Enregistrement…' : 'Changer le mot de passe'}</span>
-                    </Button>
+                  <div className="space-y-1.5 min-w-0"><label htmlFor="mg-wifi-pass" className="block text-[13px] font-bold text-[var(--mg-ink)]">Nouveau mot de passe</label><input id="mg-wifi-pass" type={wifiShow ? 'text' : 'password'} value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} className="mg-input min-h-[50px] bg-white dark:bg-[var(--mg-surface)]" placeholder="8 caractères minimum" autoComplete="new-password" /></div>
+                  <div className="space-y-1.5 min-w-0"><label htmlFor="mg-wifi-pass2" className="block text-[13px] font-bold text-[var(--mg-ink)]">Confirmer le mot de passe</label><input id="mg-wifi-pass2" type={wifiShow ? 'text' : 'password'} value={wifiPass2} onChange={(e) => setWifiPass2(e.target.value)} className="mg-input min-h-[50px] bg-white dark:bg-[var(--mg-surface)]" placeholder="Répétez le mot de passe" autoComplete="new-password" /></div>
+                  <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-[13px] text-[var(--mg-ink-secondary)] min-h-[44px]"><input type="checkbox" checked={wifiShow} onChange={(e) => setWifiShow(e.target.checked)} /><span>Afficher le mot de passe</span></label>
+                    <Button variant="primary" size="sm" onClick={() => { void submitWifiPassword(); }} disabled={wifiSaving || !data.router.connected} className="w-full sm:w-auto min-h-[46px]"><Check className="w-4 h-4" /><span>{wifiSaving ? 'Enregistrement…' : 'Changer le mot de passe'}</span></Button>
                   </div>
                 </div>
               )}
-
-              {wifiMsg && (
-                <p className={`text-[13px] font-medium ${wifiMsg.tone === 'success' ? 'text-[var(--mg-success)]' : wifiMsg.tone === 'danger' ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink-secondary)]'}`}>
-                  {wifiMsg.text}
-                </p>
-              )}
+              {wifiMsg && <p className={`text-[13px] font-medium break-words ${wifiMsg.tone === 'success' ? 'text-[var(--mg-success)]' : wifiMsg.tone === 'danger' ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink-secondary)]'}`}>{wifiMsg.text}</p>}
             </div>
           </Card>
 
-          <Card title="Connexion à la box">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <h4 className="mg-heading-sm">Session d'administration</h4>
-                <p className="mg-body-secondary mt-0.5">
-                  {data.router.connected
-                    ? 'Ouverte : MacGuard peut lire et mettre à jour la liste blanche.'
-                    : 'Fermée : la surveillance automatique est actuellement en pause.'}
-                </p>
+          <Card title="Connexion à la box" subtitle="Session d’administration de la box">
+            {/* Correctif 2/3 : pas de colonne gauche écrasée, texte complet visible */}
+            <div className="flex flex-col gap-4">
+              <div className="min-w-0 rounded-[16px] border border-[#e7eaf3] dark:border-[var(--mg-border)] bg-[#fbfbfe] dark:bg-[var(--mg-surface-subtle)] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="text-[15px] font-extrabold text-[var(--mg-ink)]">Session d'administration</h4>
+                    <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] break-words">{data.router.connected ? 'Ouverte : MacGuard peut lire et mettre à jour la liste blanche.' : 'Fermée : la surveillance automatique est actuellement en pause.'}</p>
+                  </div>
+                  <span className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${data.router.connected ? 'bg-[#ecfdf5] text-[#047857] border-[#a7f3d0]' : 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]'}`}>{data.router.connected ? 'Connectée' : 'Déconnectée'}</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={data.router.connected}
-                  onClick={onRouterLogin}
-                >
-                  <Power className="w-3.5 h-3.5" />
-                  <span>Connecter</span>
-                </Button>
-                <Button
-                  variant="danger-soft"
-                  size="sm"
-                  disabled={!data.router.connected}
-                  onClick={onRouterLogout}
-                >
-                  Déconnecter
-                </Button>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <Button variant="secondary" size="sm" disabled={data.router.connected} onClick={onRouterLogin} className="w-full sm:w-auto min-h-[44px]"><Power className="w-4 h-4" /><span>Connecter</span></Button>
+                <Button variant="danger-soft" size="sm" disabled={!data.router.connected} onClick={onRouterLogout} className="w-full sm:w-auto min-h-[44px]">Déconnecter</Button>
               </div>
             </div>
           </Card>
 
           <Card title="Apparence et application">
-            <div className="divide-y divide-[var(--mg-border)]">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <h4 className="mg-heading-sm">Thème visuel</h4>
-                  <p className="mg-body-secondary mt-0.5">
-                    Choisissez un thème clair, sombre ou synchronisé avec votre système.
-                  </p>
-                </div>
-                <SegmentedControl<ThemeMode>
-                  label="Choisir le thème"
-                  value={theme}
-                  onChange={onThemeChange}
-                  options={[
-                    { value: 'light', label: 'Clair' },
-                    { value: 'dark', label: 'Sombre' },
-                    { value: 'auto', label: 'Auto' },
-                  ]}
-                />
+            <div className="flex flex-col gap-4">
+              <div className="min-w-0">
+                <h4 className="text-[15px] font-extrabold text-[var(--mg-ink)]">Thème visuel</h4>
+                <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] break-words">Choisissez un thème clair, sombre ou synchronisé avec votre système.</p>
               </div>
+              <div><SegmentedControl<ThemeMode> label="Choisir le thème" value={theme} onChange={onThemeChange} options={[{ value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }, { value: 'auto', label: 'Auto' }]} /></div>
             </div>
           </Card>
         </div>
 
         <div className="space-y-6">
           <Card title="Résumé des limites" subtitle="Capacité actuelle et repère matériel">
-            <div className="mg-kpi text-[var(--mg-ink)]">{data.limit.value}</div>
-            <p className="mg-body-secondary mt-1">appareils distincts autorisés</p>
-            <div className="mt-4 pt-4 border-t border-[var(--mg-border)]">
-              <div className="flex items-center justify-between text-[13px] mb-2">
-                <span className="font-medium text-[var(--mg-ink-secondary)]">Occupés actuellement</span>
-                <span className="font-bold text-[var(--mg-ink)] mg-tabular">
-                  {stats.used} / {data.limit.value}
-                </span>
+            <div className="rounded-[20px] border border-[#dfe5ff] dark:border-[var(--mg-border)] bg-[linear-gradient(180deg,#ffffff_0%,#f4f6ff_100%)] dark:bg-[var(--mg-surface-subtle)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,.9)]">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="text-[40px] leading-none font-extrabold tracking-[-0.03em] text-[var(--mg-ink)]">{limitValue}</div>
+                  <p className="mt-2 text-[13px] text-[var(--mg-ink-secondary)]">appareils distincts autorisés</p>
+                </div>
+                {/* Correctif 1 : badge dépassement clair */}
+                {isOverLimit ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fef2f2] text-[#b91c1c] text-[12px] font-extrabold border border-[#fecaca]"><AlertTriangle className="w-3.5 h-3.5" />Dépassement</span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#ecfdf5] text-[#047857] text-[12px] font-bold border border-[#a7f3d0]">Dans la limite</span>
+                )}
               </div>
-              <div className="h-2.5 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[var(--mg-accent)]"
-                  style={{ width: `${pct}%` }}
-                />
+              <div className="mt-5">
+                <div className="flex items-center justify-between gap-3 text-[13px] mb-2">
+                  <span className="font-medium text-[var(--mg-ink-secondary)]">Occupés actuellement</span>
+                  <span className={`font-extrabold mg-tabular ${isOverLimit ? 'text-[#b91c1c]' : 'text-[var(--mg-ink)]'}`}>{used} / {limitValue}</span>
+                </div>
+                <div className="h-3 rounded-full bg-[#e9ebf5] dark:bg-[var(--mg-border)] overflow-hidden">
+                  <div className={`h-full rounded-full transition-all ${isOverLimit ? 'bg-[linear-gradient(90deg,#ef4444,#b91c1c)]' : 'bg-[linear-gradient(90deg,#6366f1,#4338ca)]'}`} style={{ width: `${pct}%` }} />
+                </div>
+                <p className="mt-2 text-[12px] text-[var(--mg-ink-muted)]">{pct}% de la limite configurée</p>
+                {isOverLimit && <p className="mt-2 text-[12.5px] font-semibold text-[#b91c1c] break-words">La limite est dépassée de {overBy} appareil{overBy > 1 ? 's' : ''}. Réduisez les appareils autorisés ou augmentez la limite.</p>}
               </div>
             </div>
-            <p className="mg-body-secondary mt-4 pt-4 border-t border-[var(--mg-border)]">
-              La box Celtis accepte au maximum{' '}
-              <strong className="font-semibold text-[var(--mg-ink)] mg-tabular">
-                {data.limit.router_max_per_ssid}
-              </strong>{' '}
-              adresses MAC par bande Wi-Fi. MacGuard vous alerte dès qu'une bande approche de la saturation.
+            <p className="mt-4 text-[13px] leading-relaxed text-[var(--mg-ink-secondary)] break-words">
+              La box Celtis accepte au maximum <strong className="font-semibold text-[var(--mg-ink)] mg-tabular">{routerMaxPerSsid}</strong> adresses MAC par bande Wi-Fi. MacGuard vous alerte dès qu'une bande approche de la saturation.
+              {limitValue > routerMaxPerSsid && <span className="block mt-2 text-[12.5px] text-[#92400e]">Votre limite globale ({limitValue}) est supérieure au maximum par bande ({routerMaxPerSsid}). La limite réelle peut être atteinte plus tôt sur une bande.</span>}
             </p>
           </Card>
 
           <Card title="Plus d’options" subtitle="Sécurité, aide et diagnostic">
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {[
-                { id: 'securite' as const, label: 'Utilisateurs & sécurité', desc: 'Mots de passe et accès', Icon: Lock },
-                { id: 'diagnostic' as const, label: 'Diagnostic', desc: 'Vérifier le fonctionnement de l’app', Icon: Stethoscope },
-                { id: 'guide' as const, label: "Guide d’utilisation", desc: 'Aide et explications', Icon: BookOpen },
-              ].map(({ id, label, desc, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => navigate(id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-subtle)] text-left"
-                >
-                  <span className="w-10 h-10 rounded-[12px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                  </span>
+                { id: 'securite' as const, label: 'Utilisateurs & sécurité', desc: 'Mots de passe et accès', Icon: Lock, tint: 'bg-[#eef2ff] text-[#4338ca]' },
+                { id: 'diagnostic' as const, label: 'Diagnostic', desc: 'Vérifier le fonctionnement de l’app', Icon: Stethoscope, tint: 'bg-[#ecfeff] text-[#0e7490]' },
+                { id: 'guide' as const, label: "Guide d’utilisation", desc: 'Aide et explications', Icon: BookOpen, tint: 'bg-[#f5f3ff] text-[#6d28d9]' },
+              ].map(({ id, label, desc, Icon, tint }) => (
+                <button key={id} type="button" onClick={() => navigate(id)} className="w-full flex items-center gap-3 p-3.5 rounded-[18px] border border-[#e4e8f5] dark:border-[var(--mg-border)] bg-[linear-gradient(180deg,#ffffff_0%,#fbfbff_100%)] dark:bg-[var(--mg-surface)] hover:bg-[#f7f8ff] dark:hover:bg-[var(--mg-surface-subtle)] hover:border-[#c7d2fe] hover:shadow-[0_8px_20px_rgba(67,56,202,.08)] text-left shadow-[0_2px_6px_rgba(17,24,39,.04)] transition-all">
+                  <span className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,.7)] ${tint}`}><Icon className="w-5 h-5" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-bold text-[var(--mg-ink)]">{label}</span>
-                    <span className="block text-[12px] text-[var(--mg-ink-secondary)]">{desc}</span>
+                    <span className="block text-[14px] font-extrabold text-[var(--mg-ink)] break-words">{label}</span>
+                    <span className="block text-[12px] text-[var(--mg-ink-secondary)] break-words mt-0.5">{desc}</span>
                   </span>
                   <ChevronRight className="w-4 h-4 text-[var(--mg-ink-muted)] shrink-0" />
                 </button>

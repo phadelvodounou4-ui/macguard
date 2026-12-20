@@ -606,10 +606,16 @@ export function AuthorizedView({ data, onCopyMac, deviceHandlers, navigate }: Vi
                         </button>
                       );
                     })()}
-                    <span className="inline-flex items-center px-2.5 py-1.5 rounded-[10px] bg-[#eef2ff] dark:bg-[var(--mg-accent-soft)] text-[#4338ca] dark:text-[var(--mg-accent)] text-[12.5px] font-semibold">
-                      {expirationText(item)}
+                    <span className={`inline-flex items-center px-2.5 py-1.5 rounded-[10px] text-[12.5px] font-semibold ${item.status === 'expired' ? 'bg-[#fef2f2] text-[#b91c1c] border border-[#fecaca]' : 'bg-[#eef2ff] dark:bg-[var(--mg-accent-soft)] text-[#4338ca] dark:text-[var(--mg-accent)]'}`}>
+                      {item.status === 'expired' ? `Expiré — ${expirationText(item)}` : expirationText(item)}
                     </span>
                   </div>
+
+                  {item.status === 'expired' && (
+                    <p className="text-[12.5px] text-[#92400e] bg-[#fffbeb] border border-[#fde68a] rounded-[10px] px-3 py-2">
+                      Accès expiré : l’appareil est déconnecté mais reste visible ici. Vous pouvez le réautoriser facilement.
+                    </p>
+                  )}
 
                   {/* Ligne 4 */}
                   <div className="flex items-center gap-2">
