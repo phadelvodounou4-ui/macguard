@@ -218,6 +218,7 @@ export default function App() {
   const [data, setData] = useState<MacGuardState | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
+  const viewRef = useRef<ViewId>(getInitialView());
   const [authenticated, setAuthenticated] = useState(false);
   const savedLogin = loadSavedLogin();
   const [serverUrl, setServerUrl] = useState<string>(() => savedLogin.url);
@@ -227,6 +228,7 @@ export default function App() {
   const [loginNotice, setLoginNotice] = useState<string | undefined>(undefined);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => { viewRef.current = view; }, [view]);
   const [refreshing, setRefreshing] = useState(false);
 
   const [addOpen, setAddOpen] = useState(false);
@@ -493,10 +495,46 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [data?.discovery.active, data?.discovery.endsAt]);
 
+  const navOpenRef = useRef(navOpen);
+  const addOpenRef = useRef(addOpen);
+  const expirationTargetRef = useRef(expirationTarget);
+  const confirmRef = useRef(confirmOptions);
+  const promptRef = useRef(promptOptions);
+  useEffect(() => { navOpenRef.current = navOpen; }, [navOpen]);
+  useEffect(() => { addOpenRef.current = addOpen; }, [addOpen]);
+  useEffect(() => { expirationTargetRef.current = expirationTarget; }, [expirationTarget]);
+  useEffect(() => { confirmRef.current = confirmOptions; }, [confirmOptions]);
+  useEffect(() => { promptRef.current = promptOptions; }, [promptOptions]);
+
   const navigate = useCallback((next: ViewId) => {
-    setView(next);
+    setView((prev) => {
+      if (prev !== next) {
+        try { window.history.pushState({ mgView: next }, ''); } catch {}
+      }
+      return next;
+    });
     setNavOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    try { window.history.replaceState({ mgView: view }, ''); } catch {}
+    const onPop = (e: PopStateEvent) => {
+      // Fermer d'abord les overlays/modales si ouverts
+      if (promptRef.current) { setPromptOptions(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
+      if (confirmRef.current) { setConfirmOptions(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
+      if (expirationTargetRef.current) { setExpirationTarget(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
+      if (addOpenRef.current) { setAddOpen(false); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
+      if (navOpenRef.current) { setNavOpen(false); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
+
+      const next = (e.state && typeof e.state.mgView === 'string' && VALID_VIEWS.has(e.state.mgView as ViewId))
+        ? (e.state.mgView as ViewId)
+        : 'tableau-de-bord';
+      setNavOpen(false);
+      setView(next);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   const handleCopyMac = useCallback(
