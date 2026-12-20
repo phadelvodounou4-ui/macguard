@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Activity,
   BookOpen,
@@ -24,18 +25,26 @@ import {
 import type {
   ConfirmOptions,
   DeviceItem,
-  EventAction,
   MacGuardState,
   PromptOptions,
   ThemeMode,
   ToastMessage,
   ViewId,
 } from './types';
-import { createInitialState } from './data/initialState';
-import { ago, deviceKey } from './utils/format';
+import {
+  api,
+  adaptState,
+  ApiError,
+  getApiBaseUrl,
+  setApiBaseUrl,
+  setAuthToken,
+  type RawCredentials,
+  type RawState,
+} from './api/macguard';
+import { ago, copyToClipboard, deviceKey } from './utils/format';
 import { Button, InlineAlert, ToastRegion } from './components/ui';
 import { AddDeviceModal, ConfirmModal, ExpirationModal, PromptModal } from './components/Modals';
-import { LoginScreen } from './components/LoginScreen';
+import { LoginScreen, normalizeServerUrl } from './components/LoginScreen';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
@@ -58,8 +67,33 @@ import {
 } from './views/SystemViews';
 import { GuideView } from './views/GuideView';
 
-const STORAGE_KEY = 'macguard-state-v1';
 const THEME_KEY = 'macguard-theme-v1';
+const SERVER_KEY = 'macguard-server-url-v1';
+const TOKEN_KEY = 'macguard-token-v1';
+// Adresse par défaut proposée sur l'application Android : le PC qui fait
+// tourner MacGuard sur le réseau Wi-Fi local. Modifiable sur l'écran de connexion.
+const DEFAULT_NATIVE_SERVER = 'http://192.168.100.9:8080';
+const POLL_INTERVAL_MS = 5000;
+const IS_NATIVE = Capacitor.isNativePlatform();
+
+function saveNativeToken(token: string): void {
+  if (!IS_NATIVE) return;
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // stockage indisponible : la session restera valable jusqu'à la fermeture
+  }
+}
+
+function loadNativeToken(): string {
+  if (!IS_NATIVE) return '';
+  try {
+    return (localStorage.getItem(TOKEN_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
 
 interface NavGroup {
   label: string;
@@ -116,19 +150,15 @@ const VIEW_META: Record<ViewId, { title: string; group: string }> = {
   guide: { title: 'Guide d’utilisation', group: 'Système' },
 };
 
-function loadInitialState(): MacGuardState {
+function loadServerUrl(): string {
+  if (!IS_NATIVE) return '';
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as MacGuardState;
-      if (parsed && Array.isArray(parsed.devices) && parsed.router) {
-        return parsed;
-      }
-    }
+    const saved = localStorage.getItem(SERVER_KEY);
+    if (saved) return saved;
   } catch {
-    // Fallback to initial state
+    // ignore
   }
-  return createInitialState();
+  return DEFAULT_NATIVE_SERVER;
 }
 
 function loadInitialTheme(): ThemeMode {
@@ -154,10 +184,16 @@ function getInitialView(): ViewId {
 }
 
 export default function App() {
-  const [data, setData] = useState<MacGuardState>(() => loadInitialState());
+  const [data, setData] = useState<MacGuardState | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
-  const [authenticated, setAuthenticated] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  // Au démarrage sur Android, si un jeton a été mémorisé, on tente de reprendre
+  // la session avant d'afficher quoi que ce soit (pas de flash de l'écran de login).
+  const [booting, setBooting] = useState<boolean>(() => !!loadNativeToken());
+  const [serverUrl, setServerUrl] = useState<string>(() => loadServerUrl());
+  const [loginNotice, setLoginNotice] = useState<string | undefined>(undefined);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -166,6 +202,11 @@ export default function App() {
   const [confirmOptions, setConfirmOptions] = useState<ConfirmOptions | null>(null);
   const [promptOptions, setPromptOptions] = useState<PromptOptions | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Session active (vrai entre la connexion réussie et la déconnexion).
+  const authActiveRef = useRef(false);
+  // Numéro de la dernière requête d'état : ignore les réponses obsolètes.
+  const stateReqSeq = useRef(0);
 
   // Apply light/dark theme to <html>
   useEffect(() => {
@@ -187,46 +228,6 @@ export default function App() {
     return () => mq.removeEventListener('change', apply);
   }, [theme]);
 
-  // Persist state locally
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      // ignore
-    }
-  }, [data]);
-
-  // Discovery countdown timer
-  useEffect(() => {
-    if (!data.discovery.active || !data.discovery.endsAt) return;
-    const id = window.setInterval(() => {
-      setData((prev) => {
-        if (!prev.discovery.active || !prev.discovery.endsAt) return prev;
-        const left = Math.max(0, Math.ceil((prev.discovery.endsAt - Date.now()) / 1000));
-        if (left === 0) {
-          return {
-            ...prev,
-            discovery: { active: false, duration: prev.discovery.duration, remaining: 0, endsAt: null },
-            events: [
-              {
-                id: `ev-${Date.now()}`,
-                ts: new Date().toISOString(),
-                action: 'info',
-                detail: 'Fenêtre de connexion refermée automatiquement : filtrage MAC rétabli.',
-              },
-              ...prev.events,
-            ],
-          };
-        }
-        return {
-          ...prev,
-          discovery: { ...prev.discovery, remaining: left },
-        };
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [data.discovery.active, data.discovery.endsAt]);
-
   const notify = useCallback(
     (message: string, variant: ToastMessage['variant'] = 'info') => {
       const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -242,16 +243,205 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const addEvent = useCallback(
-    (prev: MacGuardState, action: EventAction, detail: string, extra?: { name?: string; mac?: string; ssid?: string }) => ({
-      id: `ev-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-      ts: new Date().toISOString(),
-      action,
-      detail,
-      ...extra,
-    }),
-    [],
+  /** Ferme la console et revient à l'écran de connexion (données effacées). */
+  const requireLogin = useCallback((notice?: string) => {
+    authActiveRef.current = false;
+    stateReqSeq.current += 1;
+    setAuthToken('');
+    saveNativeToken('');
+    setAuthenticated(false);
+    setData(null);
+    setConnectionError(null);
+    setRefreshing(false);
+    setLoginNotice(notice);
+    setAddOpen(false);
+    setExpirationTarget(null);
+    setConfirmOptions(null);
+    setPromptOptions(null);
+    setNavOpen(false);
+  }, []);
+
+  const handleLogin = useCallback(
+    async (password: string, rawServerUrl: string) => {
+      const base = IS_NATIVE ? normalizeServerUrl(rawServerUrl) : '';
+      if (IS_NATIVE && !base) {
+        throw new Error("Indiquez l'adresse du serveur MacGuard (le PC sur lequel MacGuard est lancé).");
+      }
+      setApiBaseUrl(base);
+      setAuthToken('');
+      try {
+        const result = await api<{ ok?: boolean; token?: string }>(
+          '/api/login',
+          { password },
+          { authRedirect: false },
+        );
+        const token = result.token ? String(result.token) : '';
+        setAuthToken(token);
+        saveNativeToken(token);
+        // Charge le premier état réel avant d'ouvrir la console : aucune donnée de démo.
+        const raw = await api<RawState>('/api/state');
+        const adapted = adaptState(raw);
+        if (IS_NATIVE) {
+          setServerUrl(base);
+          try {
+            localStorage.setItem(SERVER_KEY, base);
+          } catch {
+            // ignore
+          }
+        }
+        authActiveRef.current = true;
+        setData(adapted);
+        setConnectionError(null);
+        setLoginNotice(undefined);
+        setAuthenticated(true);
+        notify('Bienvenue sur MacGuard.', 'success');
+      } catch (err) {
+        setAuthToken('');
+        saveNativeToken('');
+        throw err;
+      }
+    },
+    [notify],
   );
+
+  const refreshState = useCallback(
+    async (silent = false): Promise<{ ok: boolean; auth?: boolean; error?: string }> => {
+      if (!authActiveRef.current) return { ok: false, auth: true };
+      const seq = ++stateReqSeq.current;
+      if (!silent) setRefreshing(true);
+      try {
+        const raw = await api<RawState>('/api/state');
+        if (seq === stateReqSeq.current) {
+          setData(adaptState(raw));
+          setConnectionError(null);
+        }
+        return { ok: true };
+      } catch (err) {
+        if (err instanceof ApiError && err.auth) {
+          requireLogin('Session expirée. Reconnectez-vous.');
+          return { ok: false, auth: true };
+        }
+        const message =
+          err instanceof Error && err.message ? err.message : 'Serveur MacGuard injoignable.';
+        if (seq === stateReqSeq.current) setConnectionError(message);
+        return { ok: false, error: message };
+      } finally {
+        if (!silent) setRefreshing(false);
+      }
+    },
+    [requireLogin],
+  );
+
+  /** Envoie une action réelle au serveur puis recharge l'état depuis la box. */
+  const runAction = useCallback(
+    async (
+      action: () => Promise<unknown>,
+      successMsg: string,
+      tone: ToastMessage['variant'] = 'success',
+    ) => {
+      try {
+        await action();
+        notify(successMsg, tone);
+      } catch (err) {
+        if (err instanceof ApiError && err.auth) {
+          requireLogin('Session expirée. Reconnectez-vous.');
+          return;
+        }
+        notify(err instanceof Error && err.message ? err.message : 'Action impossible.', 'error');
+      } finally {
+        if (authActiveRef.current) await refreshState(true);
+      }
+    },
+    [notify, refreshState, requireLogin],
+  );
+
+  const handleLogout = useCallback(async () => {
+    try {
+      if (authActiveRef.current) await api('/api/logout', {});
+    } catch {
+      // On ferme quand même la session locale.
+    }
+    requireLogin(undefined);
+    notify('Vous êtes déconnecté.', 'info');
+  }, [notify, requireLogin]);
+
+  const handleRefresh = useCallback(async () => {
+    const result = await refreshState(false);
+    if (result.ok) notify('Données actualisées.', 'success');
+    else if (!result.auth && result.error) notify(result.error, 'error');
+  }, [notify, refreshState]);
+
+  // Reprise de session au lancement de l'application Android (jeton mémorisé).
+  useEffect(() => {
+    if (!IS_NATIVE) return;
+    const token = loadNativeToken();
+    if (!token) {
+      setBooting(false);
+      return;
+    }
+    let cancelled = false;
+    const base = loadServerUrl();
+    setApiBaseUrl(base);
+    setAuthToken(token);
+    void (async () => {
+      try {
+        const raw = await api<RawState>('/api/state', undefined, { authRedirect: false });
+        if (cancelled) return;
+        authActiveRef.current = true;
+        setData(adaptState(raw));
+        setAuthToken(token);
+        setLoginNotice(undefined);
+        setConnectionError(null);
+        setAuthenticated(true);
+      } catch (err) {
+        if (cancelled) return;
+        setAuthToken('');
+        saveNativeToken('');
+        authActiveRef.current = false;
+        if (err instanceof ApiError && err.auth) {
+          setLoginNotice('Session expirée. Reconnectez-vous.');
+        } else {
+          const message =
+            err instanceof Error && err.message ? err.message : 'Serveur MacGuard injoignable.';
+          setLoginNotice(`${message} Reconnectez-vous une fois le PC accessible.`);
+        }
+      } finally {
+        if (!cancelled) setBooting(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Interrogation périodique du serveur : les données affichées sont toujours réelles.
+  useEffect(() => {
+    if (!authenticated) return;
+    const tick = () => {
+      if (document.visibilityState === 'hidden') return;
+      void refreshState(true);
+    };
+    const id = window.setInterval(tick, POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [authenticated, refreshState]);
+
+  // Compte à rebours visuel de la fenêtre de découverte (le serveur reste la référence).
+  useEffect(() => {
+    if (!data?.discovery.active || !data.discovery.endsAt) return;
+    const id = window.setInterval(() => {
+      setData((prev) => {
+        if (!prev?.discovery.active || !prev.discovery.endsAt) return prev;
+        const left = Math.max(0, Math.ceil((prev.discovery.endsAt - Date.now()) / 1000));
+        if (left === prev.discovery.remaining) return prev;
+        return { ...prev, discovery: { ...prev.discovery, remaining: left } };
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [data?.discovery.active, data?.discovery.endsAt]);
 
   const navigate = useCallback((next: ViewId) => {
     setView(next);
@@ -259,22 +449,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  const handleRefresh = useCallback(() => {
-    setRefreshing(true);
-    window.setTimeout(() => {
-      setData((prev) => ({
-        ...prev,
-        server_time: new Date().toISOString(),
-        monitor: { ...prev.monitor, last_run: new Date().toISOString() },
-      }));
-      setRefreshing(false);
-      notify('Données actualisées.', 'success');
-    }, 350);
-  }, [notify]);
-
   const handleCopyMac = useCallback(
-    (mac: string) => {
-      notify(`Adresse MAC copiée : ${mac}`, 'success');
+    async (mac: string) => {
+      const ok = await copyToClipboard(mac);
+      notify(
+        ok ? `Adresse MAC copiée : ${mac}` : 'Copie automatique impossible.',
+        ok ? 'success' : 'error',
+      );
     },
     [notify],
   );
@@ -285,100 +466,44 @@ export default function App() {
 
   const handleAddDevice = useCallback(
     ({ name, mac, ssid }: { name: string; mac: string; ssid: string }) => {
-      setData((prev) => {
-        const exists = prev.devices.find((d) => deviceKey(d.mac, d.ssid) === deviceKey(mac, ssid));
-        if (exists && exists.status === 'allowed') {
-          notify('Cet appareil était déjà autorisé.', 'info');
-          return prev;
-        }
-        const nowIso = new Date().toISOString();
-        const nextDevices = exists
-          ? prev.devices.map((d) =>
-              deviceKey(d.mac, d.ssid) === deviceKey(mac, ssid)
-                ? { ...d, name: name || d.name, status: 'allowed' as const, last_seen: nowIso }
-                : d,
-            )
-          : [
-              {
-                mac,
-                ssid,
-                name: name || 'Nouvel appareil',
-                vendor: 'Réseau local',
-                ip_address: `192.168.1.${Math.floor(70 + Math.random() * 110)}`,
-                status: 'allowed' as const,
-                connected: true,
-                first_seen: nowIso,
-                last_seen: nowIso,
-              },
-              ...prev.devices,
-            ];
-        return {
-          ...prev,
-          devices: nextDevices,
-          events: [
-            addEvent(prev, 'allowed', 'Appareil ajouté manuellement à la liste blanche.', {
-              name: name || mac,
-              mac,
-              ssid,
-            }),
-            ...prev.events,
-          ],
-        };
-      });
-      notify('Appareil autorisé.', 'success');
+      if (!mac || !ssid) {
+        notify('Adresse MAC et réseau Wi-Fi obligatoires.', 'error');
+        return;
+      }
+      void runAction(
+        () => api('/api/authorize', { mac, ssid, name: (name || '').slice(0, 32) }),
+        'Appareil autorisé.',
+      );
     },
-    [addEvent, notify],
+    [notify, runAction],
   );
 
-  const updateDeviceStatus = useCallback(
-    (
-      item: DeviceItem,
-      nextStatus: 'allowed' | 'denied' | 'blocked' | 'removed',
-      action: EventAction,
-      detail: string,
-      toastMsg: string,
-      toastTone: ToastMessage['variant'] = 'success',
-    ) => {
-      setData((prev) => ({
-        ...prev,
-        devices: prev.devices.map((d) =>
-          deviceKey(d.mac, d.ssid) === item.key
-            ? {
-                ...d,
-                status: nextStatus,
-                connected: nextStatus === 'allowed' ? d.connected : false,
-                last_seen: new Date().toISOString(),
-              }
-            : d,
-        ),
-        expirations:
-          nextStatus === 'allowed'
-            ? prev.expirations.filter((e) => !(deviceKey(e.mac, e.ssid) === item.key && e.expired))
-            : prev.expirations.filter((e) => deviceKey(e.mac, e.ssid) !== item.key),
-        events: [
-          addEvent(prev, action, detail, { name: item.name, mac: item.mac, ssid: item.ssid }),
-          ...prev.events,
-        ],
-      }));
-      notify(toastMsg, toastTone);
+  const handleAllow = useCallback(
+    (item: DeviceItem) => {
+      void runAction(
+        () => api('/api/authorize', { mac: item.mac, ssid: item.ssid, name: item.name || '' }),
+        item.status === 'pending' ? 'Appareil autorisé.' : 'Appareil réautorisé.',
+      );
     },
-    [addEvent, notify],
+    [runAction],
   );
 
   const deviceHandlers = useMemo(
     () => ({
-      onAllow: (item: DeviceItem) =>
-        updateDeviceStatus(item, 'allowed', 'allowed', 'Appareil autorisé à se connecter.', 'Appareil autorisé.'),
-      onRestore: (item: DeviceItem) =>
-        updateDeviceStatus(item, 'allowed', 'allowed', 'Appareil réautorisé sur le réseau.', 'Appareil réautorisé.'),
+      onAllow: (item: DeviceItem) => handleAllow(item),
+      onRestore: (item: DeviceItem) => handleAllow(item),
       onDeny: (item: DeviceItem) =>
         setConfirmOptions({
           title: 'Refuser cet appareil ?',
           message: `${item.name || item.mac} ne pourra pas se connecter au Wi-Fi tant que vous ne l'autorisez pas.`,
           confirmText: 'Refuser',
           tone: 'danger',
-          onConfirm: () =>
-            updateDeviceStatus(item, 'denied', 'denied', 'Demande de connexion refusée.', 'Appareil refusé.'),
+          onConfirm: () => {
+            void runAction(
+              () => api('/api/deny', { mac: item.mac, ssid: item.ssid }),
+              'Appareil refusé.',
+            );
+          },
         }),
       onBlock: (item: DeviceItem) =>
         setConfirmOptions({
@@ -386,8 +511,12 @@ export default function App() {
           message: `${item.name || item.mac} sera retiré des appareils autorisés et ne pourra plus accéder au Wi-Fi.`,
           confirmText: 'Bloquer',
           tone: 'danger',
-          onConfirm: () =>
-            updateDeviceStatus(item, 'blocked', 'blocked', 'Appareil bloqué et retiré de la liste blanche.', 'Appareil bloqué.'),
+          onConfirm: () => {
+            void runAction(
+              () => api('/api/block', { mac: item.mac, ssid: item.ssid }),
+              'Appareil bloqué.',
+            );
+          },
         }),
       onRemove: (item: DeviceItem) =>
         setConfirmOptions({
@@ -395,8 +524,12 @@ export default function App() {
           message: `${item.name || item.mac} ne sera plus autorisé à se connecter. Vous pourrez le réautoriser plus tard.`,
           confirmText: 'Retirer',
           tone: 'danger',
-          onConfirm: () =>
-            updateDeviceStatus(item, 'removed', 'removed', 'Appareil retiré de la liste blanche.', 'Appareil retiré.'),
+          onConfirm: () => {
+            void runAction(
+              () => api('/api/remove', { mac: item.mac, ssid: item.ssid }),
+              'Appareil retiré.',
+            );
+          },
         }),
       onRename: (item: DeviceItem) =>
         setPromptOptions({
@@ -406,17 +539,15 @@ export default function App() {
           value: item.name,
           placeholder: 'Ex. Téléphone de Kofi',
           onConfirm: (newName) => {
-            if (!newName) return;
-            setData((prev) => ({
-              ...prev,
-              devices: prev.devices.map((d) =>
-                deviceKey(d.mac, d.ssid) === item.key ? { ...d, name: newName } : d,
-              ),
-              expirations: prev.expirations.map((e) =>
-                deviceKey(e.mac, e.ssid) === item.key ? { ...e, name: newName } : e,
-              ),
-            }));
-            notify('Nom mis à jour.', 'success');
+            const name = String(newName || '').trim().slice(0, 32);
+            if (!name) {
+              notify("Le nom de l'appareil ne peut pas être vide.", 'error');
+              return;
+            }
+            void runAction(
+              () => api('/api/rename', { mac: item.mac, ssid: item.ssid, name }),
+              'Nom mis à jour.',
+            );
           },
         }),
       onExpiration: (item: DeviceItem) => setExpirationTarget(item),
@@ -427,79 +558,30 @@ export default function App() {
           confirmText: 'Activer le forfait',
           tone: 'success',
           onConfirm: () => {
-            const expiresAt = new Date(Date.now() + 172_800_000).toISOString();
-            setData((prev) => ({
-              ...prev,
-              devices: prev.devices.map((d) =>
-                deviceKey(d.mac, d.ssid) === item.key ? { ...d, status: 'allowed' } : d,
-              ),
-              expirations: [
-                ...prev.expirations.filter((e) => deviceKey(e.mac, e.ssid) !== item.key),
-                {
+            void runAction(
+              () =>
+                api('/api/forfait', {
                   mac: item.mac,
                   ssid: item.ssid,
-                  name: item.name,
-                  vendor: item.vendor,
-                  expires_at: expiresAt,
-                  remaining_seconds: 86400,
-                  expired: false,
-                  forfait: true,
                   budget_seconds: 86400,
                   valid_seconds: 172800,
-                },
-              ],
-              events: [
-                addEvent(prev, 'allowed', 'Forfait 24 h de connexion valable 48 h activé.', {
-                  name: item.name,
-                  mac: item.mac,
-                  ssid: item.ssid,
                 }),
-                ...prev.events,
-              ],
-            }));
-            notify('Forfait 24 h / 48 h activé.', 'success');
+              'Forfait 24 h / 48 h activé.',
+            );
           },
         }),
     }),
-    [addEvent, notify, updateDeviceStatus],
+    [handleAllow, notify, runAction],
   );
 
   const handleSaveExpiration = useCallback(
     (mac: string, ssid: string, isoDate: string) => {
-      const rem = Math.max(0, Math.round((new Date(isoDate).getTime() - Date.now()) / 1000));
-      setData((prev) => {
-        const dev = prev.devices.find((d) => deviceKey(d.mac, d.ssid) === deviceKey(mac, ssid));
-        return {
-          ...prev,
-          devices: prev.devices.map((d) =>
-            deviceKey(d.mac, d.ssid) === deviceKey(mac, ssid) ? { ...d, status: 'allowed' } : d,
-          ),
-          expirations: [
-            ...prev.expirations.filter((e) => deviceKey(e.mac, e.ssid) !== deviceKey(mac, ssid)),
-            {
-              mac,
-              ssid,
-              name: dev?.name || mac,
-              vendor: dev?.vendor,
-              expires_at: isoDate,
-              remaining_seconds: rem,
-              expired: false,
-              forfait: false,
-            },
-          ],
-          events: [
-            addEvent(prev, 'info', "Date de fin d'accès programmée.", {
-              name: dev?.name || mac,
-              mac,
-              ssid,
-            }),
-            ...prev.events,
-          ],
-        };
-      });
-      notify("Fin d'accès programmée.", 'success');
+      void runAction(
+        () => api('/api/expiration', { mac, ssid, expires_at: isoDate }),
+        "Fin d'accès programmée.",
+      );
     },
-    [addEvent, notify],
+    [runAction],
   );
 
   const handleDeleteExpiration = useCallback(
@@ -510,38 +592,22 @@ export default function App() {
         confirmText: 'Supprimer',
         tone: 'danger',
         onConfirm: () => {
-          setData((prev) => ({
-            ...prev,
-            expirations: prev.expirations.filter(
-              (e) => deviceKey(e.mac, e.ssid) !== deviceKey(mac, ssid),
-            ),
-          }));
-          notify("Fin d'accès supprimée.", 'success');
+          void runAction(
+            () => api('/api/expiration/delete', { mac, ssid }),
+            "Fin d'accès supprimée.",
+          );
         },
       });
     },
-    [notify],
+    [runAction],
   );
 
   const handleToggleFilter = useCallback(() => {
+    if (!data) return;
     const currentlyEnabled = data.router.filter.enabled;
     const execute = () => {
-      setData((prev) => ({
-        ...prev,
-        router: {
-          ...prev.router,
-          filter: { ...prev.router.filter, enabled: !currentlyEnabled },
-        },
-        events: [
-          addEvent(
-            prev,
-            'info',
-            currentlyEnabled ? 'Filtrage MAC désactivé.' : 'Filtrage MAC réactivé.',
-          ),
-          ...prev.events,
-        ],
-      }));
-      notify(
+      void runAction(
+        () => api('/api/filter', { action: currentlyEnabled ? 'disable' : 'enable' }),
         currentlyEnabled ? 'Filtrage désactivé.' : 'Filtrage activé.',
         currentlyEnabled ? 'warning' : 'success',
       );
@@ -550,7 +616,8 @@ export default function App() {
     if (currentlyEnabled) {
       setConfirmOptions({
         title: 'Désactiver le filtrage ?',
-        message: "Tous les appareils connaissant la clé Wi-Fi pourront se connecter, même s'ils ne sont pas autorisés.",
+        message:
+          "Tous les appareils connaissant la clé Wi-Fi pourront se connecter, même s'ils ne sont pas autorisés.",
         confirmText: 'Désactiver',
         tone: 'danger',
         onConfirm: execute,
@@ -558,9 +625,10 @@ export default function App() {
     } else {
       execute();
     }
-  }, [addEvent, data.router.filter.enabled, notify]);
+  }, [data, runAction]);
 
   const handleTogglePolicy = useCallback(() => {
+    if (!data) return;
     const toBlacklist = data.router.filter.policy === 'whitelist';
     setConfirmOptions({
       title: toBlacklist ? 'Passer en liste noire ?' : 'Passer en liste blanche ?',
@@ -570,57 +638,41 @@ export default function App() {
       confirmText: 'Changer',
       tone: toBlacklist ? 'danger' : 'primary',
       onConfirm: () => {
-        setData((prev) => ({
-          ...prev,
-          router: {
-            ...prev.router,
-            filter: { ...prev.router.filter, policy: toBlacklist ? 'blacklist' : 'whitelist' },
-          },
-        }));
-        notify(
+        void runAction(
+          () => api('/api/filter', { action: toBlacklist ? 'blacklist' : 'whitelist' }),
           toBlacklist ? 'Mode liste noire activé.' : 'Mode liste blanche activé.',
           toBlacklist ? 'warning' : 'success',
         );
       },
     });
-  }, [data.router.filter.policy, notify]);
+  }, [data, runAction]);
 
   const handleStartDiscovery = useCallback(
     (duration: number) => {
+      const seconds = Math.max(10, Math.min(600, Math.round(Number(duration)) || 90));
       setConfirmOptions({
         title: 'Ouvrir temporairement le Wi-Fi ?',
-        message: `Pendant ${duration} secondes, tout nouvel appareil pourra se présenter. Le filtrage sera rétabli automatiquement à la fin.`,
+        message: `Pendant ${seconds} secondes, tout nouvel appareil pourra se présenter. Le filtrage sera rétabli automatiquement à la fin.`,
         confirmText: 'Ouvrir le Wi-Fi',
         tone: 'danger',
         onConfirm: () => {
-          setData((prev) => ({
-            ...prev,
-            discovery: {
-              active: true,
-              duration,
-              remaining: duration,
-              endsAt: Date.now() + duration * 1000,
-            },
-            events: [
-              addEvent(prev, 'info', `Mode découverte ouvert pour ${duration} secondes.`),
-              ...prev.events,
-            ],
-          }));
-          notify(`Wi-Fi ouvert pendant ${duration} secondes.`, 'warning');
+          void runAction(
+            () => api('/api/discovery', { action: 'start', duration: seconds }),
+            `Wi-Fi ouvert pendant ${seconds} secondes.`,
+            'warning',
+          );
         },
       });
     },
-    [addEvent, notify],
+    [runAction],
   );
 
   const handleStopDiscovery = useCallback(() => {
-    setData((prev) => ({
-      ...prev,
-      discovery: { active: false, duration: prev.discovery.duration, remaining: 0, endsAt: null },
-      events: [addEvent(prev, 'info', 'Mode découverte fermé manuellement.'), ...prev.events],
-    }));
-    notify('Wi-Fi refermé, filtrage actif.', 'success');
-  }, [addEvent, notify]);
+    void runAction(
+      () => api('/api/discovery', { action: 'stop' }),
+      'Wi-Fi refermé, filtrage actif.',
+    );
+  }, [runAction]);
 
   const handleSaveLimit = useCallback(
     (limit: number) => {
@@ -628,10 +680,12 @@ export default function App() {
         notify('Choisissez une limite comprise entre 1 et 64.', 'error');
         return;
       }
-      setData((prev) => ({ ...prev, limit: { ...prev.limit, value: limit } }));
-      notify(`Limite fixée à ${limit} appareil${limit > 1 ? 's' : ''}.`, 'success');
+      void runAction(
+        () => api('/api/limit', { limit }),
+        `Limite fixée à ${limit} appareil${limit > 1 ? 's' : ''}.`,
+      );
     },
-    [notify],
+    [notify, runAction],
   );
 
   const handleSaveThreshold = useCallback(
@@ -640,20 +694,17 @@ export default function App() {
         notify('Choisissez un seuil compris entre 1 et 10 000 Mo.', 'error');
         return;
       }
-      setData((prev) => ({ ...prev, heavy_usage_threshold_mb: thresholdMb }));
-      notify(`Seuil d'alerte fixé à ${thresholdMb} Mo.`, 'success');
+      void runAction(
+        () => api('/api/heavy-usage-threshold', { threshold_mb: thresholdMb }),
+        `Seuil d'alerte fixé à ${thresholdMb} Mo.`,
+      );
     },
-    [notify],
+    [notify, runAction],
   );
 
   const handleRouterLogin = useCallback(() => {
-    setData((prev) => ({
-      ...prev,
-      router: { ...prev.router, connected: true, session: 'ouverte', error: null },
-      monitor: { ...prev.monitor, enabled: true, last_error: null, last_run: new Date().toISOString() },
-    }));
-    notify('Connexion à la box rétablie.', 'success');
-  }, [notify]);
+    void runAction(() => api('/api/router/login', {}), 'Connexion à la box rétablie.');
+  }, [runAction]);
 
   const handleRouterLogout = useCallback(() => {
     setConfirmOptions({
@@ -662,32 +713,55 @@ export default function App() {
       confirmText: 'Déconnecter',
       tone: 'danger',
       onConfirm: () => {
-        setData((prev) => ({
-          ...prev,
-          router: {
-            ...prev.router,
-            connected: false,
-            session: 'fermée',
-            error: 'Surveillance suspendue : session routeur fermée.',
-          },
-          monitor: { ...prev.monitor, enabled: false },
-        }));
-        notify('Box déconnectée. Surveillance en pause.', 'warning');
+        void runAction(
+          () => api('/api/router/logout', {}),
+          'Box déconnectée. Surveillance en pause.',
+          'warning',
+        );
       },
     });
-  }, [notify]);
+  }, [runAction]);
+
+  const fetchCredentials = useCallback(() => api<RawCredentials>('/api/credentials'), []);
+
+  if (booting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--mg-canvas)] px-6">
+        <div className="mg-card p-8 max-w-md w-full text-center space-y-3">
+          <div className="mx-auto w-10 h-10 rounded-full border-2 border-[var(--mg-border)] border-t-[var(--mg-accent)] animate-spin" />
+          <p className="mg-body">Connexion à votre serveur MacGuard…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!authenticated) {
     return (
       <>
         <LoginScreen
-          onLogin={async (_password: string) => {
-            setAuthenticated(true);
-            notify('Bienvenue sur MacGuard.', 'success');
-          }}
+          onLogin={handleLogin}
+          notice={loginNotice}
+          serverUrl={serverUrl}
+          showServerField={IS_NATIVE}
         />
         <ToastRegion toasts={toasts} onDismiss={dismissToast} />
       </>
+    );
+  }
+
+  // Aucune donnée fictive : tant que l'état réel n'est pas chargé, on patiente.
+  if (!data) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--mg-canvas)] px-6">
+        <div className="mg-card p-8 max-w-md w-full text-center space-y-3">
+          <div className="mx-auto w-10 h-10 rounded-full border-2 border-[var(--mg-border)] border-t-[var(--mg-accent)] animate-spin" />
+          <p className="mg-body">Chargement des données réelles depuis la box…</p>
+          <Button variant="secondary" size="sm" onClick={() => void handleLogout()}>
+            Revenir à la connexion
+          </Button>
+        </div>
+        <ToastRegion toasts={toasts} onDismiss={dismissToast} />
+      </div>
     );
   }
 
@@ -811,7 +885,9 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setAuthenticated(false)}
+                onClick={() => {
+                  void handleLogout();
+                }}
                 title="Verrouiller / écran de connexion"
                 className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] cursor-pointer transition-colors"
               >
@@ -854,7 +930,9 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0 p-1 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)]">
             <button
               type="button"
-              onClick={handleRefresh}
+              onClick={() => {
+                void handleRefresh();
+              }}
               title="Actualiser les données"
               aria-label="Actualiser les données"
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[var(--radius-sm)] text-[13px] font-semibold text-[var(--mg-ink-secondary)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface)] cursor-pointer transition-colors"
@@ -870,8 +948,27 @@ export default function App() {
         </header>
 
         {/* Bandeaux contextuels */}
-        {(!data.router.connected || data.discovery.active) && (
+        {(!data.router.connected || data.discovery.active || connectionError) && (
           <div className="px-5 lg:px-8 pt-5 max-w-[1280px] w-full mx-auto space-y-3">
+            {connectionError && (
+              <InlineAlert
+                tone="danger"
+                title="Connexion au serveur MacGuard interrompue."
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      void handleRefresh();
+                    }}
+                  >
+                    Réessayer
+                  </Button>
+                }
+              >
+                {connectionError} Les données affichées peuvent dater de la dernière synchronisation.
+              </InlineAlert>
+            )}
             {!data.router.connected && (
               <InlineAlert
                 tone="danger"
@@ -943,7 +1040,10 @@ export default function App() {
           {view === 'securite' && (
             <SecurityView
               {...sharedViewProps}
-              onLogout={() => setAuthenticated(false)}
+              onLogout={() => {
+                void handleLogout();
+              }}
+              fetchCredentials={fetchCredentials}
               notify={notify}
             />
           )}

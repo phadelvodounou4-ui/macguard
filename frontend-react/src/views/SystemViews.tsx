@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { MacGuardState, ThemeMode } from '../types';
+import { getApiBaseUrl, type RawCredentials } from '../api/macguard';
 import { bandLabel, copyToClipboard, getDeviceStats } from '../utils/format';
 import {
   Button,
@@ -140,37 +141,71 @@ export function RouterInfoView({ data, onRefresh }: ViewProps & { onRefresh: () 
 export function SecurityView({
   data,
   onLogout,
+  fetchCredentials,
   notify,
 }: ViewProps & {
   onLogout: () => void;
+  fetchCredentials: () => Promise<RawCredentials>;
   notify: (msg: string, variant?: 'success' | 'warning' | 'error' | 'info') => void;
 }) {
   const [revealed, setRevealed] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [credentials, setCredentials] = useState<RawCredentials | null>(null);
+  const [loadingCreds, setLoadingCreds] = useState(false);
+  const [credsError, setCredsError] = useState('');
 
   useEffect(() => {
     if (!revealed) return;
-    setSecondsLeft(30);
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRevealed(false);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
   }, [revealed]);
 
-  const toggleReveal = () => {
+  useEffect(() => {
+    if (!revealed || secondsLeft > 0) return;
+    setRevealed(false);
+    setCredentials(null);
+  }, [revealed, secondsLeft]);
+
+  const toggleReveal = async () => {
     if (revealed) {
       setRevealed(false);
+      setCredentials(null);
       return;
     }
-    setRevealed(true);
-    notify('Identifiants affichés temporairement pendant 30 secondes.', 'warning');
+    if (loadingCreds) return;
+    setLoadingCreds(true);
+    setCredsError('');
+    try {
+      const creds = await fetchCredentials();
+      setCredentials(creds);
+      setSecondsLeft(30);
+      setRevealed(true);
+      notify('Identifiants affichés temporairement pendant 30 secondes.', 'warning');
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message ? err.message : 'Impossible de lire les identifiants.';
+      setCredsError(message);
+      notify(message, 'error');
+    } finally {
+      setLoadingCreds(false);
+    }
   };
+
+  const webPassword = credentials
+    ? credentials.web_password ||
+      (credentials.web_password_hidden
+        ? 'non divulgué depuis cet appareil (visible uniquement sur le PC)'
+        : 'non défini dans .env')
+    : '';
+  const routerPassword = credentials
+    ? credentials.router_password ||
+      (credentials.router_password_hidden
+        ? 'non divulgué depuis cet appareil (visible uniquement sur le PC)'
+        : 'non défini dans .env')
+    : '';
+  const serverOrigin = getApiBaseUrl() || window.location.host || '127.0.0.1:8080';
 
   return (
     <div className="space-y-6">
@@ -186,8 +221,8 @@ export function SecurityView({
               rows={[
                 { label: 'Profil', value: 'Administrateur local' },
                 { label: 'Authentification', value: 'Mot de passe défini dans .env' },
-                { label: 'Session', value: 'Cookie HttpOnly · SameSite=Strict' },
-                { label: 'Origine', value: window.location.host || '127.0.0.1:3000', mono: true },
+                { label: 'Session', value: 'Cookie HttpOnly ou jeton Bearer' },
+                { label: 'Serveur', value: serverOrigin, mono: true },
               ]}
             />
             <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-[var(--mg-border)]">
@@ -242,7 +277,14 @@ export function SecurityView({
             Réservé aux accès directs depuis ce PC. Les valeurs se masquent automatiquement à la fin du compte à rebours.
           </p>
           <div className="mt-4">
-            <Button variant="warning-soft" size="sm" onClick={toggleReveal}>
+            <Button
+              variant="warning-soft"
+              size="sm"
+              disabled={loadingCreds}
+              onClick={() => {
+                void toggleReveal();
+              }}
+            >
               {revealed ? (
                 <>
                   <EyeOff className="w-3.5 h-4" />
@@ -251,19 +293,24 @@ export function SecurityView({
               ) : (
                 <>
                   <KeyRound className="w-3.5 h-4" />
-                  <span>Afficher les mots de passe</span>
+                  <span>{loadingCreds ? 'Lecture…' : 'Afficher les mots de passe'}</span>
                 </>
               )}
             </Button>
           </div>
-          {revealed && (
-            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed overflow-x-auto">
+          {revealed && credentials && (
+            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed whitespace-pre-wrap break-words">
               {[
-                'Mot de passe MacGuard : •••••••••••• (local)',
-                'Utilisateur de la box : admin',
-                'Mot de passe de la box : •••••••••••• (local)',
+                `Mot de passe MacGuard : ${webPassword}`,
+                `Utilisateur de la box : ${credentials.router_username || '—'}`,
+                `Mot de passe de la box : ${routerPassword}`,
               ].join('\n')}
             </pre>
+          )}
+          {credsError && (
+            <p role="alert" className="mt-3 text-[12.5px] font-medium text-[var(--mg-danger)]">
+              {credsError}
+            </p>
           )}
         </Card>
       </div>
@@ -290,6 +337,13 @@ export function SettingsView({
 }) {
   const [limitVal, setLimitVal] = useState(String(data.limit.value));
   const [thresholdVal, setThresholdVal] = useState(String(data.heavy_usage_threshold_mb));
+  // Resynchronise les champs quand la valeur réelle côté serveur change.
+  useEffect(() => {
+    setLimitVal(String(data.limit.value));
+  }, [data.limit.value]);
+  useEffect(() => {
+    setThresholdVal(String(data.heavy_usage_threshold_mb));
+  }, [data.heavy_usage_threshold_mb]);
   const stats = getDeviceStats(data);
   const pct = Math.min(100, Math.round((stats.used / Math.max(1, data.limit.value)) * 100));
 

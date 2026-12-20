@@ -41,6 +41,15 @@ STATIC_DIR = Path(__file__).parent / "static"
 APP_DIR = STATIC_DIR / "app"
 COOKIE_NAME = "mg_session"
 
+# Origines de l'application Android (Capacitor) autorisées à appeler l'API.
+# L'application native s'authentifie par jeton (en-tête Authorization) et non
+# par cookie : ces origines n'obtiennent donc jamais les cookies de session.
+APP_ORIGINS = frozenset({
+    "https://localhost",
+    "http://localhost",
+    "capacitor://localhost",
+})
+
 # Taille maximale acceptée pour un corps JSON (anti-DoS mémoire).
 MAX_BODY_BYTES = 64 * 1024
 
@@ -290,6 +299,12 @@ class MacGuardHandler(BaseHTTPRequestHandler):
         ce n'est pas une erreur et cela ne doit pas polluer le journal.
         """
         try:
+            origin = (self.headers.get("Origin") or "").strip()
+            if origin in APP_ORIGINS:
+                headers = list(headers) + [
+                    ("Access-Control-Allow-Origin", origin),
+                    ("Vary", "Origin"),
+                ]
             self.send_response(status)
             for key, value in headers:
                 self.send_header(key, value)
@@ -337,16 +352,30 @@ class MacGuardHandler(BaseHTTPRequestHandler):
         origin = (self.headers.get("Origin") or "").strip()
         referer = (self.headers.get("Referer") or "").strip()
         if origin:
+            # Application Android embarquée (Capacitor) : origine locale dédiée.
+            if origin in APP_ORIGINS:
+                return True
             if origin == "null":
                 return False
             parsed = urlparse(origin)
             return parsed.scheme in ("http", "https") and parsed.netloc == host
         if referer:
             parsed = urlparse(referer)
+            if f"{parsed.scheme}://{parsed.netloc}" in APP_ORIGINS:
+                return True
             return parsed.scheme in ("http", "https") and parsed.netloc == host
         return True
 
     def _session_token(self) -> str:
+        # Jeton d'abord (application Android / clients sans cookies), puis cookie.
+        auth = (self.headers.get("Authorization") or "").strip()
+        if auth[:7].lower() == "bearer ":
+            token = auth[7:].strip()
+            if token:
+                return token
+        header_token = (self.headers.get("X-MacGuard-Token") or "").strip()
+        if header_token:
+            return header_token
         raw = self.headers.get("Cookie")
         if not raw:
             return ""
@@ -442,6 +471,28 @@ class MacGuardHandler(BaseHTTPRequestHandler):
             self._serve_index()
             return
         self._error("Page introuvable", HTTPStatus.NOT_FOUND)
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        """Répond aux pré-vérifications CORS de l'application Android."""
+        if not self._client_allowed():
+            return
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin not in APP_ORIGINS:
+            self._error("Origine non autorisée.", HTTPStatus.FORBIDDEN)
+            return
+        self._respond(
+            HTTPStatus.NO_CONTENT,
+            [
+                ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
+                (
+                    "Access-Control-Allow-Headers",
+                    "Accept, Content-Type, Authorization, X-MacGuard-Token",
+                ),
+                ("Access-Control-Max-Age", "600"),
+                ("Content-Length", "0"),
+            ],
+            b"",
+        )
 
     def do_POST(self) -> None:  # noqa: N802
         if not self._client_allowed():
@@ -563,7 +614,9 @@ class MacGuardHandler(BaseHTTPRequestHandler):
             f"{COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Strict; "
             f"Max-Age={self.config.web_session_hours * 3600}"
         )
-        self._send_json({"ok": True}, HTTPStatus.OK, cookie=cookie)
+        # Le jeton est aussi renvoyé dans le corps pour l'application Android,
+        # qui ne partage pas les cookies du serveur (en-tête Authorization).
+        self._send_json({"ok": True, "token": token}, HTTPStatus.OK, cookie=cookie)
 
     def _handle_router_logout(self) -> None:
         """Ferme la session d'administration ouverte sur le routeur."""

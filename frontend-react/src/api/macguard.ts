@@ -23,6 +23,36 @@ export class ApiError extends Error {
   }
 }
 
+/* ------------------------------------------------------------------ session */
+
+// Adresse du serveur MacGuard. Vide = même origine (interface web servie par
+// le serveur). Sur l'application Android, l'utilisateur renseigne l'adresse du
+// PC sur le réseau local (ex. http://192.168.100.9:8080).
+let apiBaseUrl = '';
+// Jeton de session renvoyé par /api/login (application Android). Sur le web,
+// l'authentification reste assurée par le cookie HttpOnly du serveur.
+let authToken = '';
+
+export function setApiBaseUrl(url: string): void {
+  apiBaseUrl = String(url || '').trim().replace(/\/+$/, '');
+}
+
+export function getApiBaseUrl(): string {
+  return apiBaseUrl;
+}
+
+export function setAuthToken(token: string): void {
+  authToken = String(token || '').trim();
+}
+
+export function getAuthToken(): string {
+  return authToken;
+}
+
+export function apiUrl(path: string): string {
+  return apiBaseUrl + path;
+}
+
 /**
  * Appelle l'API locale de MacGuard (mêmes points d'entrée que l'interface
  * vanilla : /api/state, /api/login, /api/authorize, ...).
@@ -30,27 +60,40 @@ export class ApiError extends Error {
 export async function api<T = Record<string, unknown>>(
   path: string,
   body?: unknown,
-  { authRedirect = true }: { authRedirect?: boolean } = {},
+  { authRedirect = true, timeoutMs = 20000 }: { authRedirect?: boolean; timeoutMs?: number } = {},
 ): Promise<T> {
+  const url = apiUrl(path);
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
   const request: RequestInit = {
     method: body === undefined ? 'GET' : 'POST',
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: { Accept: 'application/json' },
+    headers,
+    signal: controller?.signal,
   };
   if (body !== undefined) {
-    request.headers = {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    };
+    request.headers = { ...headers, 'Content-Type': 'application/json' };
     request.body = JSON.stringify(body);
   }
 
   let response: Response;
   try {
-    response = await fetch(path, request);
-  } catch {
-    throw new ApiError('Impossible de joindre le serveur. Vérifiez que MacGuard est bien lancé.');
+    response = await fetch(url, request);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError('Le serveur MacGuard ne répond pas (délai dépassé).');
+    }
+    const where = apiBaseUrl ? ` (${apiBaseUrl})` : '';
+    throw new ApiError(
+      `Impossible de joindre le serveur MacGuard${where}. Vérifiez l'adresse du serveur et que le PC est allumé.`,
+    );
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   let data: unknown = null;

@@ -1,31 +1,83 @@
-import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, Shield } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Eye, EyeOff, Lock, Server, Shield } from 'lucide-react';
 import { Button } from './ui';
+
+/** Nettoie l'adresse saisie : ajoute http:// si besoin, retire le / final. */
+export function normalizeServerUrl(raw: string): string {
+  let value = String(raw || '').trim();
+  if (!value) return '';
+  if (!/^https?:\/\//i.test(value)) value = `http://${value}`;
+  return value.replace(/\/+$/, '');
+}
+
+function validateServerUrl(raw: string): { ok: boolean; url: string; message: string } {
+  const value = normalizeServerUrl(raw);
+  if (!value) {
+    return {
+      ok: false,
+      url: '',
+      message: "Indiquez l'adresse du serveur MacGuard (le PC sur lequel MacGuard est lancé).",
+    };
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { ok: false, url: '', message: "L'adresse doit commencer par http:// ou https://." };
+    }
+    if (!parsed.hostname) {
+      return { ok: false, url: '', message: "Adresse de serveur invalide. Exemple : http://192.168.100.9:8080" };
+    }
+  } catch {
+    return { ok: false, url: '', message: "Adresse de serveur invalide. Exemple : http://192.168.100.9:8080" };
+  }
+  return { ok: true, url: value, message: '' };
+}
 
 export function LoginScreen({
   onLogin,
   notice,
+  serverUrl = '',
+  showServerField = false,
 }: {
-  onLogin: (password: string) => Promise<void>;
+  onLogin: (password: string, serverUrl: string) => Promise<void>;
   notice?: string;
+  serverUrl?: string;
+  showServerField?: boolean;
 }) {
+  const [server, setServer] = useState(serverUrl);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const shownError = error || (password ? '' : notice || '');
+
+  useEffect(() => {
+    setServer(serverUrl);
+  }, [serverUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+
+    let target = '';
+    if (showServerField) {
+      const check = validateServerUrl(server);
+      if (!check.ok) {
+        setError(check.message);
+        return;
+      }
+      target = check.url;
+      setServer(check.url);
+    }
+
     if (!password.trim()) {
       setError("Saisissez le mot de passe de l'interface.");
       return;
     }
+
     setError('');
     setBusy(true);
     try {
-      await onLogin(password);
+      await onLogin(password, target);
       setPassword('');
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Connexion impossible.');
@@ -82,7 +134,46 @@ export function LoginScreen({
             </p>
           </div>
 
+          {notice && (
+            <div
+              role="status"
+              className="rounded-[var(--radius-control)] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] px-3.5 py-3 text-[13px] font-medium text-[var(--mg-ink-secondary)] leading-relaxed"
+            >
+              {notice}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {showServerField && (
+              <div className="space-y-1.5">
+                <label htmlFor="mg-login-server" className="mg-label block">
+                  Adresse du serveur MacGuard (PC)
+                </label>
+                <div className="relative">
+                  <Server className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--mg-ink-muted)]" />
+                  <input
+                    id="mg-login-server"
+                    type="url"
+                    inputMode="url"
+                    value={server}
+                    onChange={(e) => {
+                      setServer(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="http://192.168.100.9:8080"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="mg-input pl-9 mg-mono text-[13px]"
+                  />
+                </div>
+                <p className="mg-meta">
+                  Adresse du PC sur lequel MacGuard est lancé (même Wi-Fi). Exemple : http://192.168.100.9:8080
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label htmlFor="mg-login-password" className="mg-label block">
                 Mot de passe de l'interface
@@ -99,7 +190,7 @@ export function LoginScreen({
                   placeholder="Votre mot de passe"
                   autoComplete="current-password"
                   className="mg-input mg-input-password"
-                  autoFocus
+                  autoFocus={!showServerField}
                 />
                 <button
                   type="button"
@@ -110,9 +201,9 @@ export function LoginScreen({
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {(shownError) && (
+              {error && (
                 <p role="alert" className="text-[12.5px] font-medium text-[var(--mg-danger)]">
-                  {shownError}
+                  {error}
                 </p>
               )}
             </div>
