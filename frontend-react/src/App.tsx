@@ -889,46 +889,38 @@ export default function App() {
 
       {/* Espace de travail principal */}
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
-        {/* Topbar en verre dépoli */}
-        <header className="sticky top-0 z-30 h-[var(--mg-topbar-h)] px-4 sm:px-5 lg:px-8 flex items-center justify-between gap-3 sm:gap-6 bg-[var(--mg-surface)]/80 backdrop-blur-md border-b border-[var(--mg-border)]">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setNavOpen(true)}
-              aria-label="Ouvrir le menu"
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-control)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-2 min-w-0 max-w-full text-[14px]">
-              <span className="hidden sm:inline font-medium text-[var(--mg-ink-muted)] whitespace-nowrap">
-                {meta.group}
-              </span>
-              <span className="hidden sm:inline text-[var(--mg-ink-muted)]" aria-hidden="true">
-                /
-              </span>
-              <h1 className="mg-page-title truncate min-w-0">{meta.title}</h1>
-            </div>
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 bg-white dark:bg-[var(--mg-surface)] border-b border-[#e5e7eb] dark:border-[var(--mg-border)] px-4 py-3 flex items-center gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
+          <button
+            type="button"
+            onClick={() => setNavOpen(true)}
+            aria-label="Ouvrir le menu"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[12px] text-[#111827] dark:text-[var(--mg-ink)] bg-transparent hover:bg-[#f4f5fb] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+          >
+            <Menu className="w-6 h-6" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="hidden sm:block text-[12px] font-semibold text-[#6b7280] dark:text-[var(--mg-ink-muted)] leading-none mb-1">{meta.group}</p>
+            <h1 className="text-[20px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate leading-tight">{meta.title}</h1>
           </div>
-
-          <div className="flex items-center gap-2 shrink-0 p-1 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)]">
-            <button
-              type="button"
-              onClick={() => {
-                void handleRefresh();
-              }}
-              title="Actualiser les données"
-              aria-label="Actualiser les données"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[var(--radius-sm)] text-[13px] font-semibold text-[var(--mg-ink-secondary)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface)] cursor-pointer transition-colors"
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-              <span className="hidden md:inline">Actualiser</span>
-            </button>
-            <Button variant="primary" size="md" onClick={() => setAddOpen(true)}>
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">Ajouter un appareil</span>
-            </Button>
-          </div>
+          <button
+            type="button"
+            onClick={() => { void handleRefresh(); }}
+            title="Actualiser"
+            aria-label="Actualiser"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)] hover:bg-[#f4f5fb] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            aria-label="Ajouter un appareil"
+            title="Ajouter un appareil"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[#4338ca] text-white cursor-pointer shrink-0 shadow-[0_6px_14px_rgba(67,56,202,0.25)] hover:bg-[#3730a3] active:scale-[0.99]"
+          >
+            <Plus className="w-5 h-5" />
+          </button>
         </header>
 
         {/* Bandeaux contextuels */}
@@ -1070,7 +1062,8 @@ export default function App() {
       {/* Navigation mobile inférieure */}
       <nav
         aria-label="Navigation rapide mobile"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 bg-[var(--mg-surface)]/95 backdrop-blur-sm border-t border-[var(--mg-border)] px-1 py-1.5"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 bg-white dark:bg-[var(--mg-surface)] border-t border-[#e5e7eb] dark:border-[var(--mg-border)] px-2 pt-1.5 pb-2.5"
+        style={{ fontFamily: 'Manrope, sans-serif' }}
       >
         {(
           [
@@ -1086,11 +1079,12 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => navigate(id)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-[var(--radius-sm)] text-[11px] font-semibold cursor-pointer transition-colors ${
-                active ? 'text-[var(--mg-accent)] bg-[var(--mg-accent-soft)]' : 'text-[var(--mg-ink-muted)]'
+              className={`flex flex-col items-center justify-center gap-1 min-h-[52px] rounded-[14px] text-[11px] cursor-pointer transition-colors ${
+                active ? 'bg-[#eef2ff] dark:bg-[var(--mg-accent-soft)] text-[#4338ca] dark:text-[var(--mg-accent)] font-extrabold' : 'text-[#4b5563] dark:text-[var(--mg-ink-secondary)] font-medium'
               }`}
+              aria-current={active ? 'page' : undefined}
             >
-              <Icon className="w-[18px] h-[18px]" />
+              <Icon className="w-[22px] h-[22px]" />
               <span>{label}</span>
             </button>
           );
@@ -1098,9 +1092,9 @@ export default function App() {
         <button
           type="button"
           onClick={() => setNavOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-[var(--radius-sm)] text-[11px] font-medium text-[var(--mg-ink-muted)] cursor-pointer"
+          className="flex flex-col items-center justify-center gap-1 min-h-[52px] rounded-[14px] text-[11px] font-medium text-[#4b5563] dark:text-[var(--mg-ink-secondary)] cursor-pointer"
         >
-          <Menu className="w-[18px] h-[18px]" />
+          <Menu className="w-[22px] h-[22px]" />
           <span>Menu</span>
         </button>
       </nav>

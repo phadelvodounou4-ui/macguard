@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import {
+  Activity,
+  AlertTriangle,
   ArrowRight,
   BookOpen,
+  Calendar,
   Clock,
   Plus,
   RotateCcw,
+  Router,
+  Search,
+  Shield,
   ShieldCheck,
   ShieldOff,
 } from 'lucide-react';
@@ -59,319 +65,150 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
   const allowed = items.filter((d) => d.status === 'allowed');
   const online = allowed.filter((d) => d.online);
   const pending = items.filter((d) => d.status === 'pending');
-  const closed = items.filter((d) => CLOSED_STATUSES.has(d.status));
-  const upcoming = [...data.expirations]
-    .filter((e) => !e.expired && !e.consumed)
-    .sort((a, b) => a.expires_at.localeCompare(b.expires_at))
-    .slice(0, 4);
+  const blocked = data.devices.filter((d) => d.status === 'blocked' || d.status === 'denied');
 
+  const used = stats.used;
   const maxLimit = Math.max(1, data.limit.value);
-  const fillPct = Math.min(100, Math.round((stats.used / maxLimit) * 100));
-  const over = stats.used > maxLimit;
+  const over = used > maxLimit;
+  const overCount = Math.max(0, used - maxLimit);
+  const violetPct = over ? (maxLimit / Math.max(used, 1)) * 100 : (used / maxLimit) * 100;
+  const redPct = over ? (overCount / Math.max(used, 1)) * 100 : 0;
 
-  const featureCards: Array<{
+  const quickItems: Array<{
     view: ViewId;
     title: string;
     desc: string;
-    image: string;
-    alt: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+    iconBg: string;
+    iconColor: string;
   }> = [
-    {
-      view: 'decouverte',
-      title: 'Connecter un appareil',
-      desc: 'Ouvrez le Wi-Fi temporairement pour appairer et valider un nouvel équipement.',
-      image: '/src/assets/images/card_discovery_3d_1797724087232.jpg',
-      alt: 'Smartphone et ordinateur portable connectés par ondes Wi-Fi en rendu 3D',
-    },
-    {
-      view: 'filtrage',
-      title: 'Filtrage MAC',
-      desc: 'Contrôlez la liste blanche et l’occupation des deux bandes 2,4 GHz et 5 GHz.',
-      image: '/src/assets/images/card_shield_3d_1797724086887.jpg',
-      alt: 'Bouclier hexagonal de sécurité réseau en verre dépoli et aluminium brossé',
-    },
-    {
-      view: 'programmations',
-      title: 'Programmations',
-      desc: 'Fixez une coupure automatique ou activez un forfait de 24 h valable 48 h.',
-      image: '/src/assets/images/card_schedule_3d_1797724085644.jpg',
-      alt: 'Cadran de programmation en aluminium brossé et indicateurs indigo en 3D',
-    },
+    { view: 'decouverte', title: 'Connecter', desc: 'Appairer un appareil', icon: Search, iconBg: '#eef2ff', iconColor: '#4338ca' },
+    { view: 'programmations', title: 'Programmations', desc: 'Accès temporaires', icon: Calendar, iconBg: '#eef2ff', iconColor: '#4338ca' },
+    { view: 'filtrage', title: 'Filtrage MAC', desc: 'Règles de la box', icon: Shield, iconBg: '#ecfdf5', iconColor: '#047857' },
+    { view: 'surveillance', title: 'Surveillance', desc: 'Activité en direct', icon: Activity, iconBg: '#ecfdf5', iconColor: '#047857' },
+    { view: 'historique', title: 'Historique', desc: 'Actions passées', icon: Clock, iconBg: '#fff7ed', iconColor: '#b45309' },
+    { view: 'routeur', title: 'Infos routeur', desc: 'Box Celtis', icon: Router, iconBg: '#f3f4f6', iconColor: '#374151' },
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Hero 3D sculptural */}
-      <section className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch border-[var(--mg-accent-border)]">
-        <div className="lg:col-span-6 p-5 sm:p-8 flex flex-col justify-center gap-3 sm:gap-4 bg-[linear-gradient(180deg,rgba(238,242,255,0.75),rgba(255,255,255,0.95))]">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-2 w-fit px-2.5 py-1 rounded-full bg-[var(--mg-accent-soft)] border border-[var(--mg-accent-border)] text-[12px] font-bold text-[var(--mg-accent)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--mg-accent)]" aria-hidden="true" />
-              Votre Wi-Fi, en toute simplicité
+    <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+      {/* Carte principale */}
+      <section
+        className={`rounded-[20px] p-4 border ${over ? 'border-[#fecaca] dark:border-[var(--mg-danger-border)] bg-white dark:bg-[var(--mg-surface)]' : 'border-[#e5e7eb] dark:border-[var(--mg-border)] bg-white dark:bg-[var(--mg-surface)]'}`}
+        style={{
+          boxShadow: over ? '0 1px 4px rgba(185,28,28,0.08)' : '0 1px 4px rgba(17,24,39,0.05)',
+        }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-[14px] font-bold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Appareils autorisés</p>
+          {over && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fef2f2] text-[#b91c1c] text-[12px] font-extrabold shrink-0">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Limite dépassée
             </span>
-            <h2 className="mg-display text-[1.6rem] sm:text-[1.875rem]">
-              Votre réseau Wi-Fi sous contrôle
-            </h2>
-            <p className="text-[14px] sm:text-[14.5px] leading-[1.6] text-[var(--mg-ink-secondary)] max-w-lg">
-              Pilotez les appareils autorisés sur votre box Celtis, suivez les connexions actives et planifiez des accès temporaires en toute simplicité.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <Button variant="primary" size="md" onClick={openAdd}>
-              <Plus className="w-4 h-4" />
-              <span>Ajouter un appareil</span>
-            </Button>
-            <Button variant="secondary" size="md" onClick={() => navigate('decouverte')}>
-              <span>Connecter un appareil</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="md" onClick={() => navigate('guide')}>
-              <BookOpen className="w-4 h-4" />
-              <span>Mode d’emploi</span>
-            </Button>
-          </div>
+          )}
         </div>
-        <div className="relative lg:col-span-6 min-h-[180px] sm:min-h-[220px] lg:min-h-[270px] bg-gradient-to-br from-[#EDF2FA] to-[#E2EAF6] overflow-hidden">
-          <img
-            src="/src/assets/images/hero_router_3d_1797724086972.jpg"
-            alt="Routeur Wi-Fi blanc et aluminium brossé protégé par un bouclier en verre indigo"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center lg:h-full mg-studio-img"
-          />
-          <div
-            aria-hidden="true"
-            className="hidden lg:block absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[var(--mg-surface)] to-transparent"
-          />
+
+        <div className="mt-2.5 flex items-end gap-2">
+          <span className={`text-[44px] leading-none font-extrabold ${over ? 'text-[#b91c1c]' : 'text-[#111827] dark:text-[var(--mg-ink)]'}`}>
+            {used}
+          </span>
+          <span className="text-[18px] leading-[1.2] font-bold text-[#4b5563] pb-1">/ {maxLimit} maximum</span>
+        </div>
+
+        <div className="mt-3 h-[10px] w-full rounded-full bg-[#e5e7eb] dark:bg-[var(--mg-border-strong)] overflow-hidden flex" aria-hidden="true">
+          <div className="h-full bg-[#4338ca]" style={{ width: `${Math.min(100, violetPct)}%` }} />
+          {over && <div className="h-full bg-[#b91c1c]" style={{ width: `${Math.min(100 - violetPct, redPct)}%` }} />}
+        </div>
+        <div className="sr-only" role="progressbar" aria-valuemin={0} aria-valuemax={maxLimit} aria-valuenow={used} aria-label="Appareils autorisés" />
+
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <span className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+            {over ? `${overCount} appareil${overCount > 1 ? 's' : ''} en trop` : `${Math.max(0, maxLimit - used)} place${Math.max(0, maxLimit - used) > 1 ? 's' : ''} restante${Math.max(0, maxLimit - used) > 1 ? 's' : ''}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('autorises')}
+            className="text-[14px] font-extrabold text-[#4338ca] inline-flex items-center gap-1 min-h-[44px] px-1 -mr-1"
+          >
+            Gérer <span aria-hidden="true">→</span>
+          </button>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard
-          label="Appareils autorisés"
-          value={String(stats.used)}
-          note={`sur ${data.limit.value} maximum`}
-          tone="success"
-          actionLabel="Gérer"
-          onAction={() => navigate('autorises')}
-        />
-        <KpiCard
-          label="Connectés maintenant"
-          value={String(online.length)}
-          note={online.length > 0 ? 'actifs sur le Wi-Fi' : 'aucun appareil actif'}
-          tone="info"
-          actionLabel="Voir"
-          onAction={() => navigate('connectes')}
-        />
-        <KpiCard
-          label="En attente"
-          value={String(pending.length)}
-          note={pending.length > 0 ? 'décision requise' : 'tout est à jour'}
-          tone={pending.length > 0 ? 'warning' : 'neutral'}
-          actionLabel={pending.length > 0 ? 'Examiner' : 'Connecter'}
-          onAction={() => navigate('decouverte')}
-        />
-        <KpiCard
-          label="Bloqués ou retirés"
-          value={String(closed.length)}
-          note="appareils écartés"
-          tone={closed.length > 0 ? 'danger' : 'neutral'}
-          actionLabel="Consulter"
-          onAction={() => navigate('autorises')}
-        />
-      </div>
-
-      {pending.length > 0 && (
-        <InlineAlert
-          tone="warning"
-          title="Action recommandée :"
-          action={
-            <Button variant="primary" size="sm" onClick={() => navigate('decouverte')}>
-              <span>Examiner</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          }
-        >
-          {pending.length} nouvel{pending.length > 1 ? 's' : ''} appareil{pending.length > 1 ? 's' : ''} attend
-          {pending.length > 1 ? 'ent' : ''} votre accord pour accéder au Wi-Fi.
-        </InlineAlert>
-      )}
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 items-start">
-        {/* Colonne principale : accès rapides et activité */}
-        <div className="xl:col-span-2 space-y-6 min-w-0">
-          <section className="space-y-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="mg-heading-md">Accès rapides</h3>
-              <span className="text-[13px] font-medium text-[var(--mg-ink-secondary)]">
-                Outils de gestion fréquents
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-              {featureCards.map((card) => (
-                <button
-                  key={card.view}
-                  type="button"
-                  onClick={() => navigate(card.view)}
-                  className="mg-card-3d group overflow-hidden text-left flex flex-col cursor-pointer"
-                >
-                  <div className="aspect-[4/3] w-full bg-[var(--mg-surface-subtle)] overflow-hidden border-b border-[var(--mg-border)]">
-                    <img
-                      src={card.image}
-                      alt={card.alt}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] mg-studio-img"
-                    />
-                  </div>
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-                    <div>
-                      <span className="inline-flex mb-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] border border-[var(--mg-accent-border)]">Action</span>
-                      <h4 className="mg-heading-md group-hover:text-[var(--mg-accent)] transition-colors">
-                        {card.title}
-                      </h4>
-                      <p className="mg-body-secondary mt-1">{card.desc}</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--mg-accent)] mt-1">
-                      <span>Ouvrir</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <Card
-            title="Activité récente"
-            subtitle="Dernières décisions et détections enregistrées"
-            actions={
-              <Button variant="ghost" size="sm" onClick={() => navigate('historique')}>
-                Tout voir
-              </Button>
-            }
-          >
-            {data.events.length > 0 ? (
-              <div>
-                {data.events.slice(0, 6).map((event) => (
-                  <EventRow key={event.id} event={event} ssids={data.router.ssids} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                title="Aucune activité"
-                text="Les autorisations, refus et détections apparaîtront ici."
-              />
-            )}
-          </Card>
+      {/* Trois compteurs */}
+      <section className="grid grid-cols-3 gap-[10px]">
+        <div className="bg-white dark:bg-[var(--mg-surface)] rounded-[16px] p-3 border border-[#e5e7eb] dark:border-[var(--mg-border)]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#047857]" aria-hidden="true" />
+            <span className="text-[13px] font-bold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Connectés</span>
+          </div>
+          <div className="mt-2 text-[30px] leading-none font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">{online.length}</div>
+          <button type="button" onClick={() => navigate('connectes')} className="mt-2 min-h-[44px] text-[13px] font-extrabold text-[#4338ca]">
+            Voir
+          </button>
         </div>
 
-        {/* Colonne latérale : état & capacité réunis + prochaines fins d'accès */}
-        <div className="space-y-6 min-w-0">
-          <Card
-            title="Box Celtis et capacité"
-            subtitle="État de synchronisation et places utilisées"
-            actions={
-              <Button variant="ghost" size="sm" onClick={() => navigate('routeur')}>
-                Détails
-              </Button>
-            }
-          >
-            <KeyValueGrid
-              rows={[
-                {
-                  label: 'Session',
-                  value: data.router.connected ? (
-                    <SemanticText tone="success">Ouverte</SemanticText>
-                  ) : (
-                    <SemanticText tone="danger">Fermée</SemanticText>
-                  ),
-                },
-                {
-                  label: 'Filtrage MAC',
-                  value: data.router.filter.enabled ? (
-                    <SemanticText tone="success">Actif</SemanticText>
-                  ) : (
-                    <SemanticText tone="warning">Inactif</SemanticText>
-                  ),
-                },
-                {
-                  label: 'Politique',
-                  value: data.router.filter.policy === 'whitelist' ? 'Liste blanche' : 'Liste noire',
-                },
-                {
-                  label: 'Surveillance',
-                  value: data.monitor.enabled ? `Toutes les ${data.monitor.interval} s` : 'Suspendue',
-                },
-              ]}
-            />
+        <div className="bg-white dark:bg-[var(--mg-surface)] rounded-[16px] p-3 border border-[#e5e7eb] dark:border-[var(--mg-border)]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#b45309]" aria-hidden="true" />
+            <span className="text-[13px] font-bold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">En attente</span>
+          </div>
+          <div className={`mt-2 text-[30px] leading-none font-extrabold ${pending.length > 0 ? 'text-[#111827] dark:text-[var(--mg-ink)]' : 'text-[#6b7280] dark:text-[var(--mg-ink-muted)]'}`}>{pending.length}</div>
+          {pending.length > 0 ? (
+            <button type="button" onClick={() => navigate('decouverte')} className="mt-2 min-h-[44px] text-[13px] font-extrabold text-[#4338ca]">
+              Voir
+            </button>
+          ) : (
+            <div className="mt-2 min-h-[44px] flex items-center text-[13px] font-semibold text-[#6b7280] dark:text-[var(--mg-ink-muted)]">À jour</div>
+          )}
+        </div>
 
-            <div className="mt-5 pt-4 border-t border-[var(--mg-border)]">
-              <div className="flex items-baseline justify-between gap-4 mb-2">
-                <span className="text-[13px] font-semibold text-[var(--mg-ink-secondary)]">
-                  Capacité utilisée
-                </span>
-                <span className="text-[14px] font-bold text-[var(--mg-ink)] mg-tabular">
-                  {stats.used} / {data.limit.value}
-                </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={maxLimit}
-                aria-valuenow={stats.used}
-                aria-label="Places autorisées utilisées"
-                className="h-2.5 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden"
+        <div className="bg-white dark:bg-[var(--mg-surface)] rounded-[16px] p-3 border border-[#e5e7eb] dark:border-[var(--mg-border)]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#6b7280]" aria-hidden="true" />
+            <span className="text-[13px] font-bold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Bloqués</span>
+          </div>
+          <div className={`mt-2 text-[30px] leading-none font-extrabold ${blocked.length > 0 ? 'text-[#111827] dark:text-[var(--mg-ink)]' : 'text-[#6b7280] dark:text-[var(--mg-ink-muted)]'}`}>{blocked.length}</div>
+          {blocked.length > 0 ? (
+            <button type="button" onClick={() => navigate('autorises')} className="mt-2 min-h-[44px] text-[13px] font-extrabold text-[#4338ca]">
+              Voir
+            </button>
+          ) : (
+            <div className="mt-2 min-h-[44px] flex items-center text-[13px] font-semibold text-[#6b7280] dark:text-[var(--mg-ink-muted)]">Aucun</div>
+          )}
+        </div>
+      </section>
+
+      {/* Accès rapides */}
+      <section className="space-y-3">
+        <h3 className="text-[16px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Accès rapides</h3>
+        <div className="grid grid-cols-2 gap-[10px]">
+          {quickItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.view}
+                type="button"
+                onClick={() => navigate(item.view)}
+                className="bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] rounded-[16px] px-3 py-2.5 min-h-[64px] flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+                style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}
               >
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    over ? 'bg-[var(--mg-danger)]' : 'bg-[var(--mg-accent)]'
-                  }`}
-                  style={{ width: `${fillPct}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2 mt-2 text-[12.5px] font-medium text-[var(--mg-ink-secondary)]">
-                <span>Max. {data.limit.router_max_per_ssid} / bande Wi-Fi</span>
-                <span className="mg-tabular font-semibold">{fillPct} %</span>
-              </div>
-            </div>
-          </Card>
-
-          <Card
-            title="Prochaines fins d'accès"
-            subtitle="Coupures automatiques à venir"
-            actions={
-              <Button variant="ghost" size="sm" onClick={() => navigate('programmations')}>
-                Gérer
-              </Button>
-            }
-          >
-            {upcoming.length > 0 ? (
-              <ul className="divide-y divide-[var(--mg-border)]">
-                {upcoming.map((exp) => (
-                  <li key={`${exp.mac}-${exp.ssid}`} className="py-3 first:pt-0 last:pb-0 flex items-start gap-3">
-                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-control)] bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] shrink-0 mt-0.5">
-                      <Clock className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13.5px] font-semibold text-[var(--mg-ink)] truncate">
-                        {exp.name || exp.mac}
-                      </p>
-                      <p className="text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5">
-                        {ssidName(data.router.ssids, exp.ssid)} · {exp.forfait ? 'Forfait · ' : ''}
-                        <span className="mg-tabular font-semibold">{remaining(exp.remaining_seconds)}</span>
-                      </p>
-                    </div>
-                    <span className="text-[12px] font-medium text-[var(--mg-ink-muted)] whitespace-nowrap mg-tabular mt-0.5">
-                      {formatDateTime(exp.expires_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mg-body-secondary">Aucune coupure programmée pour l'instant.</p>
-            )}
-          </Card>
+                <span
+                  className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: item.iconBg, color: item.iconColor }}
+                >
+                  <Icon className="w-6 h-6" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] leading-tight truncate">{item.title}</span>
+                  <span className="block text-[12px] text-[#4b5563] leading-tight mt-0.5 truncate">{item.desc}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
