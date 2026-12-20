@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
 import {
   Activity,
   BookOpen,
@@ -515,54 +516,68 @@ export default function App() {
   }, []);
 
   const allowExitRef = useRef(false);
+
   useEffect(() => {
-    try {
-      window.history.replaceState({ mgView: viewRef.current, mgRoot: true }, '');
-      window.history.pushState({ mgView: viewRef.current }, '');
-    } catch {}
-    const onPop = (e: PopStateEvent) => {
-      if (allowExitRef.current) return;
+    const closeTopOverlay = (): boolean => {
+      if (promptRef.current) { setPromptOptions(null); return true; }
+      if (confirmRef.current) { setConfirmOptions(null); return true; }
+      if (expirationTargetRef.current) { setExpirationTarget(null); return true; }
+      if (addOpenRef.current) { setAddOpen(false); return true; }
+      if (navOpenRef.current) { setNavOpen(false); return true; }
+      return false;
+    };
 
-      // Fermer d'abord les overlays/modales si ouverts
-      if (promptRef.current) { setPromptOptions(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
-      if (confirmRef.current) { setConfirmOptions(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
-      if (expirationTargetRef.current) { setExpirationTarget(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
-      if (addOpenRef.current) { setAddOpen(false); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
-      if (navOpenRef.current) { setNavOpen(false); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
-
-      const next = (e.state && typeof e.state.mgView === 'string' && VALID_VIEWS.has(e.state.mgView as ViewId))
-        ? (e.state.mgView as ViewId)
-        : 'tableau-de-bord';
-
-      // À la racine (accueil) : demander confirmation avant de quitter
-      if (next === 'tableau-de-bord' && viewRef.current === 'tableau-de-bord') {
-        try { window.history.pushState({ mgView: 'tableau-de-bord' }, ''); } catch {}
-        setConfirmOptions({
-          title: 'Quitter MacGuard ?',
-          message: "Voulez-vous fermer l'application ?",
-          confirmText: 'Quitter',
-          tone: 'danger',
-          onConfirm: () => {
-            allowExitRef.current = true;
-            window.history.go(-2);
-          },
-        });
-        return;
-      }
-
-      // Depuis un écran secondaire : revenir à l'écran précédent (ou accueil)
-      if (next === viewRef.current && viewRef.current !== 'tableau-de-bord') {
+    const goBack = () => {
+      if (closeTopOverlay()) return;
+      if (viewRef.current !== 'tableau-de-bord') {
         setNavOpen(false);
         setView('tableau-de-bord');
         try { window.history.replaceState({ mgView: 'tableau-de-bord' }, ''); } catch {}
         return;
       }
+      setConfirmOptions({
+        title: 'Quitter MacGuard ?',
+        message: "Voulez-vous fermer l'application ?",
+        confirmText: 'Quitter',
+        tone: 'danger',
+        onConfirm: () => {
+          if (IS_NATIVE) {
+            void CapApp.exitApp();
+          } else {
+            allowExitRef.current = true;
+            window.history.back();
+          }
+        },
+      });
+    };
 
-      setNavOpen(false);
-      setView(next);
+    // Web/PWA fallback
+    try {
+      window.history.replaceState({ mgView: viewRef.current, mgRoot: true }, '');
+      window.history.pushState({ mgView: viewRef.current }, '');
+    } catch {}
+    let handlingBack = false;
+    const onPop = () => {
+      if (allowExitRef.current || handlingBack) return;
+      handlingBack = true;
+      try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {}
+      goBack();
+      window.setTimeout(() => { handlingBack = false; }, 250);
     };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+
+    // Android native back button (Capacitor)
+    let removeNative: (() => void) | undefined;
+    if (IS_NATIVE) {
+      void CapApp.addListener('backButton', () => {
+        goBack();
+      }).then((h) => { removeNative = () => { void h.remove(); }; }).catch(() => undefined);
+    }
+
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (removeNative) removeNative();
+    };
   }, []);
 
   const handleCopyMac = useCallback(
