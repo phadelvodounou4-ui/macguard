@@ -277,10 +277,16 @@ export class RouterClient {
     // Verification : on tente de lire une page qui exige une session.
     const probe = await this.rawGet(PAGE_WLAN_MAC_FILTER, { allowForbidden: true });
     if (RouterClient.looksLikeLoginPage(probe)) {
+      const waiting = probe.includes('Waiting...');
       throw new RouterAuthError(
-        "Échec de l'authentification sur le routeur (session non établie). " +
-          "Vérifiez l'identifiant et le mot de passe administrateur de la box. " +
-          'Si le routeur a verrouillé le compte après plusieurs essais, attendez quelques minutes.',
+        waiting
+          ? "Connexion refusée par la box. Vérifiez l'identifiant et le mot de passe administrateur. " +
+              "Si les identifiants sont corrects, une autre session administrateur est peut-être déjà ouverte sur la box " +
+              "(depuis un navigateur ou un autre appareil). Déconnectez-vous de cette autre session, puis réessayez."
+          : "Échec de l'authentification sur le routeur (session non établie). " +
+              "Vérifiez l'identifiant et le mot de passe administrateur de la box. " +
+              "Si une autre session administrateur est déjà ouverte ailleurs, déconnectez-la puis réessayez. " +
+              'Si le routeur a verrouillé le compte après plusieurs essais, attendez quelques minutes.',
       );
     }
     this.loggedIn = true;

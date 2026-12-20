@@ -125,15 +125,17 @@ const VIEW_META: Record<ViewId, { title: string; group: string }> = {
   guide: { title: 'Guide d’utilisation', group: 'Système' },
 };
 
-function loadServerUrl(): string {
-  if (!IS_NATIVE) return '';
-  // Adresse de la box enregistrée sur le téléphone (par défaut : la box Celtis).
-  return standalone.getSavedCredentials().url || DEFAULT_BOX_URL;
-}
-
-function loadRouterUsername(): string {
-  if (!IS_NATIVE) return '';
-  return '';
+function loadSavedLogin() {
+  if (!IS_NATIVE) {
+    return { url: '', username: '', password: '', rememberPassword: false };
+  }
+  const creds = standalone.getSavedCredentials();
+  return {
+    url: creds.url || DEFAULT_BOX_URL,
+    username: creds.username || '',
+    password: creds.rememberPassword ? creds.password || '' : '',
+    rememberPassword: creds.rememberPassword === true,
+  };
 }
 
 function loadInitialTheme(): ThemeMode {
@@ -163,8 +165,11 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
   const [authenticated, setAuthenticated] = useState(false);
-  const [serverUrl, setServerUrl] = useState<string>(() => loadServerUrl());
-  const [routerUsername, setRouterUsername] = useState<string>(() => loadRouterUsername());
+  const savedLogin = loadSavedLogin();
+  const [serverUrl, setServerUrl] = useState<string>(() => savedLogin.url);
+  const [routerUsername, setRouterUsername] = useState<string>(() => savedLogin.username);
+  const [routerPassword, setRouterPassword] = useState<string>(() => savedLogin.password);
+  const [rememberPassword, setRememberPassword] = useState<boolean>(() => savedLogin.rememberPassword);
   const [loginNotice, setLoginNotice] = useState<string | undefined>(undefined);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -226,7 +231,9 @@ export default function App() {
       void standalone.logout().catch(() => undefined);
       const creds = standalone.getSavedCredentials();
       setServerUrl(creds.url || DEFAULT_BOX_URL);
-      setRouterUsername('');
+      setRouterUsername(creds.username || '');
+      setRouterPassword(creds.rememberPassword ? creds.password || '' : '');
+      setRememberPassword(creds.rememberPassword === true);
     }
     setAuthenticated(false);
     setData(null);
@@ -241,7 +248,7 @@ export default function App() {
   }, []);
 
   const handleLogin = useCallback(
-    async (password: string, rawServerUrl: string, username?: string) => {
+    async (password: string, rawServerUrl: string, username?: string, remember?: boolean) => {
       // Application Android autonome : connexion directe à la box depuis le
       // téléphone (le moteur local gère la session routeur et sa surveillance).
       if (IS_NATIVE) {
@@ -256,10 +263,18 @@ export default function App() {
           throw new Error("Indiquez l'identifiant administrateur de la box.");
         }
         try {
-          await api('/api/login', { url: boxUrl, username: loginName, password });
+          await api('/api/login', {
+            url: boxUrl,
+            username: loginName,
+            password,
+            rememberPassword: remember === true,
+          });
           // Charge le premier état réel avant d'ouvrir la console : aucune donnée de démo.
           const raw = await api<RawState>('/api/state');
           setServerUrl(boxUrl);
+          setRouterUsername(loginName);
+          setRouterPassword(remember ? password : '');
+          setRememberPassword(remember === true);
           authActiveRef.current = true;
           setData(adaptState(raw));
           setConnectionError(null);
@@ -321,7 +336,11 @@ export default function App() {
         return { ok: true };
       } catch (err) {
         if (err instanceof ApiError && err.auth) {
-          requireLogin('Session expirée. Reconnectez-vous.');
+          const message =
+            err.message && err.message !== 'Session expirée. Reconnectez-vous.'
+              ? err.message
+              : 'Session expirée. Reconnectez-vous.';
+          requireLogin(message);
           return { ok: false, auth: true };
         }
         const message =
@@ -347,7 +366,11 @@ export default function App() {
         notify(successMsg, tone);
       } catch (err) {
         if (err instanceof ApiError && err.auth) {
-          requireLogin('Session expirée. Reconnectez-vous.');
+          const message =
+            err.message && err.message !== 'Session expirée. Reconnectez-vous.'
+              ? err.message
+              : 'Session expirée. Reconnectez-vous.';
+          requireLogin(message);
           return;
         }
         notify(err instanceof Error && err.message ? err.message : 'Action impossible.', 'error');
@@ -374,15 +397,17 @@ export default function App() {
     else if (!result.auth && result.error) notify(result.error, 'error');
   }, [notify, refreshState]);
 
-  // À chaque ouverture de l'application Android, l'écran de connexion est
-  // présenté en premier : aucun identifiant n'est conservé sur le téléphone,
-  // seule l'adresse de la box reste pré-remplie pour aller plus vite.
+  // À chaque ouverture, l'écran de connexion est affiché en premier.
+  // Les identifiants mémorisés (si l'utilisateur l'a choisi) sont pré-remplis
+  // pour faciliter la reconnexion, sans connexion automatique.
   useEffect(() => {
     if (!IS_NATIVE) return;
     standalone.clearSavedLogin();
     const creds = standalone.getSavedCredentials();
     setServerUrl(creds.url || DEFAULT_BOX_URL);
-    setRouterUsername('');
+    setRouterUsername(creds.username || '');
+    setRouterPassword(creds.rememberPassword ? creds.password || '' : '');
+    setRememberPassword(creds.rememberPassword === true);
   }, []);
 
   // Interrogation périodique du serveur : les données affichées sont toujours réelles.
@@ -703,6 +728,8 @@ export default function App() {
           notice={loginNotice}
           serverUrl={serverUrl}
           routerUsername={routerUsername}
+          routerPassword={routerPassword}
+          rememberPassword={rememberPassword}
           standalone={IS_NATIVE}
         />
         <ToastRegion toasts={toasts} onDismiss={dismissToast} />

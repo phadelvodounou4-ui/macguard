@@ -55,8 +55,14 @@ export interface StandaloneEngineOptions {
 }
 
 export interface SavedRouterCredentials {
-  /** Adresse de la box enregistrée (jamais le mot de passe). */
+  /** Adresse de la box enregistrée. */
   url: string;
+  /** Dernier identifiant administrateur saisi (pour faciliter la reconnexion). */
+  username: string;
+  /** Mot de passe enregistré uniquement si l'utilisateur a coché "Se souvenir". */
+  password: string;
+  /** Indique si le mot de passe doit être pré-rempli. */
+  rememberPassword: boolean;
 }
 
 interface AuthRecord {
@@ -64,6 +70,7 @@ interface AuthRecord {
   username: string;
   password: string;
   active: boolean;
+  rememberPassword: boolean;
 }
 
 interface Session {
@@ -149,16 +156,21 @@ export class StandaloneEngine {
   private readAuth(): AuthRecord {
     try {
       const raw = this.storage.getItem(AUTH_STORAGE_KEY);
-      if (!raw) return { url: '', username: '', password: '', active: false };
+      if (!raw) {
+        return { url: '', username: '', password: '', active: false, rememberPassword: false };
+      }
       const parsed = JSON.parse(raw) as Partial<AuthRecord>;
+      const rememberPassword = parsed.rememberPassword === true;
       return {
         url: typeof parsed.url === 'string' ? parsed.url : '',
         username: typeof parsed.username === 'string' ? parsed.username : '',
-        password: typeof parsed.password === 'string' ? parsed.password : '',
-        active: parsed.active === true,
+        password:
+          rememberPassword && typeof parsed.password === 'string' ? parsed.password : '',
+        active: false, // jamais de reconnexion automatique au lancement
+        rememberPassword,
       };
     } catch {
-      return { url: '', username: '', password: '', active: false };
+      return { url: '', username: '', password: '', active: false, rememberPassword: false };
     }
   }
 
@@ -170,31 +182,35 @@ export class StandaloneEngine {
     }
   }
 
-  /** Adresse de la box enregistree sur le telephone (jamais de mot de passe). */
+  /**
+   * Identifiants enregistres pour faciliter la reconnexion.
+   * L'écran de connexion reste affiché à l'ouverture ; le mot de passe n'est
+   * pré-rempli que si l'utilisateur a choisi "Se souvenir du mot de passe".
+   */
   getSavedCredentials(): SavedRouterCredentials {
     const record = this.readAuth();
-    // L'identifiant et le mot de passe ne sont jamais conserves :
-    // ils sont demandes a chaque ouverture de l'application.
-    return { url: record.url || DEFAULT_BOX_URL };
-  }
-
-  /** Efface mot de passe et identifiant memorises (deconnexion ou refus). */
-  private clearSavedSecret(): void {
-    const record = this.readAuth();
-    this.writeAuth({
-      url: normalizeBoxUrl(record.url) || record.url,
-      username: '',
-      password: '',
-      active: false,
-    });
+    return {
+      url: record.url || DEFAULT_BOX_URL,
+      username: record.username || '',
+      password: record.rememberPassword ? record.password || '' : '',
+      rememberPassword: record.rememberPassword === true,
+    };
   }
 
   /**
-   * Efface toute trace d'identifiants au lancement de l'application. Seule
-   * l'adresse de la box est conservee pour pre-remplir le champ.
+   * Au lancement : on garde l'adresse / identifiant / mot de passe mémorisé
+   * (si demandé) pour faciliter la reconnexion, mais on ne reconnecte jamais
+   * automatiquement. L'utilisateur doit valider la connexion.
    */
   clearSavedLogin(): void {
-    this.clearSavedSecret();
+    const record = this.readAuth();
+    this.writeAuth({ ...record, active: false });
+  }
+
+  /** Marque la session comme inactive sans effacer les identifiants mémorisés. */
+  private clearSavedSecret(): void {
+    const record = this.readAuth();
+    this.writeAuth({ ...record, active: false });
   }
 
   get isLoggedIn(): boolean {
@@ -242,6 +258,7 @@ export class StandaloneEngine {
     url: string;
     username: string;
     password: string;
+    rememberPassword?: boolean;
   }): Promise<void> {
     const url = normalizeBoxUrl(options.url);
     if (!url) {
@@ -287,9 +304,16 @@ export class StandaloneEngine {
     this.nextTickAt = Date.now() + 2000;
     this.invalidate();
 
-    // Seule l'adresse de la box est conservee. Le mot de passe et
-    // l'identifiant ne sont jamais enregistres sur le telephone.
-    this.writeAuth({ url, username: '', password: '', active: false });
+    // On mémorise l'adresse et l'identifiant pour la prochaine reconnexion.
+    // Le mot de passe n'est enregistré que si l'utilisateur l'a demandé.
+    const rememberPassword = options.rememberPassword === true;
+    this.writeAuth({
+      url,
+      username,
+      password: rememberPassword ? password : '',
+      active: false,
+      rememberPassword,
+    });
 
     this.stopTimer();
     this.timerId = setInterval(() => {
@@ -297,10 +321,11 @@ export class StandaloneEngine {
     }, this.config.pollInterval * 1000);
   }
 
-  /** Ferme la session routeur et efface tout identifiant memorise. */
+  /** Ferme la session routeur. Les identifiants mémorisés sont conservés pour faciliter la reconnexion. */
   async logout(): Promise<void> {
     await this.closeSession(true);
-    this.clearSavedSecret();
+    const record = this.readAuth();
+    this.writeAuth({ ...record, active: false });
   }
 
   /** Arrete le minuteur interne (tests). */
@@ -618,6 +643,7 @@ export class StandaloneEngine {
           url: String(payload.url ?? payload.routerUrl ?? ''),
           username: String(payload.username ?? payload.routerUsername ?? ''),
           password: String(payload.password ?? ''),
+          rememberPassword: payload.rememberPassword === true,
         });
         return { ok: true };
       } catch (err) {

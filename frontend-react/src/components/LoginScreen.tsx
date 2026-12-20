@@ -49,17 +49,27 @@ export function LoginScreen({
   notice,
   serverUrl = '',
   routerUsername = '',
+  routerPassword = '',
+  rememberPassword = false,
   standalone = false,
 }: {
-  onLogin: (password: string, serverUrl: string, username?: string) => Promise<void>;
+  onLogin: (
+    password: string,
+    serverUrl: string,
+    username?: string,
+    rememberPassword?: boolean,
+  ) => Promise<void>;
   notice?: string;
   serverUrl?: string;
   routerUsername?: string;
+  routerPassword?: string;
+  rememberPassword?: boolean;
   standalone?: boolean;
 }) {
   const [server, setServer] = useState(serverUrl);
   const [username, setUsername] = useState(routerUsername);
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState(routerPassword);
+  const [remember, setRemember] = useState(rememberPassword);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,6 +81,14 @@ export function LoginScreen({
   useEffect(() => {
     setUsername(routerUsername);
   }, [routerUsername]);
+
+  useEffect(() => {
+    setPassword(routerPassword);
+  }, [routerPassword]);
+
+  useEffect(() => {
+    setRemember(rememberPassword);
+  }, [rememberPassword]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,8 +122,8 @@ export function LoginScreen({
     setError('');
     setBusy(true);
     try {
-      await onLogin(password, target, standalone ? username.trim() : undefined);
-      setPassword('');
+      await onLogin(password, target, standalone ? username.trim() : undefined, standalone ? remember : undefined);
+      if (!remember) setPassword('');
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Connexion impossible.');
     } finally {
@@ -180,6 +198,9 @@ export function LoginScreen({
                 </li>
                 <li>
                   Si Android le demande, autorisez l’accès au <span className="font-medium text-[var(--mg-ink)]">réseau local</span>.
+                </li>
+                <li>
+                  La box n’accepte qu’<span className="font-medium text-[var(--mg-ink)]">une seule connexion administrateur</span> à la fois : si vous êtes connecté ailleurs (navigateur/PC), déconnectez-vous d’abord.
                 </li>
               </ul>
             </div>
@@ -274,7 +295,7 @@ export function LoginScreen({
                   }
                   autoComplete="current-password"
                   className="mg-input mg-input-password"
-                  autoFocus={!standalone || Boolean(routerUsername)}
+                  autoFocus={!standalone || (Boolean(routerUsername) && !routerPassword)}
                 />
                 <button
                   type="button"
@@ -292,6 +313,23 @@ export function LoginScreen({
               )}
             </div>
 
+            {standalone && (
+              <label className="flex items-start gap-2.5 text-[13px] text-[var(--mg-ink-secondary)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[var(--mg-border-strong)] accent-[var(--mg-accent)]"
+                />
+                <span>
+                  Se souvenir du mot de passe sur cet appareil
+                  <span className="block text-[12px] text-[var(--mg-ink-muted)] mt-0.5">
+                    Pratique pour vous reconnecter plus vite. À éviter sur un téléphone partagé.
+                  </span>
+                </span>
+              </label>
+            )}
+
             <Button type="submit" variant="primary" size="lg" block disabled={busy}>
               <Lock className="w-4 h-4" />
               <span>{busy ? 'Connexion…' : 'Se connecter'}</span>
@@ -301,7 +339,7 @@ export function LoginScreen({
           <p className="text-[12.5px] font-medium text-[var(--mg-ink-secondary)] text-center leading-relaxed">
             {standalone ? (
               <>
-                Le téléphone doit être connecté au Wi-Fi de la box. Les identifiants de la box ne sont pas enregistrés : ils sont demandés à chaque ouverture de l’application.
+                Le téléphone doit être connecté au Wi-Fi de la box. L’identifiant est mémorisé pour faciliter la reconnexion. Le mot de passe n’est mémorisé que si vous cochez l’option.
               </>
             ) : (
               <>
