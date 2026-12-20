@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, Lock, Server, Shield } from 'lucide-react';
+import { Eye, EyeOff, Lock, Server, Shield, User } from 'lucide-react';
 import { Button } from './ui';
 
 /** Nettoie l'adresse saisie : ajoute http:// si besoin, retire le / final. */
@@ -10,14 +10,17 @@ export function normalizeServerUrl(raw: string): string {
   return value.replace(/\/+$/, '');
 }
 
-function validateServerUrl(raw: string): { ok: boolean; url: string; message: string } {
+function validateServerUrl(
+  raw: string,
+  standalone: boolean,
+): { ok: boolean; url: string; message: string } {
   const value = normalizeServerUrl(raw);
+  const example = standalone ? 'http://192.168.100.1' : 'http://192.168.100.9:8080';
+  const emptyMessage = standalone
+    ? "Indiquez l'adresse de la box (le routeur) sur votre réseau Wi-Fi."
+    : "Indiquez l'adresse du serveur MacGuard (le PC sur lequel MacGuard est lancé).";
   if (!value) {
-    return {
-      ok: false,
-      url: '',
-      message: "Indiquez l'adresse du serveur MacGuard (le PC sur lequel MacGuard est lancé).",
-    };
+    return { ok: false, url: '', message: emptyMessage };
   }
   try {
     const parsed = new URL(value);
@@ -25,10 +28,18 @@ function validateServerUrl(raw: string): { ok: boolean; url: string; message: st
       return { ok: false, url: '', message: "L'adresse doit commencer par http:// ou https://." };
     }
     if (!parsed.hostname) {
-      return { ok: false, url: '', message: "Adresse de serveur invalide. Exemple : http://192.168.100.9:8080" };
+      return {
+        ok: false,
+        url: '',
+        message: `Adresse invalide. Exemple : ${example}`,
+      };
     }
   } catch {
-    return { ok: false, url: '', message: "Adresse de serveur invalide. Exemple : http://192.168.100.9:8080" };
+    return {
+      ok: false,
+      url: '',
+      message: `Adresse invalide. Exemple : ${example}`,
+    };
   }
   return { ok: true, url: value, message: '' };
 }
@@ -37,14 +48,17 @@ export function LoginScreen({
   onLogin,
   notice,
   serverUrl = '',
-  showServerField = false,
+  routerUsername = '',
+  standalone = false,
 }: {
-  onLogin: (password: string, serverUrl: string) => Promise<void>;
+  onLogin: (password: string, serverUrl: string, username?: string) => Promise<void>;
   notice?: string;
   serverUrl?: string;
-  showServerField?: boolean;
+  routerUsername?: string;
+  standalone?: boolean;
 }) {
   const [server, setServer] = useState(serverUrl);
+  const [username, setUsername] = useState(routerUsername);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -54,30 +68,43 @@ export function LoginScreen({
     setServer(serverUrl);
   }, [serverUrl]);
 
+  useEffect(() => {
+    setUsername(routerUsername);
+  }, [routerUsername]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
 
     let target = '';
-    if (showServerField) {
-      const check = validateServerUrl(server);
+    if (standalone) {
+      const check = validateServerUrl(server, true);
       if (!check.ok) {
         setError(check.message);
         return;
       }
       target = check.url;
       setServer(check.url);
+
+      if (!username.trim()) {
+        setError("Saisissez l'identifiant administrateur de la box.");
+        return;
+      }
     }
 
     if (!password.trim()) {
-      setError("Saisissez le mot de passe de l'interface.");
+      setError(
+        standalone
+          ? "Saisissez le mot de passe administrateur de la box."
+          : "Saisissez le mot de passe de l'interface.",
+      );
       return;
     }
 
     setError('');
     setBusy(true);
     try {
-      await onLogin(password, target);
+      await onLogin(password, target, standalone ? username.trim() : undefined);
       setPassword('');
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Connexion impossible.');
@@ -128,9 +155,13 @@ export function LoginScreen({
               </span>
               <span className="text-[16px] font-bold text-[var(--mg-ink)]">MacGuard</span>
             </div>
-            <h1 className="mg-display text-[25px]">Connexion à MacGuard</h1>
+            <h1 className="mg-display text-[25px]">
+              {standalone ? 'Connexion à votre box' : 'Connexion à MacGuard'}
+            </h1>
             <p className="mg-body-secondary">
-              Saisissez votre mot de passe administrateur pour ouvrir la console de gestion Wi-Fi.
+              {standalone
+                ? "Saisissez l'adresse de votre box et vos identifiants administrateur. MacGuard se connecte directement au routeur depuis ce téléphone, sans PC."
+                : 'Saisissez votre mot de passe administrateur pour ouvrir la console de gestion Wi-Fi.'}
             </p>
           </div>
 
@@ -144,39 +175,68 @@ export function LoginScreen({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {showServerField && (
-              <div className="space-y-1.5">
-                <label htmlFor="mg-login-server" className="mg-label block">
-                  Adresse du serveur MacGuard (PC)
-                </label>
-                <div className="relative">
-                  <Server className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--mg-ink-muted)]" />
-                  <input
-                    id="mg-login-server"
-                    type="url"
-                    inputMode="url"
-                    value={server}
-                    onChange={(e) => {
-                      setServer(e.target.value);
-                      if (error) setError('');
-                    }}
-                    placeholder="http://192.168.100.9:8080"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className="mg-input pl-9 mg-mono text-[13px]"
-                  />
+            {standalone && (
+              <>
+                <div className="space-y-1.5">
+                  <label htmlFor="mg-login-server" className="mg-label block">
+                    Adresse de la box (routeur)
+                  </label>
+                  <div className="relative">
+                    <Server className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--mg-ink-muted)]" />
+                    <input
+                      id="mg-login-server"
+                      type="url"
+                      inputMode="url"
+                      value={server}
+                      onChange={(e) => {
+                        setServer(e.target.value);
+                        if (error) setError('');
+                      }}
+                      placeholder="http://192.168.100.1"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      className="mg-input pl-9 mg-mono text-[13px]"
+                    />
+                  </div>
+                  <p className="mg-meta">
+                    Adresse de l'interface d'administration de la box sur le Wi-Fi local. Exemple : http://192.168.100.1
+                  </p>
                 </div>
-                <p className="mg-meta">
-                  Adresse du PC sur lequel MacGuard est lancé (même Wi-Fi). Exemple : http://192.168.100.9:8080
-                </p>
-              </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="mg-login-username" className="mg-label block">
+                    Identifiant administrateur de la box
+                  </label>
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--mg-ink-muted)]" />
+                    <input
+                      id="mg-login-username"
+                      type="text"
+                      value={username}
+                      onChange={(e) => {
+                        setUsername(e.target.value);
+                        if (error) setError('');
+                      }}
+                      placeholder="Identifiant administrateur"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      autoFocus={!routerUsername}
+                      className="mg-input pl-9"
+                    />
+                  </div>
+                </div>
+              </>
             )}
 
             <div className="space-y-1.5">
               <label htmlFor="mg-login-password" className="mg-label block">
-                Mot de passe de l'interface
+                {standalone
+                  ? 'Mot de passe administrateur de la box'
+                  : "Mot de passe de l'interface"}
               </label>
               <div className="relative">
                 <input
@@ -187,10 +247,14 @@ export function LoginScreen({
                     setPassword(e.target.value);
                     if (error) setError('');
                   }}
-                  placeholder="Votre mot de passe"
+                  placeholder={
+                    standalone
+                      ? 'Mot de passe administrateur de la box'
+                      : 'Votre mot de passe'
+                  }
                   autoComplete="current-password"
                   className="mg-input mg-input-password"
-                  autoFocus={!showServerField}
+                  autoFocus={!standalone || Boolean(routerUsername)}
                 />
                 <button
                   type="button"
@@ -215,7 +279,15 @@ export function LoginScreen({
           </form>
 
           <p className="text-[12.5px] font-medium text-[var(--mg-ink-secondary)] text-center leading-relaxed">
-            Mot de passe oublié ? Vérifiez <code className="mg-mono text-[var(--mg-ink)]">WEB_PASSWORD</code> dans le fichier <code className="mg-mono text-[var(--mg-ink)]">.env</code>.
+            {standalone ? (
+              <>
+                Le téléphone doit être connecté au Wi-Fi de la box. Vos identifiants sont enregistrés sur cet appareil et le mot de passe est effacé à la déconnexion.
+              </>
+            ) : (
+              <>
+                Mot de passe oublié ? Vérifiez <code className="mg-mono text-[var(--mg-ink)]">WEB_PASSWORD</code> dans le fichier <code className="mg-mono text-[var(--mg-ink)]">.env</code>.
+              </>
+            )}
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   DeviceRecord,
   DeviceStatus,
@@ -8,6 +9,9 @@ import type {
   SsidInfo,
   TrafficEntry,
 } from '../types';
+import { standalone, StandaloneError } from '../standalone';
+
+const IS_NATIVE = Capacitor.isNativePlatform();
 
 /* ------------------------------------------------------------------ client HTTP */
 
@@ -62,6 +66,21 @@ export async function api<T = Record<string, unknown>>(
   body?: unknown,
   { authRedirect = true, timeoutMs = 20000 }: { authRedirect?: boolean; timeoutMs?: number } = {},
 ): Promise<T> {
+  // Application Android autonome : le moteur local parle directement à la box,
+  // sans serveur MacGuard sur PC. La surface /api/... reste identique.
+  if (IS_NATIVE) {
+    try {
+      return (await standalone.handleApi(path, body)) as T;
+    } catch (err) {
+      if (err instanceof StandaloneError) {
+        throw new ApiError(err.message, err.status, err.auth && authRedirect);
+      }
+      throw new ApiError(
+        err instanceof Error && err.message ? err.message : 'Action impossible.',
+      );
+    }
+  }
+
   const url = apiUrl(path);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (authToken) headers.Authorization = `Bearer ${authToken}`;

@@ -53,6 +53,10 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Inject standalone router plugin (direct box access, no PC)
+        working-directory: frontend-react
+        run: node scripts/apply-native-plugin.mjs
+
       - name: Apply MacGuard launcher icons
         working-directory: frontend-react
         run: |

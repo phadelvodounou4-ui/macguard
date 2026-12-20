@@ -35,12 +35,12 @@ import {
   api,
   adaptState,
   ApiError,
-  getApiBaseUrl,
   setApiBaseUrl,
   setAuthToken,
   type RawCredentials,
   type RawState,
 } from './api/macguard';
+import { DEFAULT_BOX_URL, standalone, StandaloneError } from './standalone';
 import { ago, copyToClipboard, deviceKey } from './utils/format';
 import { Button, InlineAlert, ToastRegion } from './components/ui';
 import { AddDeviceModal, ConfirmModal, ExpirationModal, PromptModal } from './components/Modals';
@@ -68,32 +68,8 @@ import {
 import { GuideView } from './views/GuideView';
 
 const THEME_KEY = 'macguard-theme-v1';
-const SERVER_KEY = 'macguard-server-url-v1';
-const TOKEN_KEY = 'macguard-token-v1';
-// Adresse par défaut proposée sur l'application Android : le PC qui fait
-// tourner MacGuard sur le réseau Wi-Fi local. Modifiable sur l'écran de connexion.
-const DEFAULT_NATIVE_SERVER = 'http://192.168.100.9:8080';
 const POLL_INTERVAL_MS = 5000;
 const IS_NATIVE = Capacitor.isNativePlatform();
-
-function saveNativeToken(token: string): void {
-  if (!IS_NATIVE) return;
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // stockage indisponible : la session restera valable jusqu'à la fermeture
-  }
-}
-
-function loadNativeToken(): string {
-  if (!IS_NATIVE) return '';
-  try {
-    return (localStorage.getItem(TOKEN_KEY) || '').trim();
-  } catch {
-    return '';
-  }
-}
 
 interface NavGroup {
   label: string;
@@ -152,13 +128,13 @@ const VIEW_META: Record<ViewId, { title: string; group: string }> = {
 
 function loadServerUrl(): string {
   if (!IS_NATIVE) return '';
-  try {
-    const saved = localStorage.getItem(SERVER_KEY);
-    if (saved) return saved;
-  } catch {
-    // ignore
-  }
-  return DEFAULT_NATIVE_SERVER;
+  // Adresse de la box enregistrée sur le téléphone (par défaut : la box Celtis).
+  return standalone.getSavedCredentials().url || DEFAULT_BOX_URL;
+}
+
+function loadRouterUsername(): string {
+  if (!IS_NATIVE) return '';
+  return standalone.getSavedCredentials().username || '';
 }
 
 function loadInitialTheme(): ThemeMode {
@@ -188,10 +164,13 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
   const [authenticated, setAuthenticated] = useState(false);
-  // Au démarrage sur Android, si un jeton a été mémorisé, on tente de reprendre
-  // la session avant d'afficher quoi que ce soit (pas de flash de l'écran de login).
-  const [booting, setBooting] = useState<boolean>(() => !!loadNativeToken());
+  // Au démarrage sur Android, si une session a été mémorisée, on tente de la
+  // reprendre avant d'afficher quoi que ce soit (pas de flash de l'écran de login).
+  const [booting, setBooting] = useState<boolean>(() =>
+    IS_NATIVE ? standalone.hasRestorableSession() : false,
+  );
   const [serverUrl, setServerUrl] = useState<string>(() => loadServerUrl());
+  const [routerUsername, setRouterUsername] = useState<string>(() => loadRouterUsername());
   const [loginNotice, setLoginNotice] = useState<string | undefined>(undefined);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -248,7 +227,13 @@ export default function App() {
     authActiveRef.current = false;
     stateReqSeq.current += 1;
     setAuthToken('');
-    saveNativeToken('');
+    if (IS_NATIVE) {
+      // Ferme aussi la session routeur et la surveillance interne (sans bloquer l'UI).
+      void standalone.logout().catch(() => undefined);
+      const creds = standalone.getSavedCredentials();
+      setServerUrl(creds.url || DEFAULT_BOX_URL);
+      setRouterUsername(creds.username || '');
+    }
     setAuthenticated(false);
     setData(null);
     setConnectionError(null);
@@ -262,11 +247,46 @@ export default function App() {
   }, []);
 
   const handleLogin = useCallback(
-    async (password: string, rawServerUrl: string) => {
-      const base = IS_NATIVE ? normalizeServerUrl(rawServerUrl) : '';
-      if (IS_NATIVE && !base) {
-        throw new Error("Indiquez l'adresse du serveur MacGuard (le PC sur lequel MacGuard est lancé).");
+    async (password: string, rawServerUrl: string, username?: string) => {
+      // Application Android autonome : connexion directe à la box depuis le
+      // téléphone (le moteur local gère la session routeur et sa surveillance).
+      if (IS_NATIVE) {
+        const boxUrl = normalizeServerUrl(rawServerUrl);
+        if (!boxUrl) {
+          throw new Error(
+            "Indiquez l'adresse de la box (le routeur) sur votre réseau Wi-Fi.",
+          );
+        }
+        const loginName = String(username || '').trim();
+        if (!loginName) {
+          throw new Error("Indiquez l'identifiant administrateur de la box.");
+        }
+        try {
+          await api('/api/login', { url: boxUrl, username: loginName, password });
+          // Charge le premier état réel avant d'ouvrir la console : aucune donnée de démo.
+          const raw = await api<RawState>('/api/state');
+          setServerUrl(boxUrl);
+          setRouterUsername(loginName);
+          authActiveRef.current = true;
+          setData(adaptState(raw));
+          setConnectionError(null);
+          setLoginNotice(undefined);
+          setAuthenticated(true);
+          notify('Connecté à la box. Bienvenue sur MacGuard.', 'success');
+        } catch (err) {
+          if (standalone.isLoggedIn) {
+            try {
+              await api('/api/logout', {});
+            } catch {
+              // nettoyage best-effort
+            }
+          }
+          throw err;
+        }
+        return;
       }
+
+      const base = '';
       setApiBaseUrl(base);
       setAuthToken('');
       try {
@@ -277,18 +297,9 @@ export default function App() {
         );
         const token = result.token ? String(result.token) : '';
         setAuthToken(token);
-        saveNativeToken(token);
         // Charge le premier état réel avant d'ouvrir la console : aucune donnée de démo.
         const raw = await api<RawState>('/api/state');
         const adapted = adaptState(raw);
-        if (IS_NATIVE) {
-          setServerUrl(base);
-          try {
-            localStorage.setItem(SERVER_KEY, base);
-          } catch {
-            // ignore
-          }
-        }
         authActiveRef.current = true;
         setData(adapted);
         setConnectionError(null);
@@ -297,7 +308,6 @@ export default function App() {
         notify('Bienvenue sur MacGuard.', 'success');
       } catch (err) {
         setAuthToken('');
-        saveNativeToken('');
         throw err;
       }
     },
@@ -371,39 +381,42 @@ export default function App() {
     else if (!result.auth && result.error) notify(result.error, 'error');
   }, [notify, refreshState]);
 
-  // Reprise de session au lancement de l'application Android (jeton mémorisé).
+  // Reprise de session au lancement de l'application Android (identifiants mémorisés).
   useEffect(() => {
     if (!IS_NATIVE) return;
-    const token = loadNativeToken();
-    if (!token) {
+    const creds = standalone.getSavedCredentials();
+    setServerUrl(creds.url || DEFAULT_BOX_URL);
+    setRouterUsername(creds.username || '');
+    if (!standalone.hasRestorableSession()) {
       setBooting(false);
       return;
     }
     let cancelled = false;
-    const base = loadServerUrl();
-    setApiBaseUrl(base);
-    setAuthToken(token);
     void (async () => {
       try {
+        // Rouvre la session routeur avec les identifiants enregistrés sur le téléphone.
+        await standalone.restoreSession();
         const raw = await api<RawState>('/api/state', undefined, { authRedirect: false });
         if (cancelled) return;
         authActiveRef.current = true;
         setData(adaptState(raw));
-        setAuthToken(token);
         setLoginNotice(undefined);
         setConnectionError(null);
         setAuthenticated(true);
       } catch (err) {
         if (cancelled) return;
-        setAuthToken('');
-        saveNativeToken('');
         authActiveRef.current = false;
-        if (err instanceof ApiError && err.auth) {
+        const fresh = standalone.getSavedCredentials();
+        setServerUrl(fresh.url || DEFAULT_BOX_URL);
+        setRouterUsername(fresh.username || '');
+        if (err instanceof StandaloneError && err.auth) {
+          setLoginNotice('Identifiants de la box refusés ou session expirée. Reconnectez-vous.');
+        } else if (err instanceof ApiError && err.auth) {
           setLoginNotice('Session expirée. Reconnectez-vous.');
         } else {
           const message =
-            err instanceof Error && err.message ? err.message : 'Serveur MacGuard injoignable.';
-          setLoginNotice(`${message} Reconnectez-vous une fois le PC accessible.`);
+            err instanceof Error && err.message ? err.message : 'Box injoignable.';
+          setLoginNotice(message);
         }
       } finally {
         if (!cancelled) setBooting(false);
@@ -729,7 +742,9 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center bg-[var(--mg-canvas)] px-6">
         <div className="mg-card p-8 max-w-md w-full text-center space-y-3">
           <div className="mx-auto w-10 h-10 rounded-full border-2 border-[var(--mg-border)] border-t-[var(--mg-accent)] animate-spin" />
-          <p className="mg-body">Connexion à votre serveur MacGuard…</p>
+          <p className="mg-body">
+            {IS_NATIVE ? 'Connexion à votre box…' : 'Connexion à votre serveur MacGuard…'}
+          </p>
         </div>
       </div>
     );
@@ -742,7 +757,8 @@ export default function App() {
           onLogin={handleLogin}
           notice={loginNotice}
           serverUrl={serverUrl}
-          showServerField={IS_NATIVE}
+          routerUsername={routerUsername}
+          standalone={IS_NATIVE}
         />
         <ToastRegion toasts={toasts} onDismiss={dismissToast} />
       </>
@@ -953,7 +969,11 @@ export default function App() {
             {connectionError && (
               <InlineAlert
                 tone="danger"
-                title="Connexion au serveur MacGuard interrompue."
+                title={
+                  IS_NATIVE
+                    ? 'Connexion à la box interrompue.'
+                    : 'Connexion au serveur MacGuard interrompue.'
+                }
                 action={
                   <Button
                     variant="secondary"
