@@ -98,6 +98,14 @@ if (fs.existsSync(manifestPath)) {
       '    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>',
     );
   }
+  // Android 17 (API 37) : l'acces au reseau local (la box) exige cette
+  // permission, demandee a l'utilisateur au premier essai de connexion.
+  if (!manifest.includes('android.permission.ACCESS_LOCAL_NETWORK')) {
+    manifest = manifest.replace(
+      /<\/manifest>/,
+      '    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />\n</manifest>',
+    );
+  }
   if (!/android:usesCleartextTraffic\s*=/.test(manifest)) {
     manifest = manifest.replace(
       /<application\b/,
@@ -106,7 +114,9 @@ if (fs.existsSync(manifestPath)) {
   }
   if (manifest !== original) {
     fs.writeFileSync(manifestPath, manifest, 'utf8');
-    console.log('[apply-native-plugin] AndroidManifest.xml mis a jour (Internet + HTTP clair).');
+    console.log(
+      '[apply-native-plugin] AndroidManifest.xml mis a jour (Internet + reseau local + HTTP clair).',
+    );
   } else {
     console.log('[apply-native-plugin] AndroidManifest.xml deja configure.');
   }

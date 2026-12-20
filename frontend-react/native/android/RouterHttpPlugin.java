@@ -1,11 +1,16 @@
 package com.macguard.wifi;
 
+import android.content.pm.PackageManager;
+import android.os.Build;
+
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -27,14 +32,73 @@ import java.util.concurrent.Executors;
  * cookies inaccessibles en JavaScript). Ce plugin effectue les requetes en
  * Java, sans suivre les redirections, et renvoie le corps de la reponse ainsi
  * que les en-tetes Set-Cookie pour que le client JavaScript gere la session.
+ *
+ * Depuis Android 17 (API 37), l'acces au reseau local exige la permission
+ * d'execution ACCESS_LOCAL_NETWORK (groupe "Appareils a proximite"). Sans
+ * elle, les connexions vers la box sont bloquees par le systeme.
  */
-@CapacitorPlugin(name = "RouterHttp")
+@CapacitorPlugin(
+    name = "RouterHttp",
+    permissions = {
+        @Permission(
+            alias = "localNetwork",
+            strings = { "android.permission.ACCESS_LOCAL_NETWORK" }
+        )
+    }
+)
 public class RouterHttpPlugin extends Plugin {
+
+    private static final String LOCAL_NETWORK_ALIAS = "localNetwork";
+    private static final String LOCAL_NETWORK_PERMISSION =
+            "android.permission.ACCESS_LOCAL_NETWORK";
+    private static final int LOCAL_NETWORK_MIN_SDK = 37;
+    private static final String PERMISSION_DENIED_MESSAGE =
+            "MacGuard n'a pas l'autorisation d'accéder au réseau local. "
+                    + "Autorisez « Appareils à proximité » pour MacGuard "
+                    + "(Paramètres > Applications > MacGuard > Autorisations), "
+                    + "puis réessayez.";
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
 
+    private boolean hasLocalNetworkPermission() {
+        if (Build.VERSION.SDK_INT < LOCAL_NETWORK_MIN_SDK) return true;
+        try {
+            return getContext().checkSelfPermission(LOCAL_NETWORK_PERMISSION)
+                    == PackageManager.PERMISSION_GRANTED;
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Demande la permission "Appareils a proximite" (acces au reseau local)
+     * si le systeme l'exige. Repond { granted: true|false }.
+     */
+    @PluginMethod
+    public void requestLocalNetworkPermission(PluginCall call) {
+        if (hasLocalNetworkPermission()) {
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
+            return;
+        }
+        requestPermissionForAlias(LOCAL_NETWORK_ALIAS, call, "localNetworkPermissionCallback");
+    }
+
+    @PermissionCallback
+    private void localNetworkPermissionCallback(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("granted", hasLocalNetworkPermission());
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void request(PluginCall call) {
+        if (!hasLocalNetworkPermission()) {
+            call.reject(PERMISSION_DENIED_MESSAGE);
+            return;
+        }
+
         final String url = call.getString("url");
         final String method = call.getString("method", "GET");
         final String body = call.getString("body", null);
