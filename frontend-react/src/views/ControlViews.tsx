@@ -80,7 +80,6 @@ export function DiscoveryView({
   const [duration, setDuration] = useState<number>(Math.max(10, Math.min(600, Number(data.discovery.duration || 90))));
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<'open' | 'close' | null>(null);
-  const [confirmClose, setConfirmClose] = useState(false);
   const active = data.discovery.active;
   const remainingSec = Math.max(0, Number(data.discovery.remaining || 0));
   const totalSec = Math.max(10, Math.min(600, Number(data.discovery.duration || duration || 90)));
@@ -117,7 +116,6 @@ export function DiscoveryView({
   };
 
   const handleClose = async () => {
-    setConfirmClose(false);
     setBusy('close');
     try {
       await Promise.resolve(onStopDiscovery());
@@ -214,7 +212,7 @@ export function DiscoveryView({
 
               <button
                 type="button"
-                onClick={() => setConfirmClose(true)}
+                onClick={() => { void handleClose(); }}
                 disabled={busy === 'close'}
                 className="w-full min-h-[52px] rounded-[14px] bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c] text-[16px] font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
               >
@@ -353,19 +351,6 @@ export function DiscoveryView({
         </div>
       </section>
 
-      {/* Confirmation fermeture */}
-      {confirmClose && (
-        <div className="fixed inset-0 z-50 bg-black/35 flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Confirmer la fermeture du Wi-Fi">
-          <div className="w-full max-w-md bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-5 border border-[#e5e7eb] dark:border-[var(--mg-border)]">
-            <h4 className="text-[18px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Fermer le Wi-Fi maintenant ?</h4>
-            <p className="mt-2 text-[14px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Le filtrage reprendra immédiatement. Les appareils non autorisés seront bloqués.</p>
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setConfirmClose(false)} className="min-h-[44px] flex-1 rounded-[12px] border border-[#e5e7eb] dark:border-[var(--mg-border)] font-bold text-[#111827] dark:text-[var(--mg-ink)]">Annuler</button>
-              <button type="button" onClick={() => { void handleClose(); }} className="min-h-[44px] flex-1 rounded-[12px] bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c] font-extrabold">Fermer le Wi-Fi</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

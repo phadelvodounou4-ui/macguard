@@ -514,9 +514,15 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
+  const allowExitRef = useRef(false);
   useEffect(() => {
-    try { window.history.replaceState({ mgView: view }, ''); } catch {}
+    try {
+      window.history.replaceState({ mgView: viewRef.current, mgRoot: true }, '');
+      window.history.pushState({ mgView: viewRef.current }, '');
+    } catch {}
     const onPop = (e: PopStateEvent) => {
+      if (allowExitRef.current) return;
+
       // Fermer d'abord les overlays/modales si ouverts
       if (promptRef.current) { setPromptOptions(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
       if (confirmRef.current) { setConfirmOptions(null); try { window.history.pushState({ mgView: viewRef.current }, ''); } catch {} return; }
@@ -527,6 +533,31 @@ export default function App() {
       const next = (e.state && typeof e.state.mgView === 'string' && VALID_VIEWS.has(e.state.mgView as ViewId))
         ? (e.state.mgView as ViewId)
         : 'tableau-de-bord';
+
+      // À la racine (accueil) : demander confirmation avant de quitter
+      if (next === 'tableau-de-bord' && viewRef.current === 'tableau-de-bord') {
+        try { window.history.pushState({ mgView: 'tableau-de-bord' }, ''); } catch {}
+        setConfirmOptions({
+          title: 'Quitter MacGuard ?',
+          message: "Voulez-vous fermer l'application ?",
+          confirmText: 'Quitter',
+          tone: 'danger',
+          onConfirm: () => {
+            allowExitRef.current = true;
+            window.history.go(-2);
+          },
+        });
+        return;
+      }
+
+      // Depuis un écran secondaire : revenir à l'écran précédent (ou accueil)
+      if (next === viewRef.current && viewRef.current !== 'tableau-de-bord') {
+        setNavOpen(false);
+        setView('tableau-de-bord');
+        try { window.history.replaceState({ mgView: 'tableau-de-bord' }, ''); } catch {}
+        return;
+      }
+
       setNavOpen(false);
       setView(next);
     };
@@ -753,10 +784,18 @@ export default function App() {
   );
 
   const handleStopDiscovery = useCallback(() => {
-    void runAction(
-      () => api('/api/discovery', { action: 'stop' }),
-      'Wi-Fi refermé, filtrage actif.',
-    );
+    setConfirmOptions({
+      title: 'Fermer le Wi-Fi maintenant ?',
+      message: 'Le filtrage reprendra immédiatement. Les appareils non autorisés seront bloqués.',
+      confirmText: 'Fermer le Wi-Fi',
+      tone: 'danger',
+      onConfirm: () => {
+        void runAction(
+          () => api('/api/discovery', { action: 'stop' }),
+          'Wi-Fi refermé, filtrage actif.',
+        );
+      },
+    });
   }, [runAction]);
 
   const handleSaveLimit = useCallback(
