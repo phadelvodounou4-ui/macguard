@@ -518,13 +518,13 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] border transition-colors cursor-pointer ${
+        className={`inline-flex items-center justify-center w-11 h-11 rounded-[12px] border transition-colors cursor-pointer ${
           open
             ? 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border-strong)] text-[var(--mg-ink)]'
-            : 'border-transparent text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'
+            : 'bg-white dark:bg-[var(--mg-surface)] border-[#e5e7eb] dark:border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'
         }`}
       >
-        <MoreHorizontal className="w-4 h-4" />
+        <MoreHorizontal className="w-5 h-5" />
       </button>
 
       {open && (

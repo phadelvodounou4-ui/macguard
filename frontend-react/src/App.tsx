@@ -111,7 +111,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 const VIEW_META: Record<ViewId, { title: string; group: string }> = {
   'tableau-de-bord': { title: 'Tableau de bord', group: 'Aperçu' },
-  connectes: { title: 'Appareils connectés', group: 'Appareils Wi-Fi' },
+  connectes: { title: 'Connectés', group: 'Appareils Wi-Fi' },
   autorises: { title: 'Appareils autorisés', group: 'Appareils Wi-Fi' },
   decouverte: { title: 'Connecter un appareil', group: 'Appareils Wi-Fi' },
   programmations: { title: 'Programmations', group: 'Appareils Wi-Fi' },
@@ -449,7 +449,7 @@ export default function App() {
     async (mac: string) => {
       const ok = await copyToClipboard(mac);
       notify(
-        ok ? `Adresse MAC copiée : ${mac}` : 'Copie automatique impossible.',
+        ok ? 'MAC copiée.' : 'Copie automatique impossible.',
         ok ? 'success' : 'error',
       );
     },

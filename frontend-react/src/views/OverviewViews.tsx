@@ -5,7 +5,10 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  Check,
   Clock,
+  Copy,
+  Laptop,
   Plus,
   RotateCcw,
   Router,
@@ -13,6 +16,8 @@ import {
   Shield,
   ShieldCheck,
   ShieldOff,
+  Smartphone,
+  Wifi,
 } from 'lucide-react';
 import type { DeviceItem, MacGuardState, ViewId } from '../types';
 import { CLOSED_STATUSES } from '../data/initialState';
@@ -216,105 +221,158 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
 /* ------------------------------------------------------------------ 2. Appareils connectés */
 export function ConnectedView({ data, navigate, onCopyMac, deviceHandlers }: ViewProps) {
   const [query, setQuery] = useState('');
-  const items = buildDeviceItems(data);
-  const rows = filterItems(
-    items,
-    query,
-    (item) => (item.status === 'allowed' || item.status === 'pending') && item.online,
-  );
-  const hasTraffic = Object.keys(data.traffic).length > 0;
+  const all = buildDeviceItems(data);
+  const online = all.filter((d) => d.status === 'allowed' && d.online);
+
+  const normalized = query.trim().toLowerCase();
+  const filtered = online.filter((d) => {
+    if (!normalized) return true;
+    const hay = `${d.name || ''} ${d.mac || ''} ${d.ip || ''}`.toLowerCase();
+    return hay.includes(normalized);
+  });
+
+  const macCounts = new Map<string, number>();
+  for (const d of online) {
+    const mac = (d.mac || '').toUpperCase();
+    macCounts.set(mac, (macCounts.get(mac) || 0) + 1);
+  }
 
   return (
-    <div className="space-y-5">
-      <ViewHead
-        title="Appareils connectés"
-        subtitle="Liste en temps réel des téléphones, ordinateurs et écrans actuellement actifs sur le Wi-Fi."
-        actions={
-          <Button variant="secondary" onClick={() => navigate('autorises')}>
-            Tous les autorisés
-          </Button>
-        }
-      />
-
-      <FilterToolbar
-        right={
-          <span className="text-[13px] font-semibold text-[var(--mg-ink-secondary)] mg-tabular whitespace-nowrap">
-            {rows.length} appareil{rows.length > 1 ? 's' : ''} en ligne
+    <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+      {/* Ligne de résumé */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="relative inline-flex w-2.5 h-2.5 shrink-0" aria-hidden="true">
+            <span className="absolute inset-0 rounded-full bg-[#047857]" />
+            <span className="absolute -inset-1 rounded-full bg-[#047857]/20" />
           </span>
-        }
-      >
-        <SearchField
+          <p className="text-[15px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate">
+            {online.length} appareil{online.length > 1 ? 's' : ''} en ligne
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('autorises')}
+          className="min-h-[44px] px-4 rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#4338ca] dark:text-[var(--mg-accent)] text-[13px] font-extrabold shrink-0"
+        >
+          Tous les autorisés
+        </button>
+      </div>
+
+      {/* Recherche */}
+      <div className="relative">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6b7280]" aria-hidden="true" />
+        <input
+          type="search"
           value={query}
-          onChange={setQuery}
-          placeholder="Rechercher parmi les appareils connectés…"
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Rechercher par nom, MAC ou IP"
+          aria-label="Rechercher un appareil connecté"
+          className="w-full h-12 pl-11 pr-4 rounded-[14px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[14px] text-[#111827] dark:text-[var(--mg-ink)] placeholder:text-[#6b7280] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15"
         />
-      </FilterToolbar>
+      </div>
 
-      <Card noPadding>
-        {rows.length > 0 ? (
-          <div className="mg-table-scroll overflow-x-auto">
-            <table className="mg-table w-full border-collapse">
-              <thead>
-                <tr>
-                  <th>Appareil</th>
-                  <th>Réseau</th>
-                  <th>Statut</th>
-                  {hasTraffic && <th className="text-right">Trafic cumulé</th>}
-                  <th className="text-right">Dernière activité</th>
-                  <th className="text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((item) => {
-                  const sample = data.traffic[item.mac];
-                  return (
-                    <tr key={item.key}>
-                      <td>
-                        <DeviceIdentity item={item} onCopyMac={onCopyMac} />
-                      </td>
-                      <td className="text-[var(--mg-ink-secondary)] whitespace-nowrap">{item.ssidText}</td>
-                      <td>
-                        <StatusLabel status={item.status} />
-                      </td>
-                      {hasTraffic && (
-                        <td className="text-right mg-mono text-[var(--mg-ink)] whitespace-nowrap">
-                          {sample ? formatBytes(sample.total_bytes) : '—'}
-                        </td>
-                      )}
-                      <td className="text-right text-[13px] text-[var(--mg-ink-muted)] whitespace-nowrap mg-tabular">
-                        {item.lastSeen ? ago(item.lastSeen) : '—'}
-                      </td>
-                      <td className="text-right">
-                        <DeviceActionControls item={item} handlers={deviceHandlers} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <EmptyState
-            title={query ? 'Aucun résultat' : 'Aucune connexion active'}
-            text={
-              query
-                ? 'Aucun appareil connecté ne correspond à votre recherche.'
-                : "Aucun appareil autorisé n'est connecté en ce moment."
-            }
-            action={
-              !query && (
-                <Button variant="secondary" size="sm" onClick={() => navigate('autorises')}>
-                  Voir les appareils autorisés
-                </Button>
-              )
-            }
-          />
-        )}
-      </Card>
+      {/* Liste */}
+      {filtered.length === 0 ? (
+        <div className="bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] rounded-[16px] p-6 text-center" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <p className="text-[15px] font-bold text-[#111827] dark:text-[var(--mg-ink)]">Aucun appareil trouvé</p>
+          <p className="mt-1 text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+            {query ? 'Essayez un autre nom, une autre adresse MAC ou une autre IP.' : 'Aucun appareil n’est connecté pour le moment.'}
+          </p>
+          {query && (
+            <button type="button" onClick={() => setQuery('')} className="mt-4 min-h-[44px] px-4 rounded-[12px] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[13px] font-bold text-[#4338ca] dark:text-[var(--mg-accent)]">
+              Effacer la recherche
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((item) => {
+            const mac = (item.mac || '').toUpperCase();
+            const isDuplicate = (macCounts.get(mac) || 0) > 1;
+            const isPhone = /phone|android|iphone|samsung|huawei|xiaomi|oppo|redmi|pixel|mobile/i.test(`${item.name || ''} ${item.vendor || ''}`);
+            const TypeIcon = isPhone ? Smartphone : Laptop;
+            const statusAllowed = item.status === 'allowed';
+            return (
+              <article
+                key={item.key}
+                className="bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] rounded-[16px] p-[14px]"
+                style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}
+              >
+                <div className="flex flex-col gap-[10px]">
+                  {/* Ligne 1 */}
+                  <div className="flex items-start gap-3">
+                    <span className="w-11 h-11 rounded-[12px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
+                      <TypeIcon className="w-[22px] h-[22px]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.name || 'Appareil sans nom'}</p>
+                      <p className="text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] truncate mt-0.5">
+                        {(item.vendor || 'Inconnu')}{item.ip ? ` · ${item.ip}` : ''}
+                      </p>
+                    </div>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-extrabold shrink-0 border ${
+                      statusAllowed
+                        ? 'bg-[#ecfdf5] border-[#a7f3d0] text-[#047857]'
+                        : 'bg-[#f3f4f6] border-[#e5e7eb] text-[#4b5563]'
+                    }`}>
+                      {statusAllowed ? <Check className="w-3.5 h-3.5" /> : null}
+                      {statusAllowed ? 'Autorisé' : ({pending:'En attente',expired:'Expiré',blocked:'Bloqué',denied:'Refusé',removed:'Retiré'} as Record<string,string>)[item.status] || item.status}
+                    </span>
+                  </div>
 
-      <p className="text-[12.5px] text-[var(--mg-ink-muted)]">
-        Les appareils inconnus sont bloqués par le filtrage MAC avant d'apparaître ici. Utilisez l'onglet « Connecter un appareil » pour les détecter temporairement.
-      </p>
+                  {/* Ligne 2 */}
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onCopyMac(item.mac)}
+                      className="min-h-[44px] inline-flex items-center gap-2 text-left min-w-0"
+                      aria-label={`Copier l'adresse MAC ${item.mac}`}
+                      title="Copier la MAC"
+                    >
+                      <span className="font-mono text-[13px] font-semibold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.mac}</span>
+                      <Copy className="w-4 h-4 text-[#6b7280] shrink-0" aria-hidden="true" />
+                    </button>
+                    <div className="flex items-center gap-2 shrink-0 text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+                      <span className="w-2 h-2 rounded-full bg-[#047857]" aria-hidden="true" />
+                      <span>{ago(item.lastSeen) || "à l'instant"}</span>
+                    </div>
+                  </div>
+
+                  {/* Ligne 3 */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] bg-[#f4f5fb] dark:bg-[var(--mg-surface-subtle)] text-[12.5px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+                      <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{item.ssidText || item.ssid || 'Réseau Wi-Fi'}</span>
+                    </span>
+                    {isDuplicate && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#fffbeb] border border-[#fde68a] text-[#92400e] text-[12px] font-bold">
+                        <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                        MAC en double
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Ligne 4 */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => deviceHandlers.onExpiration(item)}
+                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-[#fff7ed] border border-[#fed7aa] text-[#92400e] text-[14px] font-extrabold px-3"
+                    >
+                      <Clock className="w-4 h-4" aria-hidden="true" />
+                      <span>Fin d'accès</span>
+                    </button>
+                    <div className="shrink-0">
+                      <DeviceActionControls item={item} handlers={deviceHandlers} />
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
