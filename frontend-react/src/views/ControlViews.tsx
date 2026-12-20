@@ -4,11 +4,17 @@ import {
   Calendar,
   Check,
   Clock,
+  Copy,
+  Inbox,
   Info,
+  Minus,
   Pencil,
+  Plus,
   Power,
   RefreshCw,
   RotateCcw,
+  Search,
+  ShieldCheck,
   Trash2,
   Wifi,
   X,
@@ -57,158 +63,295 @@ export function DiscoveryView({
   onStartDiscovery: (duration: number) => void;
   onStopDiscovery: () => void;
 }) {
-  const [duration, setDuration] = useState(String(data.discovery.duration || 90));
+  const [duration, setDuration] = useState<number>(Math.max(10, Math.min(600, Number(data.discovery.duration || 90))));
   const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState<'open' | 'close' | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
   const active = data.discovery.active;
-  const items = buildDeviceItems(data);
-  const pending = filterItems(items, query, (d) => d.status === 'pending');
+  const remainingSec = Math.max(0, Number(data.discovery.remaining || 0));
+  const totalSec = Math.max(10, Math.min(600, Number(data.discovery.duration || duration || 90)));
 
-  const handleStart = () => {
-    const parsed = Math.max(10, Math.min(600, Number.parseInt(duration, 10) || 90));
-    setDuration(String(parsed));
-    onStartDiscovery(parsed);
+  const items = buildDeviceItems(data);
+  const pending = items.filter((d) => d.status === 'pending').filter((d) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return `${d.name || ''} ${d.mac || ''} ${d.ip || ''}`.toLowerCase().includes(q);
+  });
+
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
   };
 
+  const isPrivateMacUI = (mac: string) => {
+    const h = (mac || '').replace(/[^a-fA-F0-9]/g, '').toUpperCase();
+    if (h.length < 2) return false;
+    return ['2', '6', 'A', 'E'].includes(h[1]);
+  };
+
+  const handleStart = async () => {
+    const parsed = Math.max(10, Math.min(600, Math.round(duration || 90)));
+    setDuration(parsed);
+    setBusy('open');
+    try {
+      await Promise.resolve(onStartDiscovery(parsed));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleClose = async () => {
+    setConfirmClose(false);
+    setBusy('close');
+    try {
+      await Promise.resolve(onStopDiscovery());
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const progressPct = active && totalSec > 0 ? Math.max(0, Math.min(100, (remainingSec / totalSec) * 100)) : 0;
+
   return (
-    <div className="space-y-6">
-      <div className="mg-card overflow-hidden grid grid-cols-1 xl:grid-cols-12 items-stretch">
-        <div className="xl:col-span-7 p-6 sm:p-7 flex flex-col justify-center">
-          <h2 className="mg-heading-lg">Connecter un appareil</h2>
-          <p className="mg-body-secondary mt-1.5 max-w-xl">
-            En fonctionnement normal, la box bloque tout appareil inconnu. Ouvrez temporairement le Wi-Fi pour repérer le nouvel équipement et l'autoriser en un clic.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 mt-5">
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={10}
-                max={600}
-                step={10}
-                value={duration}
-                disabled={active}
-                onChange={(e) => setDuration(e.target.value)}
-                aria-label="Durée d'ouverture en secondes"
-                className="mg-input w-24 text-right mg-tabular"
-              />
-              <span className="text-[13px] text-[var(--mg-ink-secondary)]">secondes</span>
-            </div>
-            <Button variant="primary" disabled={active || !data.router.connected} onClick={handleStart}>
-              <Wifi className="w-4 h-4" />
-              <span>Ouvrir le Wi-Fi</span>
-            </Button>
-            {active && (
-              <Button variant="danger-soft" onClick={onStopDiscovery}>
-                <X className="w-4 h-4" />
-                <span>Fermer maintenant</span>
-              </Button>
-            )}
-          </div>
-          <p className="mg-meta mt-3 text-[var(--mg-ink-secondary)]">
-            {active
-              ? `Fenêtre ouverte : ${data.discovery.remaining} seconde${data.discovery.remaining > 1 ? 's' : ''} restante${data.discovery.remaining > 1 ? 's' : ''}.`
-              : 'Wi-Fi actuellement protégé par la liste blanche.'}
-          </p>
-        </div>
-        <div className="xl:col-span-5 h-52 xl:h-auto bg-[var(--mg-surface-subtle)] overflow-hidden">
-          <img
-            src="/src/assets/images/card_discovery_3d_1797724087232.jpg"
-            alt="Smartphone et ordinateur portable s'appairant par ondes Wi-Fi en rendu 3D"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center mg-studio-img"
-          />
-        </div>
-      </div>
+    <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+      {/* Carte principale */}
+      <section
+        className={`bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border ${active ? 'border-[#fde68a]' : 'border-[#e5e7eb] dark:border-[var(--mg-border)]'}`}
+        style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}
+      >
+        <div className="flex flex-col gap-3">
+          {!active ? (
+            <>
+              <span className="inline-flex items-center gap-2 w-fit px-3 py-1.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857] text-[12px] font-extrabold">
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                Wi-Fi protégé par la liste blanche
+              </span>
+              <h2 className="text-[22px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Connecter un appareil</h2>
+              <p className="text-[14px] leading-[1.5] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+                En fonctionnement normal, la box bloque tout appareil inconnu. Ouvrez temporairement le Wi-Fi pour repérer le nouvel équipement et l'autoriser en un clic.
+              </p>
 
-      <div className="space-y-4">
-        <FilterToolbar
-          right={
-            <SearchField value={query} onChange={setQuery} placeholder="Rechercher un appareil en attente…" />
-          }
-        >
-          <div>
-            <h3 className="mg-heading-md">Appareils en attente ({pending.length})</h3>
-            <p className="text-[13px] text-[var(--mg-ink-secondary)]">
-              Validez ou refusez chaque demande détectée pendant l'ouverture du Wi-Fi.
-            </p>
-          </div>
-        </FilterToolbar>
+              <div className="flex items-center justify-between gap-3 mt-1">
+                <span className="text-[14px] font-bold text-[#111827] dark:text-[var(--mg-ink)]">Durée d'ouverture</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Diminuer la durée"
+                    onClick={() => setDuration((d) => Math.max(10, (Math.round(d / 10) * 10) - 10))}
+                    className="w-11 h-11 inline-flex items-center justify-center rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)]"
+                  >
+                    <Minus className="w-5 h-5" />
+                  </button>
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min={10}
+                      max={600}
+                      step={10}
+                      value={duration}
+                      onChange={(e) => setDuration(Math.max(10, Math.min(600, Number(e.target.value) || 90)))}
+                      aria-label="Durée d'ouverture en secondes"
+                      className="w-[72px] h-11 text-center text-[22px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] bg-transparent border-b border-[#e5e7eb] dark:border-[var(--mg-border)] outline-none"
+                    />
+                    <span className="text-[14px] font-bold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">s</span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Augmenter la durée"
+                    onClick={() => setDuration((d) => Math.min(600, (Math.round(d / 10) * 10) + 10))}
+                    className="w-11 h-11 inline-flex items-center justify-center rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)]"
+                  >
+                    <Plus className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
 
-        <Card noPadding>
-          {pending.length > 0 ? (
-            <div className="mg-table-scroll overflow-x-auto">
-              <table className="mg-table w-full border-collapse">
-                <thead>
-                  <tr>
-                    <th>Appareil</th>
-                    <th>Réseau</th>
-                    <th>Indice</th>
-                    <th className="text-right">Décision</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pending.map((item) => (
-                    <tr key={item.key}>
-                      <td>
-                        <DeviceIdentity item={item} onCopyMac={onCopyMac} />
-                      </td>
-                      <td className="text-[var(--mg-ink-secondary)] whitespace-nowrap">{item.ssidText}</td>
-                      <td className="text-[13.5px] whitespace-nowrap">
-                        {item.isPrivateMac ? (
-                          <SemanticText tone="warning">Adresse privée</SemanticText>
-                        ) : item.isRoaming ? (
-                          <SemanticText tone="info">Déjà vu</SemanticText>
-                        ) : (
-                          <span className="text-[var(--mg-ink-secondary)] font-medium">Nouveau</span>
-                        )}
-                      </td>
-                      <td className="text-right">
-                        <DeviceActionControls item={item} handlers={deviceHandlers} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+              <button
+                type="button"
+                onClick={() => { void handleStart(); }}
+                disabled={busy === 'open' || !data.router.connected}
+                className="mt-1 w-full min-h-[52px] rounded-[14px] bg-[#4338ca] text-white text-[16px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_18px_rgba(67,56,202,0.22)] disabled:opacity-60"
+              >
+                <Wifi className="w-5 h-5" aria-hidden="true" />
+                <span>{busy === 'open' ? 'Ouverture…' : 'Ouvrir le Wi-Fi'}</span>
+              </button>
+            </>
           ) : (
-            <EmptyState
-              title="Aucun nouvel appareil"
-              text="Ouvrez le Wi-Fi ci-dessus puis connectez l'appareil que vous souhaitez autoriser."
-            />
-          )}
-        </Card>
-      </div>
+            <>
+              <span className="inline-flex items-center gap-2 w-fit px-3 py-1.5 rounded-full bg-[#fffbeb] border border-[#fde68a] text-[#92400e] text-[12px] font-extrabold">
+                <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                Wi-Fi ouvert : filtrage suspendu
+              </span>
 
-      <Card title="Bonnes pratiques">
-        <ul className="grid grid-cols-1 md:grid-cols-3 gap-5 text-[13.5px]">
-          <li className="flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-[var(--mg-warning)] shrink-0 mt-0.5" />
-            <div>
-              <div className="font-semibold text-[var(--mg-ink)]">Ouverture limitée</div>
-              <p className="text-[var(--mg-ink-secondary)] mt-0.5">
-                Tout appareil possédant la clé Wi-Fi peut se connecter pendant le compte à rebours.
+              <div className="flex items-end gap-3">
+                <div className="text-[56px] leading-none font-extrabold text-[#92400e] tabular-nums">{fmt(remainingSec)}</div>
+                <div className="pb-1 text-[14px] font-semibold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">sur {fmt(totalSec)}</div>
+              </div>
+
+              <div className="h-[10px] w-full rounded-full bg-[#f3f4f6] overflow-hidden" aria-hidden="true">
+                <div className="h-full rounded-full bg-[#d97706] transition-[width] duration-300" style={{ width: `${progressPct}%` }} />
+              </div>
+
+              <p className="text-[13px] leading-[1.5] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+                Le filtrage reprend automatiquement à la fin du compte à rebours. Connectez maintenant l'appareil à autoriser.
               </p>
+
+              <button
+                type="button"
+                onClick={() => setConfirmClose(true)}
+                disabled={busy === 'close'}
+                className="w-full min-h-[52px] rounded-[14px] bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c] text-[16px] font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+                <span>{busy === 'close' ? 'Fermeture…' : 'Fermer le Wi-Fi maintenant'}</span>
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* Appareils en attente */}
+      <section className="bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-4 border border-[#e5e7eb] dark:border-[var(--mg-border)]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-[17px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Appareils en attente</h3>
+            <p className="mt-1 text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Validez ou refusez chaque demande détectée pendant l'ouverture du Wi-Fi.</p>
+          </div>
+          <span className={`inline-flex items-center justify-center min-w-[32px] h-8 px-2 rounded-full text-[13px] font-extrabold ${pending.length > 0 ? 'bg-[#eef2ff] text-[#4338ca]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>
+            {items.filter((d) => d.status === 'pending').length}
+          </span>
+        </div>
+
+        {items.filter((d) => d.status === 'pending').length === 0 ? (
+          <div className="mt-4 border-[1.5px] border-dashed border-[#d1d5db] rounded-[16px] p-6 text-center">
+            <div className="mx-auto w-12 h-12 rounded-[12px] bg-[#f4f5fb] text-[#6b7280] flex items-center justify-center">
+              <Inbox className="w-6 h-6" aria-hidden="true" />
             </div>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <Check className="w-4 h-4 text-[var(--mg-success)] shrink-0 mt-0.5" />
+            <p className="mt-3 text-[15px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Aucun nouvel appareil</p>
+            <p className="mt-1 text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Ouvrez le Wi-Fi ci-dessus puis connectez l'appareil que vous souhaitez autoriser.</p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6b7280]" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher par nom, MAC ou IP"
+                aria-label="Rechercher un appareil en attente"
+                className="w-full h-12 pl-11 pr-4 rounded-[14px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[14px] text-[#111827] dark:text-[var(--mg-ink)] placeholder:text-[#6b7280] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15"
+              />
+            </div>
+
+            {pending.length === 0 ? (
+              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] py-2">Aucun appareil trouvé.</p>
+            ) : pending.map((item) => (
+              <article key={item.key} className="bg-[#f8f9ff] dark:bg-[var(--mg-surface-subtle)] border-[1.5px] border-[#c7d2fe] dark:border-[var(--mg-accent-border)] rounded-[16px] p-[14px]">
+                <div className="flex flex-col gap-[10px]">
+                  <div className="flex items-start gap-3">
+                    <span className="w-11 h-11 rounded-[12px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
+                      <Wifi className="w-[22px] h-[22px]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.name || 'Appareil sans nom'}</p>
+                      <p className="text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] truncate mt-0.5">{(item.vendor || 'Inconnu')}{item.ip ? ` · ${item.ip}` : ''}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#047857] shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-[#047857]" aria-hidden="true" />
+                      En ligne
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onCopyMac(item.mac)}
+                      className="min-h-[44px] inline-flex items-center gap-2 text-left min-w-0"
+                      aria-label={`Copier l'adresse MAC ${item.mac}`}
+                      title="Copier la MAC"
+                    >
+                      <span className="font-mono text-[13px] font-semibold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.mac}</span>
+                      <Copy className="w-4 h-4 text-[#6b7280] shrink-0" aria-hidden="true" />
+                    </button>
+                    <span className="text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] shrink-0">{ago(item.lastSeen) || "détecté à l'instant"}</span>
+                  </div>
+
+                  {isPrivateMacUI(item.mac) && (
+                    <span className="inline-flex items-center gap-2 w-fit px-2.5 py-1.5 rounded-[10px] bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-[12px] font-semibold">
+                      <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      MAC privée probable : vérifiez le nom
+                    </span>
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => deviceHandlers.onAllow(item)}
+                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-[#4338ca] text-white text-[14px] font-extrabold"
+                    >
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                      <span>Autoriser</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deviceHandlers.onDeny(item)}
+                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)] text-[14px] font-extrabold"
+                    >
+                      <X className="w-4 h-4" aria-hidden="true" />
+                      <span>Refuser</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Bonnes pratiques */}
+      <section className="bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-4 border border-[#e5e7eb] dark:border-[var(--mg-border)] space-y-[14px]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+        <h3 className="text-[17px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Bonnes pratiques</h3>
+        <div className="space-y-[14px]">
+          <div className="flex items-start gap-3">
+            <span className="w-9 h-9 rounded-[10px] bg-[#fff7ed] text-[#b45309] flex items-center justify-center shrink-0"><AlertTriangle className="w-5 h-5" /></span>
             <div>
-              <div className="font-semibold text-[var(--mg-ink)]">Fermeture automatique</div>
-              <p className="text-[var(--mg-ink-secondary)] mt-0.5">
-                Le filtrage reprend seul à la fin du délai, même si vous quittez cette page.
-              </p>
+              <p className="text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Ouverture limitée</p>
+              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] mt-0.5">Tout appareil possédant la clé Wi-Fi peut se connecter pendant le compte à rebours.</p>
             </div>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-[var(--mg-info)] shrink-0 mt-0.5" />
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="w-9 h-9 rounded-[10px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0"><Check className="w-5 h-5" /></span>
             <div>
-              <div className="font-semibold text-[var(--mg-ink)]">Adresse MAC privée</div>
-              <p className="text-[var(--mg-ink-secondary)] mt-0.5">
-                Vérifiez le nom avant d'autoriser : iOS et Android génèrent parfois une adresse aléatoire.
-              </p>
+              <p className="text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Fermeture automatique</p>
+              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] mt-0.5">Le filtrage reprend seul à la fin du délai, même si vous quittez cette page.</p>
             </div>
-          </li>
-        </ul>
-      </Card>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="w-9 h-9 rounded-[10px] bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center shrink-0"><Info className="w-5 h-5" /></span>
+            <div>
+              <p className="text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Adresse MAC privée</p>
+              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] mt-0.5">Vérifiez le nom avant d'autoriser : iOS et Android génèrent parfois une adresse aléatoire.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Confirmation fermeture */}
+      {confirmClose && (
+        <div className="fixed inset-0 z-50 bg-black/35 flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Confirmer la fermeture du Wi-Fi">
+          <div className="w-full max-w-md bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-5 border border-[#e5e7eb] dark:border-[var(--mg-border)]">
+            <h4 className="text-[18px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Fermer le Wi-Fi maintenant ?</h4>
+            <p className="mt-2 text-[14px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Le filtrage reprendra immédiatement. Les appareils non autorisés seront bloqués.</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setConfirmClose(false)} className="min-h-[44px] flex-1 rounded-[12px] border border-[#e5e7eb] dark:border-[var(--mg-border)] font-bold text-[#111827] dark:text-[var(--mg-ink)]">Annuler</button>
+              <button type="button" onClick={() => { void handleClose(); }} className="min-h-[44px] flex-1 rounded-[12px] bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c] font-extrabold">Fermer le Wi-Fi</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

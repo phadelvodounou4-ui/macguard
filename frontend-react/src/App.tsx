@@ -113,7 +113,7 @@ const VIEW_META: Record<ViewId, { title: string; group: string }> = {
   'tableau-de-bord': { title: 'Tableau de bord', group: 'Aperçu' },
   connectes: { title: 'Connectés', group: 'Appareils Wi-Fi' },
   autorises: { title: 'Autorisés', group: 'Appareils Wi-Fi' },
-  decouverte: { title: 'Connecter un appareil', group: 'Appareils Wi-Fi' },
+  decouverte: { title: 'Connecter', group: 'Appareils Wi-Fi' },
   programmations: { title: 'Programmations', group: 'Appareils Wi-Fi' },
   filtrage: { title: 'Filtrage MAC', group: 'Sécurité & réseau' },
   surveillance: { title: 'Surveillance', group: 'Sécurité & réseau' },
