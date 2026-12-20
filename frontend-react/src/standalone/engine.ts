@@ -55,9 +55,8 @@ export interface StandaloneEngineOptions {
 }
 
 export interface SavedRouterCredentials {
+  /** Adresse de la box enregistrée (jamais le mot de passe). */
   url: string;
-  username: string;
-  hasPassword: boolean;
 }
 
 interface AuthRecord {
@@ -171,26 +170,31 @@ export class StandaloneEngine {
     }
   }
 
-  /** Identifiants enregistres sur le telephone (sans exposer le mot de passe). */
+  /** Adresse de la box enregistree sur le telephone (jamais de mot de passe). */
   getSavedCredentials(): SavedRouterCredentials {
     const record = this.readAuth();
-    return {
-      url: record.url || DEFAULT_BOX_URL,
-      username: record.username || '',
-      hasPassword: Boolean(record.password),
-    };
+    // L'identifiant et le mot de passe ne sont jamais conserves :
+    // ils sont demandes a chaque ouverture de l'application.
+    return { url: record.url || DEFAULT_BOX_URL };
   }
 
-  /** Vrai si l'application peut reprendre une session au demarrage. */
-  hasRestorableSession(): boolean {
-    const record = this.readAuth();
-    return Boolean(record.active && record.url && record.username && record.password);
-  }
-
-  /** Efface le mot de passe memorise (deconnexion ou refus du routeur). */
+  /** Efface mot de passe et identifiant memorises (deconnexion ou refus). */
   private clearSavedSecret(): void {
     const record = this.readAuth();
-    this.writeAuth({ ...record, password: '', active: false });
+    this.writeAuth({
+      url: normalizeBoxUrl(record.url) || record.url,
+      username: '',
+      password: '',
+      active: false,
+    });
+  }
+
+  /**
+   * Efface toute trace d'identifiants au lancement de l'application. Seule
+   * l'adresse de la box est conservee pour pre-remplir le champ.
+   */
+  clearSavedLogin(): void {
+    this.clearSavedSecret();
   }
 
   get isLoggedIn(): boolean {
@@ -283,7 +287,9 @@ export class StandaloneEngine {
     this.nextTickAt = Date.now() + 2000;
     this.invalidate();
 
-    this.writeAuth({ url, username, password, active: true });
+    // Seule l'adresse de la box est conservee. Le mot de passe et
+    // l'identifiant ne sont jamais enregistres sur le telephone.
+    this.writeAuth({ url, username: '', password: '', active: false });
 
     this.stopTimer();
     this.timerId = setInterval(() => {
@@ -291,35 +297,10 @@ export class StandaloneEngine {
     }, this.config.pollInterval * 1000);
   }
 
-  /**
-   * Reprend la session memorisee au lancement de l'application.
-   * En cas de refus des identifiants, le mot de passe memorise est efface.
-   */
-  async restoreSession(): Promise<void> {
-    const record = this.readAuth();
-    if (!record.active || !record.url || !record.username || !record.password) {
-      throw new StandaloneError('Aucune session à reprendre.', 401, false);
-    }
-    try {
-      await this.login({
-        url: record.url,
-        username: record.username,
-        password: record.password,
-      });
-    } catch (err) {
-      if (err instanceof RouterAuthError) {
-        this.clearSavedSecret();
-        throw new StandaloneError(err.message, 401, true);
-      }
-      throw this.toStandaloneError(err);
-    }
-  }
-
-  /** Ferme la session routeur et efface le mot de passe memorise. */
+  /** Ferme la session routeur et efface tout identifiant memorise. */
   async logout(): Promise<void> {
     await this.closeSession(true);
-    const record = this.readAuth();
-    this.writeAuth({ ...record, password: '', active: false });
+    this.clearSavedSecret();
   }
 
   /** Arrete le minuteur interne (tests). */

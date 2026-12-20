@@ -40,7 +40,7 @@ import {
   type RawCredentials,
   type RawState,
 } from './api/macguard';
-import { DEFAULT_BOX_URL, standalone, StandaloneError } from './standalone';
+import { DEFAULT_BOX_URL, standalone } from './standalone';
 import { ago, copyToClipboard, deviceKey } from './utils/format';
 import { Button, InlineAlert, ToastRegion } from './components/ui';
 import { AddDeviceModal, ConfirmModal, ExpirationModal, PromptModal } from './components/Modals';
@@ -134,7 +134,7 @@ function loadServerUrl(): string {
 
 function loadRouterUsername(): string {
   if (!IS_NATIVE) return '';
-  return standalone.getSavedCredentials().username || '';
+  return '';
 }
 
 function loadInitialTheme(): ThemeMode {
@@ -164,11 +164,6 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
   const [authenticated, setAuthenticated] = useState(false);
-  // Au démarrage sur Android, si une session a été mémorisée, on tente de la
-  // reprendre avant d'afficher quoi que ce soit (pas de flash de l'écran de login).
-  const [booting, setBooting] = useState<boolean>(() =>
-    IS_NATIVE ? standalone.hasRestorableSession() : false,
-  );
   const [serverUrl, setServerUrl] = useState<string>(() => loadServerUrl());
   const [routerUsername, setRouterUsername] = useState<string>(() => loadRouterUsername());
   const [loginNotice, setLoginNotice] = useState<string | undefined>(undefined);
@@ -232,7 +227,7 @@ export default function App() {
       void standalone.logout().catch(() => undefined);
       const creds = standalone.getSavedCredentials();
       setServerUrl(creds.url || DEFAULT_BOX_URL);
-      setRouterUsername(creds.username || '');
+      setRouterUsername('');
     }
     setAuthenticated(false);
     setData(null);
@@ -266,7 +261,6 @@ export default function App() {
           // Charge le premier état réel avant d'ouvrir la console : aucune donnée de démo.
           const raw = await api<RawState>('/api/state');
           setServerUrl(boxUrl);
-          setRouterUsername(loginName);
           authActiveRef.current = true;
           setData(adaptState(raw));
           setConnectionError(null);
@@ -381,50 +375,15 @@ export default function App() {
     else if (!result.auth && result.error) notify(result.error, 'error');
   }, [notify, refreshState]);
 
-  // Reprise de session au lancement de l'application Android (identifiants mémorisés).
+  // À chaque ouverture de l'application Android, l'écran de connexion est
+  // présenté en premier : aucun identifiant n'est conservé sur le téléphone,
+  // seule l'adresse de la box reste pré-remplie pour aller plus vite.
   useEffect(() => {
     if (!IS_NATIVE) return;
+    standalone.clearSavedLogin();
     const creds = standalone.getSavedCredentials();
     setServerUrl(creds.url || DEFAULT_BOX_URL);
-    setRouterUsername(creds.username || '');
-    if (!standalone.hasRestorableSession()) {
-      setBooting(false);
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        // Rouvre la session routeur avec les identifiants enregistrés sur le téléphone.
-        await standalone.restoreSession();
-        const raw = await api<RawState>('/api/state', undefined, { authRedirect: false });
-        if (cancelled) return;
-        authActiveRef.current = true;
-        setData(adaptState(raw));
-        setLoginNotice(undefined);
-        setConnectionError(null);
-        setAuthenticated(true);
-      } catch (err) {
-        if (cancelled) return;
-        authActiveRef.current = false;
-        const fresh = standalone.getSavedCredentials();
-        setServerUrl(fresh.url || DEFAULT_BOX_URL);
-        setRouterUsername(fresh.username || '');
-        if (err instanceof StandaloneError && err.auth) {
-          setLoginNotice('Identifiants de la box refusés ou session expirée. Reconnectez-vous.');
-        } else if (err instanceof ApiError && err.auth) {
-          setLoginNotice('Session expirée. Reconnectez-vous.');
-        } else {
-          const message =
-            err instanceof Error && err.message ? err.message : 'Box injoignable.';
-          setLoginNotice(message);
-        }
-      } finally {
-        if (!cancelled) setBooting(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    setRouterUsername('');
   }, []);
 
   // Interrogation périodique du serveur : les données affichées sont toujours réelles.
@@ -737,19 +696,6 @@ export default function App() {
 
   const fetchCredentials = useCallback(() => api<RawCredentials>('/api/credentials'), []);
 
-  if (booting) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--mg-canvas)] px-6">
-        <div className="mg-card p-8 max-w-md w-full text-center space-y-3">
-          <div className="mx-auto w-10 h-10 rounded-full border-2 border-[var(--mg-border)] border-t-[var(--mg-accent)] animate-spin" />
-          <p className="mg-body">
-            {IS_NATIVE ? 'Connexion à votre box…' : 'Connexion à votre serveur MacGuard…'}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   if (!authenticated) {
     return (
       <>
@@ -793,7 +739,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[var(--mg-canvas)] text-[var(--mg-ink)]">
+    <div className="min-h-screen flex bg-[var(--mg-canvas)] text-[var(--mg-ink)] overflow-x-clip">
       {/* Backdrop mobile */}
       {navOpen && (
         <div
@@ -920,9 +866,9 @@ export default function App() {
       </aside>
 
       {/* Espace de travail principal */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* Topbar en verre dépoli */}
-        <header className="sticky top-0 z-30 h-[var(--mg-topbar-h)] px-5 lg:px-8 flex items-center justify-between gap-6 bg-[var(--mg-surface)]/80 backdrop-blur-md border-b border-[var(--mg-border)]">
+        <header className="sticky top-0 z-30 h-[var(--mg-topbar-h)] px-4 sm:px-5 lg:px-8 flex items-center justify-between gap-3 sm:gap-6 bg-[var(--mg-surface)]/80 backdrop-blur-md border-b border-[var(--mg-border)]">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -932,14 +878,14 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 min-w-0 text-[14px]">
+            <div className="flex items-center gap-2 min-w-0 max-w-full text-[14px]">
               <span className="hidden sm:inline font-medium text-[var(--mg-ink-muted)] whitespace-nowrap">
                 {meta.group}
               </span>
               <span className="hidden sm:inline text-[var(--mg-ink-muted)]" aria-hidden="true">
                 /
               </span>
-              <h1 className="mg-page-title truncate">{meta.title}</h1>
+              <h1 className="mg-page-title truncate min-w-0">{meta.title}</h1>
             </div>
           </div>
 
@@ -965,7 +911,7 @@ export default function App() {
 
         {/* Bandeaux contextuels */}
         {(!data.router.connected || data.discovery.active || connectionError) && (
-          <div className="px-5 lg:px-8 pt-5 max-w-[1280px] w-full mx-auto space-y-3">
+          <div className="px-4 sm:px-5 lg:px-8 pt-4 sm:pt-5 max-w-[1280px] w-full mx-auto space-y-3 min-w-0">
             {connectionError && (
               <InlineAlert
                 tone="danger"
@@ -1023,7 +969,7 @@ export default function App() {
         )}
 
         {/* Contenu de la vue */}
-        <main className="flex-1 w-full max-w-[1280px] mx-auto px-5 lg:px-8 py-7 pb-24 lg:pb-10">
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-10 min-w-0">
           {view === 'tableau-de-bord' && <DashboardView {...sharedViewProps} />}
           {view === 'connectes' && <ConnectedView {...sharedViewProps} />}
           {view === 'autorises' && <AuthorizedView {...sharedViewProps} />}

@@ -147,7 +147,7 @@ export function LoginScreen({
 
       {/* Formulaire sculptural droit */}
       <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-[420px] mg-card p-8 sm:p-9 space-y-6">
+        <div className="w-full max-w-[420px] mg-card p-6 sm:p-9 space-y-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2.5 lg:hidden mb-3">
               <span className="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-control)] mg-logo-3d">
@@ -164,6 +164,26 @@ export function LoginScreen({
                 : 'Saisissez votre mot de passe administrateur pour ouvrir la console de gestion Wi-Fi.'}
             </p>
           </div>
+
+          {standalone && (
+            <div className="rounded-[var(--radius-control)] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4 space-y-2 text-[13px]">
+              <p className="font-semibold text-[var(--mg-ink)]">Avant de commencer</p>
+              <ul className="space-y-1.5 text-[var(--mg-ink-secondary)]">
+                <li>
+                  Connectez ce téléphone au <span className="font-medium text-[var(--mg-ink)]">Wi-Fi de la box</span>.
+                </li>
+                <li>
+                  Entrez l’adresse de la box (souvent <span className="mg-mono text-[var(--mg-ink)]">192.168.100.1</span>), puis l’identifiant et le mot de passe administrateur.
+                </li>
+                <li>
+                  Ces informations se trouvent en général sur l’étiquette sous la box ou dans les documents fournis par l’opérateur.
+                </li>
+                <li>
+                  Si Android le demande, autorisez l’accès au <span className="font-medium text-[var(--mg-ink)]">réseau local</span>.
+                </li>
+              </ul>
+            </div>
+          )}
 
           {notice && (
             <div
@@ -197,7 +217,7 @@ export function LoginScreen({
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}
-                      className="mg-input pl-9 mg-mono text-[13px]"
+                      className="mg-input mg-input-lead mg-mono text-[13px]"
                     />
                   </div>
                   <p className="mg-meta">
@@ -225,7 +245,7 @@ export function LoginScreen({
                       autoCorrect="off"
                       spellCheck={false}
                       autoFocus={!routerUsername}
-                      className="mg-input pl-9"
+                      className="mg-input mg-input-lead"
                     />
                   </div>
                 </div>
@@ -281,7 +301,7 @@ export function LoginScreen({
           <p className="text-[12.5px] font-medium text-[var(--mg-ink-secondary)] text-center leading-relaxed">
             {standalone ? (
               <>
-                Le téléphone doit être connecté au Wi-Fi de la box. Vos identifiants sont enregistrés sur cet appareil et le mot de passe est effacé à la déconnexion.
+                Le téléphone doit être connecté au Wi-Fi de la box. Les identifiants de la box ne sont pas enregistrés : ils sont demandés à chaque ouverture de l’application.
               </>
             ) : (
               <>

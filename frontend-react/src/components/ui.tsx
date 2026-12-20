@@ -88,7 +88,7 @@ export function Card({ title, subtitle, actions, children, noPadding = false, cl
             {title && <h3 className="mg-heading-md">{title}</h3>}
             {subtitle && <p className="mg-body-secondary mt-0.5">{subtitle}</p>}
           </div>
-          {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{actions}</div>}
         </div>
       )}
       <div className={noPadding ? '' : 'p-5'}>{children}</div>
@@ -112,7 +112,7 @@ export function ViewHead({
         <h2 className="mg-heading-lg">{title}</h2>
         <p className="mg-body-secondary mt-1">{subtitle}</p>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{actions}</div>}
     </div>
   );
 }
@@ -289,8 +289,8 @@ export function KeyValueGrid({ rows }: { rows: Array<{ label: string; value: Rea
     <dl className="divide-y divide-[var(--mg-border)]">
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0 text-[13.5px]">
-          <dt className="text-[var(--mg-ink-secondary)] font-medium">{row.label}</dt>
-          <dd className={`text-right text-[var(--mg-ink)] font-semibold ${row.mono ? 'mg-mono' : ''}`}>
+          <dt className="text-[var(--mg-ink-secondary)] font-medium min-w-0 break-words">{row.label}</dt>
+          <dd className={`text-right text-[var(--mg-ink)] font-semibold min-w-0 max-w-[65%] break-words ${row.mono ? 'mg-mono' : ''}`}>
             {row.value}
           </dd>
         </div>
@@ -310,7 +310,7 @@ export function SearchField({
   placeholder?: string;
 }) {
   return (
-    <div className="relative flex-1 min-w-[220px] max-w-md">
+    <div className="relative w-full min-w-0 flex-1 basis-full sm:min-w-[220px] sm:max-w-md">
       <Search className="w-4 h-4 text-[var(--mg-ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       <input
         type="search"
@@ -318,7 +318,7 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="mg-input pl-9 pr-9"
+        className="mg-input mg-input-search"
       />
       {value && (
         <button
@@ -349,7 +349,9 @@ export function FilterToolbar({
       className={`mg-toolbar px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${className}`}
     >
       <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">{children}</div>
-      {right && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{right}</div>}
+      {right && (
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{right}</div>
+      )}
     </div>
   );
 }
@@ -370,7 +372,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)]"
+      className="inline-flex flex-wrap items-center gap-1 p-1 max-w-full rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)]"
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -380,7 +382,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
-            className={`px-3 py-1.5 text-[13px] leading-none rounded-[var(--radius-sm)] whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 ${
+            className={`px-2.5 sm:px-3 py-1.5 text-[13px] leading-none rounded-[var(--radius-sm)] whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 ${
               active
                 ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] font-bold shadow-xs border border-[var(--mg-border)]'
                 : 'text-[var(--mg-ink-secondary)] font-semibold hover:text-[var(--mg-ink)] border border-transparent'
@@ -499,7 +501,7 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+4px)] z-50 min-w-[208px] p-1.5 rounded-[var(--radius-card)] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
+          className="absolute right-0 top-[calc(100%+4px)] z-50 min-w-[208px] max-w-[min(18rem,calc(100vw-2rem))] p-1.5 rounded-[var(--radius-card)] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
           style={{ boxShadow: 'var(--mg-shadow-popover)' }}
         >
           {items.map((item) => {
@@ -572,7 +574,7 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1120]/45 backdrop-blur-[2px] mg-animate-fade"
     >
       <div
-        className={`w-full ${size === 'sm' ? 'max-w-[420px]' : 'max-w-[500px]'} max-h-[90vh] flex flex-col bg-[var(--mg-surface)] border border-[var(--mg-border)] rounded-[var(--radius-card)] overflow-hidden mg-animate-modal`}
+        className={`w-full ${size === 'sm' ? 'max-w-[420px]' : 'max-w-[500px]'} max-h-[calc(100vh-2rem)] flex flex-col bg-[var(--mg-surface)] border border-[var(--mg-border)] rounded-[var(--radius-card)] overflow-hidden mg-animate-modal`}
         style={{ boxShadow: 'var(--mg-shadow-modal)' }}
       >
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[var(--mg-border)]">

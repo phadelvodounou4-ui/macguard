@@ -135,7 +135,7 @@ export function DiscoveryView({
 
         <Card noPadding>
           {pending.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="mg-table-scroll overflow-x-auto">
               <table className="mg-table w-full border-collapse">
                 <thead>
                   <tr>
@@ -274,7 +274,7 @@ export function SchedulesView({
 
       <Card title={`Accès programmés (${scheduledRows.length})`} noPadding>
         {scheduledRows.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="mg-table-scroll overflow-x-auto">
             <table className="mg-table w-full border-collapse">
               <thead>
                 <tr>
@@ -401,7 +401,7 @@ export function SchedulesView({
         noPadding
       >
         {unscheduled.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="mg-table-scroll overflow-x-auto">
             <table className="mg-table w-full border-collapse">
               <thead>
                 <tr>

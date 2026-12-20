@@ -418,6 +418,10 @@
   padding-right: 2.25rem;
 }
 
+.mg-input.mg-input-lead {
+  padding-left: 2.25rem;
+}
+
 .mg-input.mg-input-password {
   padding-right: 2.5rem;
 }
@@ -449,6 +453,26 @@
   font-size: 0.875rem;
   line-height: 1.48;
   color: var(--mg-ink);
+}
+
+/* Sur téléphone : tableau contenu dans la carte, défilement horizontal fluide. */
+.mg-table-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 640px) {
+  .mg-table th {
+    padding: 0.6875rem 0.875rem;
+  }
+
+  .mg-table td {
+    padding: 0.8125rem 0.875rem;
+  }
 }
 
 .mg-table tbody tr:last-child td {
@@ -505,4 +529,15 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Garde-fou : aucun élément ne doit élargir la page au-delà de l'écran du téléphone.
+   `clip` (et non `hidden`) préserve le positionnement sticky de la barre supérieure. */
+html {
+  overflow-x: clip;
+}
+
+body {
+  max-width: 100%;
+  overflow-x: clip;
 }

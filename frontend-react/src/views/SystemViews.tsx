@@ -100,7 +100,7 @@ export function RouterInfoView({ data, onRefresh }: ViewProps & { onRefresh: () 
         subtitle={`${router.ssids.length} réseau${router.ssids.length > 1 ? 'x' : ''} actif${router.ssids.length > 1 ? 's' : ''}`}
         noPadding
       >
-        <div className="overflow-x-auto">
+        <div className="mg-table-scroll overflow-x-auto">
           <table className="mg-table w-full border-collapse">
             <thead>
               <tr>

@@ -410,7 +410,7 @@ export function ConnectedView({ data, navigate, onCopyMac, deviceHandlers }: Vie
 
       <Card noPadding>
         {rows.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="mg-table-scroll overflow-x-auto">
             <table className="mg-table w-full border-collapse">
               <thead>
                 <tr>
@@ -534,7 +534,7 @@ export function AuthorizedView({ data, openAdd, onCopyMac, deviceHandlers, navig
 
       <Card noPadding>
         {visible.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="mg-table-scroll overflow-x-auto">
             <table className="mg-table w-full border-collapse">
               <thead>
                 <tr>
@@ -757,7 +757,7 @@ export function FilteringView({
         subtitle="Capacité maximale imposée par la box sur chaque bande"
         noPadding
       >
-        <div className="overflow-x-auto">
+        <div className="mg-table-scroll overflow-x-auto">
           <table className="mg-table w-full border-collapse">
             <thead>
               <tr>
