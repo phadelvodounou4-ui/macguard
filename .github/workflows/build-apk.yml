@@ -1,0 +1,119 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-apk:
+    name: Compile MacGuard APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24 (required by Capacitor 9 CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and install platform 37
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-37" || true
+
+      - name: Install dependencies
+        working-directory: frontend-react
+        run: npm install
+
+      - name: Build web bundle
+        working-directory: frontend-react
+        run: npm run build
+
+      - name: Generate and sync Capacitor Android project
+        working-directory: frontend-react
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply MacGuard launcher icons
+        working-directory: frontend-react
+        run: |
+          set -euo pipefail
+          RES="android/app/src/main/res"
+
+          # Use ImageMagick if present, otherwise fall back to Pillow
+          if command -v magick >/dev/null 2>&1; then
+            RESIZE_CMD="magick"
+          elif command -v convert >/dev/null 2>&1; then
+            RESIZE_CMD="convert"
+          else
+            python3 -m pip install -q pillow
+            RESIZE_CMD="pillow"
+          fi
+
+          resize_png() {
+            local src="$1" dst="$2" size="$3"
+            if [ "$RESIZE_CMD" = "pillow" ]; then
+              python3 -c "from PIL import Image; Image.open('$src').convert('RGBA').resize(($size,$size), Image.Resampling.LANCZOS).save('$dst')"
+            else
+              "$RESIZE_CMD" "$src" -resize "${size}x${size}"
+            fi
+          }
+
+          # Standard and round launcher icons
+          resize_png "public/pwa-512x512.png" "$RES/mipmap-mdpi/ic_launcher.png" 48
+          resize_png "public/pwa-512x512.png" "$RES/mipmap-hdpi/ic_launcher.png" 72
+          resize_png "public/pwa-512x512.png" "$RES/mipmap-xhdpi/ic_launcher.png" 96
+          resize_png "public/pwa-512x512.png" "$RES/mipmap-xxhdpi/ic_launcher.png" 144
+          resize_png "public/pwa-512x512.png" "$RES/mipmap-xxxhdpi/ic_launcher.png" 192
+
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-mdpi/ic_launcher_round.png" 48
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-hdpi/ic_launcher_round.png" 72
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-xhdpi/ic_launcher_round.png" 96
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-xxhdpi/ic_launcher_round.png" 144
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-xxxhdpi/ic_launcher_round.png" 192
+
+          # Adaptive icon foreground (full-bleed safe-zone artwork)
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-mdpi/ic_launcher_foreground.png" 108
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-hdpi/ic_launcher_foreground.png" 162
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-xhdpi/ic_launcher_foreground.png" 216
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-xxhdpi/ic_launcher_foreground.png" 324
+          resize_png "public/pwa-maskable-512x512.png" "$RES/mipmap-xxxhdpi/ic_launcher_foreground.png" 432
+
+          # Match adaptive icon background color to MacGuard indigo
+          cat > "$RES/values/ic_launcher_background.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#4338CA</color>
+          </resources>
+          EOF
+
+      - name: Build Android debug APK
+        working-directory: frontend-react/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacGuard-Android-APK
+          path: frontend-react/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
