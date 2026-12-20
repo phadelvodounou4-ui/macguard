@@ -1,0 +1,41 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366F1" />
+      <stop offset="55%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#3730A3" />
+    </linearGradient>
+    <linearGradient id="shine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <!-- Fond plein bord à bord (sans coins arrondis) avec zone de sécurité 15 % pour Android maskable -->
+  <rect width="512" height="512" fill="url(#bg)" />
+  <rect width="512" height="256" fill="url(#shine)" />
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <path
+      d="M256 106 L378 156 V250 C378 328 325 384 256 410 C187 384 134 328 134 250 V156 Z"
+      fill="#FFFFFF"
+      fill-opacity="0.18"
+      stroke="#FFFFFF"
+      stroke-width="28"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M208 256 C222 242 238 235 256 235 C274 235 290 242 304 256"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-width="24"
+      stroke-linecap="round"
+    />
+    <path
+      d="M228 282 C236 274 246 270 256 270 C266 270 276 274 284 282"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-width="22"
+      stroke-linecap="round"
+    />
+    <circle cx="256" cy="306" r="15" fill="#FFFFFF" />
+  </g>
+</svg>

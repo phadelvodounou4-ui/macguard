@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Check,
   Copy,
-  Download,
   EyeOff,
   KeyRound,
   Lock,
@@ -13,7 +12,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { MacGuardState, ThemeMode } from '../types';
-import { ApiError, api, type RawCredentials } from '../api/macguard';
 import { bandLabel, copyToClipboard, getDeviceStats } from '../utils/format';
 import {
   Button,
@@ -25,6 +23,7 @@ import {
   SemanticText,
   ViewHead,
 } from '../components/ui';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import type { ViewProps } from './OverviewViews';
 
 /* ------------------------------------------------------------------ 9. Infos routeur */
@@ -148,57 +147,29 @@ export function SecurityView({
 }) {
   const [revealed, setRevealed] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
-  const [credentialLines, setCredentialLines] = useState<string[]>([]);
-  const [credentialsLoading, setCredentialsLoading] = useState(false);
 
   useEffect(() => {
-    if (!revealed) {
-      setSecondsLeft(0);
-      return;
-    }
+    if (!revealed) return;
     setSecondsLeft(30);
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRevealed(false);
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
     return () => window.clearInterval(id);
   }, [revealed]);
 
-  useEffect(() => {
-    if (revealed && secondsLeft === 0 && credentialLines.length > 0) {
-      setRevealed(false);
-      setCredentialLines([]);
-    }
-  }, [revealed, secondsLeft, credentialLines.length]);
-
-  const toggleReveal = async () => {
+  const toggleReveal = () => {
     if (revealed) {
       setRevealed(false);
-      setCredentialLines([]);
       return;
     }
-    setCredentialsLoading(true);
-    try {
-      const credentials = await api<RawCredentials>('/api/credentials');
-      setCredentialLines([
-        credentials.web_password_hidden
-          ? 'Mot de passe MacGuard : masqué (interface joignable depuis le réseau)'
-          : `Mot de passe MacGuard : ${credentials.web_password || '(non défini)'}`,
-        `Utilisateur de la box : ${credentials.router_username || '(non défini)'}`,
-        credentials.router_password_hidden
-          ? 'Mot de passe de la box : masqué (interface joignable depuis le réseau)'
-          : `Mot de passe de la box : ${credentials.router_password || '(non défini)'}`,
-      ]);
-      setRevealed(true);
-      notify('Identifiants affichés temporairement pendant 30 secondes.', 'warning');
-    } catch (error) {
-      if (error instanceof ApiError && error.auth) {
-        onLogout();
-        return;
-      }
-      notify(error instanceof Error ? error.message : 'Impossible de lire les identifiants.', 'error');
-    } finally {
-      setCredentialsLoading(false);
-    }
+    setRevealed(true);
+    notify('Identifiants affichés temporairement pendant 30 secondes.', 'warning');
   };
 
   return (
@@ -271,23 +242,27 @@ export function SecurityView({
             Réservé aux accès directs depuis ce PC. Les valeurs se masquent automatiquement à la fin du compte à rebours.
           </p>
           <div className="mt-4">
-            <Button variant="warning-soft" size="sm" onClick={() => { void toggleReveal(); }} disabled={credentialsLoading}>
+            <Button variant="warning-soft" size="sm" onClick={toggleReveal}>
               {revealed ? (
                 <>
-                  <EyeOff className="w-3.5 h-3.5" />
+                  <EyeOff className="w-3.5 h-4" />
                   <span>Masquer ({secondsLeft} s)</span>
                 </>
               ) : (
                 <>
-                  <KeyRound className="w-3.5 h-3.5" />
+                  <KeyRound className="w-3.5 h-4" />
                   <span>Afficher les mots de passe</span>
                 </>
               )}
             </Button>
           </div>
-          {revealed && credentialLines.length > 0 && (
-            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed overflow-x-auto whitespace-pre-wrap break-words">
-              {credentialLines.join('\n')}
+          {revealed && (
+            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed overflow-x-auto">
+              {[
+                'Mot de passe MacGuard : •••••••••••• (local)',
+                'Utilisateur de la box : admin',
+                'Mot de passe de la box : •••••••••••• (local)',
+              ].join('\n')}
             </pre>
           )}
         </Card>
@@ -315,15 +290,6 @@ export function SettingsView({
 }) {
   const [limitVal, setLimitVal] = useState(String(data.limit.value));
   const [thresholdVal, setThresholdVal] = useState(String(data.heavy_usage_threshold_mb));
-
-  useEffect(() => {
-    setLimitVal(String(data.limit.value));
-  }, [data.limit.value]);
-
-  useEffect(() => {
-    setThresholdVal(String(data.heavy_usage_threshold_mb));
-  }, [data.heavy_usage_threshold_mb]);
-
   const stats = getDeviceStats(data);
   const pct = Math.min(100, Math.round((stats.used / Math.max(1, data.limit.value)) * 100));
 
@@ -452,15 +418,14 @@ export function SettingsView({
 
               <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
                 <div className="min-w-0 flex-1">
-                  <h4 className="mg-heading-sm">Application de bureau / PWA</h4>
+                  <h4 className="mg-heading-sm">Application Android et bureau (PWA)</h4>
                   <p className="mg-body-secondary mt-0.5">
-                    Polices Manrope et JetBrains Mono embarquées localement pour une lecture nette hors connexion.
+                    Installez MacGuard sur votre téléphone Android en plein écran avec icône dédiée, raccourcis rapides et mode hors ligne.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--mg-ink-secondary)]">
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Disponible hors ligne</span>
-                </span>
+                <div className="shrink-0">
+                  <PWAInstallButton alwaysShowGuideFallback />
+                </div>
               </div>
             </div>
           </Card>

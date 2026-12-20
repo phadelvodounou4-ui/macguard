@@ -97,3 +97,38 @@ noms de fichiers :
 
 - `manifest.json` provient du projet d'origine (métadonnées AI Studio), il n'est
   pas référencé par `index.html`.
+
+## Version Android (Capacitor)
+
+Ce projet peut générer un APK Android autonome grâce à **Capacitor**. Les
+commandes sont :
+
+```powershell
+npm run android:add    # compile le bundle puis crée le projet Android
+npm run android:sync   # resynchronise le projet Android après un changement
+npm run android:open   # ouvre le projet dans Android Studio
+```
+
+### Méthode 1 — Sans Android Studio (recommandé)
+
+1. Poussez le projet sur GitHub.
+2. Ouvrez l'onglet **Actions** du dépôt.
+3. Le workflow **Build Android APK** (fourni dans `.github/workflows/build-apk.yml`)
+   compile le bundle, crée le projet Android avec Capacitor, applique les icônes
+   et produit `app-debug.apk`.
+4. Téléchargez l'artefact **MacGuard-Android-APK**, décompressez-le et
+   installez `app-debug.apk` sur votre téléphone Android.
+
+### Méthode 2 — Compiler en local
+
+Prérequis : Node.js ≥ 24, JDK 21, Android Studio + SDK (API 37).
+
+```powershell
+npm install
+npm run android:add
+npm run android:open
+```
+
+L'APK embarque localement toute l'interface MacGuard, les visuels 3D, les
+polices et le guide d'utilisation (localStorage). Aucun serveur web n'est
+nécessaire pour ouvrir et utiliser l'application.
