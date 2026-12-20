@@ -27,6 +27,9 @@ const RE_USER_DEVICE = /new\s+USERDevice\s*\(([^)]*)\)/g;
 const RE_WLAN_INFO = /new\s+stWlanInfo\s*\(([^)]*)\)/g;
 const RE_LOG_BLOB = /\.value\s*=\s*'([\s\S]{10,}?)\\?'\s*;/g;
 
+const RE_WLAN_ST = /new\s+stWlan\s*\((.*?)\)/g;
+const RE_WLAN_PSK = /new\s+stPreSharedKey\s*\((.*?)\)/g;
+
 /* ------------------------------------------------------------------ types */
 
 export interface WhitelistEntry {
@@ -70,6 +73,21 @@ export interface DeviceTraffic {
   tx_bytes: number;
   total_bytes: number;
 }
+
+export interface WlanRadioConfig {
+  domain: string;
+  instance: number;
+  ssid: string;
+  enabled: boolean;
+  advertised: boolean;
+  beaconType: string;
+  wpaEnc: string;
+  wpaAuth: string;
+  wpa11iEnc: string;
+  wpa11iAuth: string;
+  password: string;
+}
+
 
 /* ------------------------------------------------------------------ outils */
 
@@ -267,6 +285,46 @@ export function parseLanDevices(devinfoJs: string): LanDevice[] {
     });
   }
   return devices;
+}
+
+export function parseWlanBasicConfig(html: string): WlanRadioConfig[] {
+  const decoded = decodeJsEscapes(html);
+  const keys = new Map<string, string>();
+  const reKey = new RegExp(RE_WLAN_PSK.source, 'g');
+  let km: RegExpExecArray | null;
+  while ((km = reKey.exec(decoded)) !== null) {
+    const a = splitJsArgs(km[1]);
+    if (a.length >= 3) {
+      keys.set(a[0].trim(), htmlUnescape(a[2] || ''));
+    }
+  }
+
+  const radios: WlanRadioConfig[] = [];
+  const reWlan = new RegExp(RE_WLAN_ST.source, 'g');
+  let m: RegExpExecArray | null;
+  while ((m = reWlan.exec(decoded)) !== null) {
+    const a = splitJsArgs(m[1]);
+    if (a.length < 18) continue;
+    const domain = a[0].trim();
+    const instMatch = /WLANConfiguration\.(\d+)/.exec(domain);
+    if (!instMatch) continue;
+    const instance = parseInt(instMatch[1], 10);
+    const beaconType = (a[8] || '').trim();
+    radios.push({
+      domain,
+      instance,
+      ssid: htmlUnescape(a[3] || ''),
+      enabled: (a[4] || '').trim() === '1',
+      advertised: (a[6] || '').trim() === '1',
+      beaconType,
+      wpaEnc: (a[12] || '').trim(),
+      wpaAuth: (a[13] || '').trim(),
+      wpa11iEnc: (a[16] || '').trim(),
+      wpa11iAuth: (a[17] || '').trim(),
+      password: keys.get(`${domain}.PreSharedKey.1`) || '',
+    });
+  }
+  return radios.sort((a, b) => a.instance - b.instance);
 }
 
 export function parseWlanInfo(wlanListJs: string): SsidInfo[] {

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { MacGuardState, TetheringSettings, ThemeMode } from '../types';
 import { DEFAULT_TETHERING_SETTINGS, resolveTetheringSettings } from '../utils/tethering';
-import { getApiBaseUrl, type RawCredentials } from '../api/macguard';
+import { api, getApiBaseUrl, type RawCredentials } from '../api/macguard';
 import { bandLabel, copyToClipboard, getDeviceStats } from '../utils/format';
 import {
   Button,
@@ -346,6 +346,14 @@ export function SettingsView({
   const [tethHeavyMb, setTethHeavyMb] = useState(String(currentTeth.totalHeavyMb));
   const [tethRatio, setTethRatio] = useState(String(currentTeth.ratioMultiplier));
   const [tethRepeat, setTethRepeat] = useState(String(currentTeth.repeatCountThreshold));
+  const [wifiRadios, setWifiRadios] = useState<Array<{ internal: string; name: string; band: string; enabled: boolean }>>([]);
+  const [wifiLoading, setWifiLoading] = useState(false);
+  const [wifiSaving, setWifiSaving] = useState(false);
+  const [wifiSsid, setWifiSsid] = useState('');
+  const [wifiPass, setWifiPass] = useState('');
+  const [wifiPass2, setWifiPass2] = useState('');
+  const [wifiShow, setWifiShow] = useState(false);
+  const [wifiMsg, setWifiMsg] = useState<{ tone: 'success' | 'danger' | 'info'; text: string } | null>(null);
   // Resynchronise les champs quand la valeur réelle côté serveur change.
   useEffect(() => {
     setLimitVal(String(data.limit.value));
@@ -364,6 +372,57 @@ export function SettingsView({
   }, [data.tethering_settings]);
   const stats = getDeviceStats(data);
   const pct = Math.min(100, Math.round((stats.used / Math.max(1, data.limit.value)) * 100));
+
+  const loadWifiRadios = async () => {
+    setWifiLoading(true);
+    setWifiMsg(null);
+    try {
+      const res = await api<{ ok?: boolean; radios?: Array<{ internal: string; name: string; band: string; enabled: boolean }> }>('/api/wifi', {});
+      const radios = Array.isArray(res?.radios) ? res.radios : [];
+      setWifiRadios(radios);
+      if (radios.length > 0) {
+        setWifiSsid((prev) => prev && radios.some((r) => r.internal === prev) ? prev : radios[0].internal);
+      }
+      if (radios.length === 0) {
+        setWifiMsg({ tone: 'info', text: 'Aucun réseau Wi-Fi trouvé sur la box.' });
+      }
+    } catch (err) {
+      setWifiMsg({ tone: 'danger', text: err instanceof Error && err.message ? err.message : 'Impossible de lire les réseaux Wi-Fi.' });
+    } finally {
+      setWifiLoading(false);
+    }
+  };
+
+  const submitWifiPassword = async () => {
+    const ssid = wifiSsid.trim();
+    const pass = wifiPass;
+    if (!ssid) {
+      setWifiMsg({ tone: 'danger', text: 'Choisissez le réseau Wi-Fi à modifier.' });
+      return;
+    }
+    if (pass.length < 8 || pass.length > 63) {
+      setWifiMsg({ tone: 'danger', text: 'Le mot de passe Wi-Fi doit contenir entre 8 et 63 caractères.' });
+      return;
+    }
+    if (pass !== wifiPass2) {
+      setWifiMsg({ tone: 'danger', text: 'Les deux mots de passe ne correspondent pas.' });
+      return;
+    }
+    const confirmed = window.confirm(`Changer le mot de passe du Wi-Fi "${wifiRadios.find(r => r.internal === ssid)?.name || ssid}" ?\n\nLes appareils connectés à ce Wi-Fi seront déconnectés et devront se reconnecter avec le nouveau mot de passe.`);
+    if (!confirmed) return;
+    setWifiSaving(true);
+    setWifiMsg(null);
+    try {
+      await api('/api/wifi/password', { ssid, password: pass });
+      setWifiPass('');
+      setWifiPass2('');
+      setWifiMsg({ tone: 'success', text: 'Mot de passe Wi-Fi modifié. Reconnectez vos appareils avec le nouveau mot de passe.' });
+    } catch (err) {
+      setWifiMsg({ tone: 'danger', text: err instanceof Error && err.message ? err.message : 'Impossible de modifier le mot de passe Wi-Fi.' });
+    } finally {
+      setWifiSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -556,6 +615,90 @@ export function SettingsView({
                   <span>Enregistrer les seuils</span>
                 </Button>
               </div>
+            </div>
+          </Card>
+
+          <Card
+            title="Mot de passe Wi-Fi"
+            subtitle="Changer le mot de passe d’un réseau Wi-Fi de la box"
+          >
+            <div className="space-y-4">
+              <InlineAlert tone="warning" title="Attention :">
+                Modifier le mot de passe déconnectera les appareils reliés à ce Wi-Fi. Ils devront se reconnecter avec le nouveau mot de passe.
+              </InlineAlert>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={() => { void loadWifiRadios(); }} disabled={wifiLoading || !data.router.connected}>
+                  <RefreshCw className={`w-3.5 h-3.5 ${wifiLoading ? 'animate-spin' : ''}`} />
+                  <span>{wifiLoading ? 'Chargement…' : 'Charger les réseaux Wi-Fi'}</span>
+                </Button>
+                {!data.router.connected && (
+                  <span className="text-[12.5px] text-[var(--mg-ink-muted)]">Connectez la box d’abord.</span>
+                )}
+              </div>
+
+              {wifiRadios.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1 sm:col-span-2">
+                    <label htmlFor="mg-wifi-ssid" className="mg-label block">Réseau Wi-Fi</label>
+                    <select
+                      id="mg-wifi-ssid"
+                      value={wifiSsid}
+                      onChange={(e) => setWifiSsid(e.target.value)}
+                      className="mg-input"
+                    >
+                      {wifiRadios.map((r) => (
+                        <option key={r.internal} value={r.internal}>
+                          {r.name || r.internal} ({r.internal}{r.band ? ` · ${r.band}` : ''})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="mg-wifi-pass" className="mg-label block">Nouveau mot de passe</label>
+                    <input
+                      id="mg-wifi-pass"
+                      type={wifiShow ? 'text' : 'password'}
+                      value={wifiPass}
+                      onChange={(e) => setWifiPass(e.target.value)}
+                      className="mg-input"
+                      placeholder="8 caractères minimum"
+                      autoComplete="new-password"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="mg-wifi-pass2" className="mg-label block">Confirmer le mot de passe</label>
+                    <input
+                      id="mg-wifi-pass2"
+                      type={wifiShow ? 'text' : 'password'}
+                      value={wifiPass2}
+                      onChange={(e) => setWifiPass2(e.target.value)}
+                      className="mg-input"
+                      placeholder="Répétez le mot de passe"
+                      autoComplete="new-password"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-[13px] text-[var(--mg-ink-secondary)]">
+                      <input type="checkbox" checked={wifiShow} onChange={(e) => setWifiShow(e.target.checked)} />
+                      <span>Afficher le mot de passe</span>
+                    </label>
+                    <Button variant="primary" size="sm" onClick={() => { void submitWifiPassword(); }} disabled={wifiSaving || !data.router.connected}>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{wifiSaving ? 'Enregistrement…' : 'Changer le mot de passe'}</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {wifiMsg && (
+                <p className={`text-[13px] font-medium ${wifiMsg.tone === 'success' ? 'text-[var(--mg-success)]' : wifiMsg.tone === 'danger' ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink-secondary)]'}`}>
+                  {wifiMsg.text}
+                </p>
+              )}
             </div>
           </Card>
 

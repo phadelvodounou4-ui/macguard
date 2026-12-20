@@ -852,6 +852,30 @@ export class StandaloneEngine {
         }
       }
 
+      case '/api/wifi': {
+        return this.withSession(async (session) => {
+          const radios = await session.service.getWifiRadios();
+          // Ne jamais renvoyer les mots de passe Wi-Fi au frontend.
+          return {
+            ok: true,
+            radios: radios.map(({ password: _pw, ...rest }) => rest),
+          };
+        });
+      }
+
+      case '/api/wifi/password': {
+        const ssid = String(payload.ssid ?? '').trim();
+        const newPassword = String(payload.password ?? '');
+        if (!ssid) throw new StandaloneError('Réseau Wi-Fi (SSID) obligatoire.', 400);
+        if (newPassword.length < 8 || newPassword.length > 63) {
+          throw new StandaloneError('Le mot de passe Wi-Fi doit contenir entre 8 et 63 caractères.', 400);
+        }
+        return this.withSession(async (session) => {
+          await session.service.setWifiPassword(ssid, newPassword);
+          return { ok: true };
+        });
+      }
+
       default:
         throw new StandaloneError(`Action inconnue : ${path}`, 404);
     }

@@ -42,6 +42,7 @@ import type {
   FilterState,
   LanDevice,
   SsidInfo,
+  WlanRadioConfig,
   WhitelistEntry,
 } from './parsing.ts';
 import type { RouterClient } from './routerClient.ts';
@@ -339,6 +340,32 @@ export class MacGuardService {
 
   getSsids(): Promise<SsidInfo[]> {
     return this.client.getSsids();
+  }
+
+  async getWifiRadios(): Promise<Array<{ internal: string; name: string; band: string; enabled: boolean; password: string }>> {
+    const radios = await this.client.getWifiRadios();
+    return radios.map((r) => ({
+      internal: `SSID-${r.instance}`,
+      name: r.ssid,
+      band: r.instance === 1 ? '2.4 GHz' : r.instance === 5 ? '5 GHz' : `SSID-${r.instance}`,
+      enabled: r.enabled,
+      password: r.password || '',
+    }));
+  }
+
+  async setWifiPassword(ssidInternal: string, newPassword: string): Promise<void> {
+    const wanted = String(ssidInternal || '').trim().toUpperCase();
+    const radios = await this.client.getWifiRadios();
+    const radio = radios.find((r) => `SSID-${r.instance}`.toUpperCase() === wanted || r.ssid.toUpperCase() === wanted);
+    if (!radio) {
+      throw new Error(`Réseau Wi-Fi introuvable: ${ssidInternal}`);
+    }
+    await this.client.setWifiPassword(radio, newPassword);
+    this.db.logEvent(ACTION_INFO, {
+      ssid: `SSID-${radio.instance}`,
+      name: radio.ssid,
+      detail: 'Mot de passe Wi-Fi modifié depuis MacGuard.',
+    });
   }
 
   getTrafficStats(): Promise<Record<string, DeviceTraffic>> {

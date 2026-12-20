@@ -22,6 +22,7 @@ import {
   parseOnttoken,
   parseTrafficStats,
   parseWhitelist,
+  parseWlanBasicConfig,
   parseWlanInfo,
 } from './parsing.ts';
 import type {
@@ -30,10 +31,15 @@ import type {
   LanDevice,
   SsidInfo,
   WhitelistEntry,
+  WlanRadioConfig,
 } from './parsing.ts';
 import type { HttpTransport } from './transport.ts';
 
 export const PAGE_WLAN_MAC_FILTER = '/html/bbsp/wlanmacfilter/wlanmacfilter.asp';
+export const PAGE_WLAN_BASIC = '/html/amp/wlanbasic/WlanBasic.asp';
+export const OBJ_WIFI_COVER = 'InternetGatewayDevice.X_HW_DEBUG.AMP.WifiCoverSetWlanBasic';
+export const OBJ_WLAN_CFG_ACTION1 = 'InternetGatewayDevice.X_HW_DEBUG.AMP.WLANConfigAction1';
+export const OBJ_WLAN_CFG_ACTION2 = 'InternetGatewayDevice.X_HW_DEBUG.AMP.WLANConfigAction2';
 export const PAGE_LAN_MAC_FILTER = '/html/bbsp/macfilter/macfilter.asp';
 export const PAGE_TRAFFIC_STATS = '/html/bbsp/statistics/statistics.asp';
 
@@ -397,6 +403,67 @@ export class RouterClient {
       this.runLocked(() => this.rawGet('/html/amp/common/wlan_list.asp')),
     );
     return parseWlanInfo(body);
+  }
+
+  async getWlanBasicPage(): Promise<string> {
+    return this.withLock(() => this.runLocked(() => this.rawGet(PAGE_WLAN_BASIC)));
+  }
+
+  async getWifiRadios(): Promise<WlanRadioConfig[]> {
+    const body = await this.getWlanBasicPage();
+    return parseWlanBasicConfig(body);
+  }
+
+  async setWifiPassword(radio: WlanRadioConfig, newPassword: string): Promise<void> {
+    const password = String(newPassword ?? '');
+    if (password.length < 8 || password.length > 63) {
+      throw new RouterError('Le mot de passe Wi-Fi doit contenir entre 8 et 63 caractères.');
+    }
+
+    const domain = radio.domain;
+    const k = `${domain}.PreSharedKey.1`;
+    const params = new URLSearchParams({
+      y: domain,
+      k,
+      w: OBJ_WIFI_COVER,
+      c1: OBJ_WLAN_CFG_ACTION1,
+      c2: OBJ_WLAN_CFG_ACTION2,
+      RequestFile: PAGE_WLAN_BASIC.replace(/^\//, ''),
+    });
+
+    const data: Record<string, unknown> = {
+      'y.SSID': radio.ssid,
+      'y.SSIDAdvertisementEnabled': radio.advertised ? 1 : 0,
+      'y.Enable': radio.enabled ? 1 : 0,
+      'y.BeaconType': radio.beaconType,
+      'k.PreSharedKey': password,
+      'c1.Action': 'Apply',
+      'c2.Action': 'Restart',
+      'c2.SSIDList': String(radio.instance),
+    };
+
+    if (radio.beaconType === 'WPA') {
+      data['y.WPAAuthenticationMode'] = radio.wpaAuth;
+      data['y.WPAEncryptionModes'] = radio.wpaEnc;
+    } else if (radio.beaconType === '11i' || radio.beaconType === 'WPA2') {
+      data['y.IEEE11iAuthenticationMode'] = radio.wpa11iAuth;
+      data['y.IEEE11iEncryptionModes'] = radio.wpa11iEnc;
+    } else {
+      data['y.X_HW_WPAand11iAuthenticationMode'] = radio.wpa11iAuth || radio.wpaAuth;
+      data['y.X_HW_WPAand11iEncryptionModes'] = radio.wpa11iEnc || radio.wpaEnc;
+    }
+
+    await this.withLock(async () => {
+      const token = await this.runLocked(async () => {
+        const page = await this.rawGet(PAGE_WLAN_BASIC);
+        return parseOnttoken(page);
+      });
+      const payload: Record<string, unknown> = { ...data, 'x.X_HW_Token': token };
+      const response = await this.runLocked(() => this.rawPost(`/set.cgi?${params.toString()}`, payload));
+      if (response.includes('Result:Error') || response.includes('Result%3AError')) {
+        throw new RouterError(`Le routeur a refusé la modification du Wi-Fi : ${response.trim().slice(0, 300)}`);
+      }
+    });
   }
 
   async getDebugLog(): Promise<string> {
