@@ -1,0 +1,622 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  EyeOff,
+  KeyRound,
+  Lock,
+  LogOut,
+  Power,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
+import type { MacGuardState, ThemeMode } from '../types';
+import { bandLabel, copyToClipboard, getDeviceStats } from '../utils/format';
+import {
+  Button,
+  Card,
+  InlineAlert,
+  KeyValueGrid,
+  KpiCard,
+  SegmentedControl,
+  SemanticText,
+  ViewHead,
+} from '../components/ui';
+import type { ViewProps } from './OverviewViews';
+
+/* ------------------------------------------------------------------ 9. Infos routeur */
+export function RouterInfoView({ data, onRefresh }: ViewProps & { onRefresh: () => void }) {
+  const { router, limit } = data;
+
+  return (
+    <div className="space-y-6">
+      <div className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-center">
+          <h2 className="mg-heading-lg">Informations routeur</h2>
+          <p className="mg-body-secondary mt-1.5 max-w-xl">
+            Réseaux Wi-Fi (SSID) et état du filtrage lus directement sur votre box Celtis.
+          </p>
+          <div className="mt-4">
+            <Button variant="secondary" size="sm" onClick={onRefresh}>
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Relire la box</span>
+            </Button>
+          </div>
+        </div>
+        <div className="lg:col-span-5 h-44 lg:h-auto bg-[var(--mg-surface-subtle)] overflow-hidden">
+          <img
+            src="/src/assets/images/hero_router_3d_1797724086972.jpg"
+            alt="Routeur Wi-Fi blanc et aluminium brossé en rendu 3D"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-center mg-studio-img"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card title="Connexion">
+          <KeyValueGrid
+            rows={[
+              {
+                label: 'État',
+                value: router.connected ? (
+                  <SemanticText tone="success">Connectée</SemanticText>
+                ) : (
+                  <SemanticText tone="danger">Fermée</SemanticText>
+                ),
+              },
+              { label: 'Session', value: router.session },
+              { label: 'Dernière erreur', value: router.error || 'Aucune' },
+            ]}
+          />
+        </Card>
+
+        <Card title="Filtrage">
+          <KeyValueGrid
+            rows={[
+              {
+                label: 'Filtrage MAC',
+                value: router.filter.enabled ? (
+                  <SemanticText tone="success">Actif</SemanticText>
+                ) : (
+                  <SemanticText tone="warning">Inactif</SemanticText>
+                ),
+              },
+              {
+                label: 'Politique',
+                value: router.filter.policy === 'whitelist' ? 'Liste blanche' : 'Liste noire',
+              },
+              { label: 'Entrées max par SSID', value: String(limit.router_max_per_ssid), mono: true },
+            ]}
+          />
+        </Card>
+      </div>
+
+      <Card
+        title="Réseaux Wi-Fi détectés"
+        subtitle={`${router.ssids.length} réseau${router.ssids.length > 1 ? 'x' : ''} actif${router.ssids.length > 1 ? 's' : ''}`}
+        noPadding
+      >
+        <div className="overflow-x-auto">
+          <table className="mg-table w-full border-collapse">
+            <thead>
+              <tr>
+                <th>Nom du réseau</th>
+                <th>Identifiant technique</th>
+                <th>Bande</th>
+                <th className="text-right">État</th>
+              </tr>
+            </thead>
+            <tbody>
+              {router.ssids.map((ssid) => (
+                <tr key={ssid.internal}>
+                  <td className="font-semibold text-[var(--mg-ink)]">{ssid.name}</td>
+                  <td className="mg-mono text-[var(--mg-ink-muted)]">{ssid.internal}</td>
+                  <td className="text-[var(--mg-ink-secondary)]">{bandLabel(ssid.band)}</td>
+                  <td className="text-right">
+                    {ssid.enabled ? (
+                      <SemanticText tone="success">Actif</SemanticText>
+                    ) : (
+                      <SemanticText tone="muted">Désactivé</SemanticText>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <InlineAlert tone="info" title="Modèle et firmware :">
+        Ces informations détaillées ne sont pas exposées par l'interface locale de la box. MacGuard n'affiche aucune donnée estimée ou fictive.
+      </InlineAlert>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 10. Sécurité */
+export function SecurityView({
+  data,
+  onLogout,
+  notify,
+}: ViewProps & {
+  onLogout: () => void;
+  notify: (msg: string, variant?: 'success' | 'warning' | 'error' | 'info') => void;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    if (!revealed) return;
+    setSecondsLeft(30);
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRevealed(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [revealed]);
+
+  const toggleReveal = () => {
+    if (revealed) {
+      setRevealed(false);
+      return;
+    }
+    setRevealed(true);
+    notify('Identifiants affichés temporairement pendant 30 secondes.', 'warning');
+  };
+
+  return (
+    <div className="space-y-6">
+      <ViewHead
+        title="Utilisateurs & sécurité"
+        subtitle="Vérifiez la posture de sécurité de MacGuard et gérez l'accès à la session d'administration."
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+        <div className="xl:col-span-2 space-y-6">
+          <Card title="Compte administrateur" subtitle="Session locale protégée">
+            <KeyValueGrid
+              rows={[
+                { label: 'Profil', value: 'Administrateur local' },
+                { label: 'Authentification', value: 'Mot de passe défini dans .env' },
+                { label: 'Session', value: 'Cookie HttpOnly · SameSite=Strict' },
+                { label: 'Origine', value: window.location.host || '127.0.0.1:3000', mono: true },
+              ]}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-[var(--mg-border)]">
+              <p className="text-[12.5px] text-[var(--mg-ink-muted)]">
+                Modifiez <code className="mg-mono text-[var(--mg-ink-secondary)]">WEB_PASSWORD</code> dans{' '}
+                <code className="mg-mono text-[var(--mg-ink-secondary)]">.env</code> puis redémarrez MacGuard pour changer le mot de passe.
+              </p>
+              <Button variant="danger-soft" size="sm" onClick={onLogout}>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Fermer ma session</span>
+              </Button>
+            </div>
+          </Card>
+
+          <Card title="Posture de sécurité" subtitle="Contrôles actifs sur ce poste">
+            <ul className="divide-y divide-[var(--mg-border)]">
+              <li className="py-3 first:pt-0 flex items-start gap-3">
+                <ShieldCheck className="w-4 h-4 text-[var(--mg-success)] shrink-0 mt-0.5" />
+                <div>
+                  <div className="text-[13.5px] font-medium text-[var(--mg-ink)]">Accès limité à ce poste</div>
+                  <p className="text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5">
+                    {data.loopback_only
+                      ? 'Le serveur écoute uniquement sur la boucle locale (127.0.0.1).'
+                      : 'Interface accessible sur le réseau local — utilisez un mot de passe robuste.'}
+                  </p>
+                </div>
+              </li>
+              <li className="py-3 flex items-start gap-3">
+                <Lock className="w-4 h-4 text-[var(--mg-success)] shrink-0 mt-0.5" />
+                <div>
+                  <div className="text-[13.5px] font-medium text-[var(--mg-ink)]">Protection CSRF et cookies stricts</div>
+                  <p className="text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5">
+                    Les requêtes POST vérifient l'origine et la session expire automatiquement après 12 h.
+                  </p>
+                </div>
+              </li>
+              <li className="py-3 last:pb-0 flex items-start gap-3">
+                <AlertTriangle className="w-4 h-4 text-[var(--mg-warning)] shrink-0 mt-0.5" />
+                <div>
+                  <div className="text-[13.5px] font-medium text-[var(--mg-ink)]">Session unique sur la box</div>
+                  <p className="text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5">
+                    Évitez d'ouvrir simultanément l'interface d'administration sur le PC et un téléphone.
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </Card>
+        </div>
+
+        <Card title="Mots de passe configurés" subtitle="Affichage temporaire (30 s)">
+          <p className="mg-body-secondary">
+            Réservé aux accès directs depuis ce PC. Les valeurs se masquent automatiquement à la fin du compte à rebours.
+          </p>
+          <div className="mt-4">
+            <Button variant="warning-soft" size="sm" onClick={toggleReveal}>
+              {revealed ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Masquer ({secondsLeft} s)</span>
+                </>
+              ) : (
+                <>
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Afficher les mots de passe</span>
+                </>
+              )}
+            </Button>
+          </div>
+          {revealed && (
+            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed overflow-x-auto">
+              {[
+                'Mot de passe MacGuard : •••••••••••• (local)',
+                'Utilisateur de la box : admin',
+                'Mot de passe de la box : •••••••••••• (local)',
+              ].join('\n')}
+            </pre>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 11. Paramètres */
+export function SettingsView({
+  data,
+  theme,
+  onThemeChange,
+  onSaveLimit,
+  onSaveThreshold,
+  onRouterLogin,
+  onRouterLogout,
+}: ViewProps & {
+  theme: ThemeMode;
+  onThemeChange: (mode: ThemeMode) => void;
+  onSaveLimit: (limit: number) => void;
+  onSaveThreshold: (thresholdMb: number) => void;
+  onRouterLogin: () => void;
+  onRouterLogout: () => void;
+}) {
+  const [limitVal, setLimitVal] = useState(String(data.limit.value));
+  const [thresholdVal, setThresholdVal] = useState(String(data.heavy_usage_threshold_mb));
+  const stats = getDeviceStats(data);
+  const pct = Math.min(100, Math.round((stats.used / Math.max(1, data.limit.value)) * 100));
+
+  return (
+    <div className="space-y-6">
+      <ViewHead
+        title="Paramètres"
+        subtitle="Configurez les limites d'appareils, les alertes de consommation, la connexion box et l'apparence."
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+        <div className="xl:col-span-2 space-y-6">
+          <Card title="Limites et alertes">
+            <div className="divide-y divide-[var(--mg-border)]">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
+                <div className="min-w-0 flex-1">
+                  <h4 className="mg-heading-sm">Limite d'appareils</h4>
+                  <p className="mg-body-secondary mt-0.5">
+                    Nombre maximal d'appareils distincts autorisés (entre 1 et 64).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <input
+                    type="number"
+                    min={1}
+                    max={64}
+                    value={limitVal}
+                    onChange={(e) => setLimitVal(e.target.value)}
+                    aria-label="Limite d'appareils"
+                    className="mg-input w-24 text-right mg-tabular"
+                  />
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onSaveLimit(Number.parseInt(limitVal, 10))}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Enregistrer</span>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
+                <div className="min-w-0 flex-1">
+                  <h4 className="mg-heading-sm">Seuil d'alerte de consommation</h4>
+                  <p className="mg-body-secondary mt-0.5">
+                    Alerte visuelle si un appareil dépasse ce volume sur un intervalle (sans coupure).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <input
+                    type="number"
+                    min={1}
+                    max={10000}
+                    value={thresholdVal}
+                    onChange={(e) => setThresholdVal(e.target.value)}
+                    aria-label="Seuil en Mo"
+                    className="mg-input w-24 text-right mg-tabular"
+                  />
+                  <span className="text-[13px] text-[var(--mg-ink-secondary)]">Mo</span>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onSaveThreshold(Number.parseInt(thresholdVal, 10))}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Enregistrer</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Connexion à la box">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h4 className="mg-heading-sm">Session d'administration</h4>
+                <p className="mg-body-secondary mt-0.5">
+                  {data.router.connected
+                    ? 'Ouverte : MacGuard peut lire et mettre à jour la liste blanche.'
+                    : 'Fermée : la surveillance automatique est actuellement en pause.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={data.router.connected}
+                  onClick={onRouterLogin}
+                >
+                  <Power className="w-3.5 h-3.5" />
+                  <span>Connecter</span>
+                </Button>
+                <Button
+                  variant="danger-soft"
+                  size="sm"
+                  disabled={!data.router.connected}
+                  onClick={onRouterLogout}
+                >
+                  Déconnecter
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Apparence et application">
+            <div className="divide-y divide-[var(--mg-border)]">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
+                <div className="min-w-0 flex-1">
+                  <h4 className="mg-heading-sm">Thème visuel</h4>
+                  <p className="mg-body-secondary mt-0.5">
+                    Choisissez un thème clair, sombre ou synchronisé avec votre système.
+                  </p>
+                </div>
+                <SegmentedControl<ThemeMode>
+                  label="Choisir le thème"
+                  value={theme}
+                  onChange={onThemeChange}
+                  options={[
+                    { value: 'light', label: 'Clair' },
+                    { value: 'dark', label: 'Sombre' },
+                    { value: 'auto', label: 'Auto' },
+                  ]}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
+                <div className="min-w-0 flex-1">
+                  <h4 className="mg-heading-sm">Application de bureau / PWA</h4>
+                  <p className="mg-body-secondary mt-0.5">
+                    Polices Manrope et JetBrains Mono embarquées localement pour une lecture nette hors connexion.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--mg-ink-secondary)]">
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Disponible hors ligne</span>
+                </span>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card title="Résumé des limites" subtitle="Capacité actuelle et repère matériel">
+            <div className="mg-kpi text-[var(--mg-ink)]">{data.limit.value}</div>
+            <p className="mg-body-secondary mt-1">appareils distincts autorisés</p>
+            <div className="mt-4 pt-4 border-t border-[var(--mg-border)]">
+              <div className="flex items-center justify-between text-[13px] mb-2">
+                <span className="font-medium text-[var(--mg-ink-secondary)]">Occupés actuellement</span>
+                <span className="font-bold text-[var(--mg-ink)] mg-tabular">
+                  {stats.used} / {data.limit.value}
+                </span>
+              </div>
+              <div className="h-2.5 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--mg-accent)]"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+            <p className="mg-body-secondary mt-4 pt-4 border-t border-[var(--mg-border)]">
+              La box Celtis accepte au maximum{' '}
+              <strong className="font-semibold text-[var(--mg-ink)] mg-tabular">
+                {data.limit.router_max_per_ssid}
+              </strong>{' '}
+              adresses MAC par bande Wi-Fi. MacGuard vous alerte dès qu'une bande approche de la saturation.
+            </p>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 12. Diagnostic */
+export function DiagnosticsView({
+  data,
+  navigate,
+  onRefresh,
+  notify,
+}: ViewProps & {
+  onRefresh: () => void;
+  notify: (msg: string, variant?: 'success' | 'warning' | 'error' | 'info') => void;
+}) {
+  const issues: Array<{ tone: 'danger' | 'warning'; title: string; text: string }> = [];
+  if (data.router.error) {
+    issues.push({ tone: 'danger', title: 'Box injoignable', text: data.router.error });
+  }
+  if (data.monitor.last_error) {
+    issues.push({
+      tone: 'warning',
+      title: 'Dernière erreur de surveillance',
+      text: data.monitor.last_error,
+    });
+  }
+  if (data.traffic_source === 'indisponible') {
+    issues.push({
+      tone: 'warning',
+      title: 'Compteurs de trafic indisponibles',
+      text: 'Aucune page de statistiques exploitable sur ce firmware.',
+    });
+  }
+  if (!data.capture.running) {
+    issues.push({
+      tone: 'warning',
+      title: 'Capture locale inactive',
+      text: 'Nécessite les droits administrateur sur ce poste.',
+    });
+  }
+
+  const handleCopyReport = async () => {
+    const report = [
+      'MacGuard — Rapport de diagnostic',
+      `Date : ${new Date().toLocaleString('fr-FR')}`,
+      `Box : ${data.router.connected ? 'connectée' : 'hors ligne'}`,
+      `Filtrage : ${data.router.filter.enabled ? 'actif' : 'inactif'} (${data.router.filter.policy})`,
+      `Appareils : ${data.devices.length}`,
+      `Programmations : ${data.expirations.length}`,
+      `Source trafic : ${data.traffic_source}`,
+      `Capture : ${data.capture.running ? 'active' : 'inactive'} (${data.capture.packets} paquets)`,
+    ].join('\n');
+
+    const ok = await copyToClipboard(report);
+    notify(
+      ok ? 'Rapport de diagnostic copié dans le presse-papiers.' : 'Copie automatique impossible.',
+      ok ? 'success' : 'error',
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      <ViewHead
+        title="Diagnostic"
+        subtitle="Vérifiez la santé de MacGuard et exportez un rapport technique en un clic."
+        actions={
+          <>
+            <Button variant="secondary" onClick={onRefresh}>
+              <RefreshCw className="w-4 h-4" />
+              <span>Actualiser</span>
+            </Button>
+            <Button variant="primary" onClick={handleCopyReport}>
+              <Copy className="w-4 h-4" />
+              <span>Copier le rapport</span>
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <KpiCard label="Interface MacGuard" value="En ligne" note="Polices locales actives" tone="success" />
+        <KpiCard
+          label="Box Celtis"
+          value={data.router.connected ? 'Connectée' : 'Hors ligne'}
+          note={`Session ${data.router.session}`}
+          tone={data.router.connected ? 'info' : 'danger'}
+        />
+        <KpiCard
+          label="Base locale"
+          value="Prête"
+          note={`${data.devices.length} appareils enregistrés`}
+          tone="success"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+        <div className="xl:col-span-2 space-y-6">
+          <Card title="Points à vérifier">
+            {issues.length > 0 ? (
+              <div className="space-y-3">
+                {issues.map((issue) => (
+                  <InlineAlert key={issue.title} tone={issue.tone} title={issue.title}>
+                    {issue.text}
+                  </InlineAlert>
+                ))}
+              </div>
+            ) : (
+              <p className="mg-body">
+                Tous les services répondent normalement. Aucune anomalie détectée.
+              </p>
+            )}
+          </Card>
+
+          <Card title="Capture locale" subtitle="Diagnostic de l'analyse réseau">
+            <KeyValueGrid
+              rows={[
+                {
+                  label: 'État',
+                  value: data.capture.running ? (
+                    <SemanticText tone="success">Active</SemanticText>
+                  ) : (
+                    <SemanticText tone="muted">Inactive</SemanticText>
+                  ),
+                },
+                { label: 'Interface', value: data.capture.interface, mono: true },
+                {
+                  label: 'Paquets analysés',
+                  value: data.capture.packets.toLocaleString('fr-FR'),
+                  mono: true,
+                },
+                { label: 'Adresses résolues', value: String(data.capture.resolved), mono: true },
+              ]}
+            />
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card title="Environnement et raccourcis">
+            <KeyValueGrid
+              rows={[
+                { label: 'Version', value: '1.4', mono: true },
+                { label: 'Police principale', value: 'Manrope (locale)' },
+                { label: 'Police données', value: 'JetBrains Mono (locale)' },
+                { label: 'Intervalle', value: `${data.monitor.interval} s`, mono: true },
+                { label: 'Accès', value: data.loopback_only ? 'Boucle locale' : 'Réseau local' },
+              ]}
+            />
+            <div className="flex flex-col gap-2 mt-5 pt-4 border-t border-[var(--mg-border)]">
+              <Button variant="secondary" size="sm" block onClick={() => navigate('surveillance')}>
+                Ouvrir la surveillance
+              </Button>
+              <Button variant="secondary" size="sm" block onClick={() => navigate('routeur')}>
+                Voir les infos routeur
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

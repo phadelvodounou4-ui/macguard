@@ -1,0 +1,6 @@
+{
+  "name": "MacGuard — Gestion Wi-Fi",
+  "description": "Console desktop de gestion des appareils autorisés, filtrage MAC, programmations et surveillance pour box Celtis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,712 @@
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  Calendar,
+  Check,
+  Clock,
+  Info,
+  Pencil,
+  Power,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  Wifi,
+  X,
+} from 'lucide-react';
+import type { DeviceItem, EventAction, MacGuardState } from '../types';
+import {
+  ago,
+  buildDeviceItems,
+  filterItems,
+  formatBytes,
+  formatDateTime,
+  formatTime,
+  norm,
+  remaining,
+  ssidLabel,
+} from '../utils/format';
+import {
+  ActionMenu,
+  Button,
+  Card,
+  DeviceIdentity,
+  EmptyState,
+  FilterToolbar,
+  InlineAlert,
+  KeyValueGrid,
+  SearchField,
+  SegmentedControl,
+  SemanticText,
+  ViewHead,
+} from '../components/ui';
+import {
+  DeviceActionControls,
+  EVENT_META,
+  EventRow,
+} from '../components/ActionHelpers';
+import type { ViewProps } from './OverviewViews';
+
+/* ------------------------------------------------------------------ 5. Connecter un appareil */
+export function DiscoveryView({
+  data,
+  onCopyMac,
+  deviceHandlers,
+  onStartDiscovery,
+  onStopDiscovery,
+}: ViewProps & {
+  onStartDiscovery: (duration: number) => void;
+  onStopDiscovery: () => void;
+}) {
+  const [duration, setDuration] = useState(String(data.discovery.duration || 90));
+  const [query, setQuery] = useState('');
+  const active = data.discovery.active;
+  const items = buildDeviceItems(data);
+  const pending = filterItems(items, query, (d) => d.status === 'pending');
+
+  const handleStart = () => {
+    const parsed = Math.max(10, Math.min(600, Number.parseInt(duration, 10) || 90));
+    setDuration(String(parsed));
+    onStartDiscovery(parsed);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="mg-card overflow-hidden grid grid-cols-1 xl:grid-cols-12 items-stretch">
+        <div className="xl:col-span-7 p-6 sm:p-7 flex flex-col justify-center">
+          <h2 className="mg-heading-lg">Connecter un appareil</h2>
+          <p className="mg-body-secondary mt-1.5 max-w-xl">
+            En fonctionnement normal, la box bloque tout appareil inconnu. Ouvrez temporairement le Wi-Fi pour repérer le nouvel équipement et l'autoriser en un clic.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 mt-5">
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={10}
+                max={600}
+                step={10}
+                value={duration}
+                disabled={active}
+                onChange={(e) => setDuration(e.target.value)}
+                aria-label="Durée d'ouverture en secondes"
+                className="mg-input w-24 text-right mg-tabular"
+              />
+              <span className="text-[13px] text-[var(--mg-ink-secondary)]">secondes</span>
+            </div>
+            <Button variant="primary" disabled={active || !data.router.connected} onClick={handleStart}>
+              <Wifi className="w-4 h-4" />
+              <span>Ouvrir le Wi-Fi</span>
+            </Button>
+            {active && (
+              <Button variant="danger-soft" onClick={onStopDiscovery}>
+                <X className="w-4 h-4" />
+                <span>Fermer maintenant</span>
+              </Button>
+            )}
+          </div>
+          <p className="mg-meta mt-3 text-[var(--mg-ink-secondary)]">
+            {active
+              ? `Fenêtre ouverte : ${data.discovery.remaining} seconde${data.discovery.remaining > 1 ? 's' : ''} restante${data.discovery.remaining > 1 ? 's' : ''}.`
+              : 'Wi-Fi actuellement protégé par la liste blanche.'}
+          </p>
+        </div>
+        <div className="xl:col-span-5 h-52 xl:h-auto bg-[var(--mg-surface-subtle)] overflow-hidden">
+          <img
+            src="/src/assets/images/card_discovery_3d_1797724087232.jpg"
+            alt="Smartphone et ordinateur portable s'appairant par ondes Wi-Fi en rendu 3D"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-center mg-studio-img"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <FilterToolbar
+          right={
+            <SearchField value={query} onChange={setQuery} placeholder="Rechercher un appareil en attente…" />
+          }
+        >
+          <div>
+            <h3 className="mg-heading-md">Appareils en attente ({pending.length})</h3>
+            <p className="text-[13px] text-[var(--mg-ink-secondary)]">
+              Validez ou refusez chaque demande détectée pendant l'ouverture du Wi-Fi.
+            </p>
+          </div>
+        </FilterToolbar>
+
+        <Card noPadding>
+          {pending.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="mg-table w-full border-collapse">
+                <thead>
+                  <tr>
+                    <th>Appareil</th>
+                    <th>Réseau</th>
+                    <th>Indice</th>
+                    <th className="text-right">Décision</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pending.map((item) => (
+                    <tr key={item.key}>
+                      <td>
+                        <DeviceIdentity item={item} onCopyMac={onCopyMac} />
+                      </td>
+                      <td className="text-[var(--mg-ink-secondary)] whitespace-nowrap">{item.ssidText}</td>
+                      <td className="text-[13.5px] whitespace-nowrap">
+                        {item.isPrivateMac ? (
+                          <SemanticText tone="warning">Adresse privée</SemanticText>
+                        ) : item.isRoaming ? (
+                          <SemanticText tone="info">Déjà vu</SemanticText>
+                        ) : (
+                          <span className="text-[var(--mg-ink-secondary)] font-medium">Nouveau</span>
+                        )}
+                      </td>
+                      <td className="text-right">
+                        <DeviceActionControls item={item} handlers={deviceHandlers} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyState
+              title="Aucun nouvel appareil"
+              text="Ouvrez le Wi-Fi ci-dessus puis connectez l'appareil que vous souhaitez autoriser."
+            />
+          )}
+        </Card>
+      </div>
+
+      <Card title="Bonnes pratiques">
+        <ul className="grid grid-cols-1 md:grid-cols-3 gap-5 text-[13.5px]">
+          <li className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[var(--mg-warning)] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-semibold text-[var(--mg-ink)]">Ouverture limitée</div>
+              <p className="text-[var(--mg-ink-secondary)] mt-0.5">
+                Tout appareil possédant la clé Wi-Fi peut se connecter pendant le compte à rebours.
+              </p>
+            </div>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <Check className="w-4 h-4 text-[var(--mg-success)] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-semibold text-[var(--mg-ink)]">Fermeture automatique</div>
+              <p className="text-[var(--mg-ink-secondary)] mt-0.5">
+                Le filtrage reprend seul à la fin du délai, même si vous quittez cette page.
+              </p>
+            </div>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-[var(--mg-info)] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-semibold text-[var(--mg-ink)]">Adresse MAC privée</div>
+              <p className="text-[var(--mg-ink-secondary)] mt-0.5">
+                Vérifiez le nom avant d'autoriser : iOS et Android génèrent parfois une adresse aléatoire.
+              </p>
+            </div>
+          </li>
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 6. Programmations */
+export function SchedulesView({
+  data,
+  navigate,
+  onCopyMac,
+  deviceHandlers,
+  onDeleteExpiration,
+}: ViewProps & {
+  onDeleteExpiration: (item: { mac: string; ssid: string; name: string }) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const items = buildDeviceItems(data);
+
+  const scheduledRows = filterItems(
+    [...data.expirations]
+      .sort((a, b) => a.expires_at.localeCompare(b.expires_at))
+      .map((exp) => ({
+        ...exp,
+        ssidText: ssidLabel(data.router.ssids, exp.ssid),
+      })),
+    query,
+  );
+
+  const unscheduled = filterItems(items, query, (d) => d.status === 'allowed' && !d.expiration);
+
+  return (
+    <div className="space-y-6">
+      <div className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-center">
+          <h2 className="mg-heading-lg">Programmations</h2>
+          <p className="mg-body-secondary mt-1.5 max-w-xl">
+            Planifiez l'heure exacte de coupure automatique d'un appareil ou activez un forfait de 24 h de connexion réelle valable sur une fenêtre de 48 h.
+          </p>
+          <div className="mt-4">
+            <Button variant="secondary" size="sm" onClick={() => navigate('autorises')}>
+              Voir les appareils autorisés
+            </Button>
+          </div>
+        </div>
+        <div className="lg:col-span-5 h-44 lg:h-auto bg-[var(--mg-surface-subtle)] overflow-hidden">
+          <img
+            src="/src/assets/images/card_schedule_3d_1797724085644.jpg"
+            alt="Cadran horaire minimaliste en aluminium brossé en rendu 3D"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-center mg-studio-img"
+          />
+        </div>
+      </div>
+
+      <FilterToolbar
+        right={
+          <span className="text-[13px] font-semibold text-[var(--mg-ink-secondary)] mg-tabular whitespace-nowrap">
+            {scheduledRows.length} programmé{scheduledRows.length > 1 ? 's' : ''} · {unscheduled.length} sans limite
+          </span>
+        }
+      >
+        <SearchField value={query} onChange={setQuery} placeholder="Rechercher un appareil programmé…" />
+      </FilterToolbar>
+
+      <Card title={`Accès programmés (${scheduledRows.length})`} noPadding>
+        {scheduledRows.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="mg-table w-full border-collapse">
+              <thead>
+                <tr>
+                  <th>Appareil</th>
+                  <th>Type</th>
+                  <th>Réseau</th>
+                  <th>Fin prévue</th>
+                  <th className="text-right">Temps restant</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scheduledRows.map((exp) => {
+                  const ended = Boolean(exp.expired || exp.consumed);
+                  const isForfait = Boolean(exp.forfait);
+                  const budgetH = Math.round((exp.budget_seconds || 0) / 3600);
+                  const itemRef: DeviceItem = items.find(
+                    (d) => d.mac === exp.mac && d.ssid === exp.ssid,
+                  ) || {
+                    key: `${exp.mac}|${exp.ssid}`,
+                    mac: exp.mac,
+                    ssid: exp.ssid,
+                    name: exp.name,
+                    vendor: exp.vendor || '',
+                    ip: '',
+                    status: ended ? 'expired' : 'allowed',
+                    online: false,
+                    firstSeen: '',
+                    lastSeen: '',
+                    isPrivateMac: false,
+                    isRoaming: false,
+                    authorizedBands: [],
+                    ssidText: exp.ssidText,
+                    expiration: exp,
+                  };
+
+                  return (
+                    <tr key={`${exp.mac}-${exp.ssid}`}>
+                      <td>
+                        <div className="min-w-[180px]">
+                          <div className="text-[13.5px] font-semibold text-[var(--mg-ink)]">
+                            {exp.name || exp.mac}
+                          </div>
+                          <div className="mg-mono text-[11.5px] text-[var(--mg-ink-muted)] mt-0.5">
+                            {exp.mac}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-[13px] whitespace-nowrap">
+                        {isForfait ? (
+                          <SemanticText tone="info">Forfait {budgetH} h / 48 h</SemanticText>
+                        ) : (
+                          <span className="text-[var(--mg-ink-secondary)]">Date fixe</span>
+                        )}
+                      </td>
+                      <td className="text-[13px] text-[var(--mg-ink-secondary)] whitespace-nowrap">
+                        {exp.ssidText}
+                      </td>
+                      <td className="text-[13px] text-[var(--mg-ink)] whitespace-nowrap mg-tabular">
+                        {formatDateTime(exp.expires_at)}
+                      </td>
+                      <td className="text-right text-[13px] whitespace-nowrap mg-tabular">
+                        {ended ? (
+                          <SemanticText tone="muted">Atteinte</SemanticText>
+                        ) : (
+                          <SemanticText tone="warning">{remaining(exp.remaining_seconds)}</SemanticText>
+                        )}
+                      </td>
+                      <td className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deviceHandlers.onExpiration(itemRef)}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Modifier</span>
+                          </Button>
+                          <ActionMenu
+                            label={`Plus d'actions pour ${exp.name || exp.mac}`}
+                            items={[
+                              ...(isForfait
+                                ? [
+                                    {
+                                      label: 'Réinitialiser le forfait',
+                                      icon: RotateCcw,
+                                      onClick: () => deviceHandlers.onForfait(itemRef),
+                                    },
+                                  ]
+                                : []),
+                              {
+                                label: 'Supprimer la programmation',
+                                icon: Trash2,
+                                tone: 'danger',
+                                dividerBefore: isForfait,
+                                onClick: () =>
+                                  onDeleteExpiration({
+                                    mac: exp.mac,
+                                    ssid: exp.ssid,
+                                    name: exp.name,
+                                  }),
+                              },
+                            ]}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="Aucune programmation"
+            text="Choisissez un appareil sans limite ci-dessous pour planifier une fin d'accès."
+          />
+        )}
+      </Card>
+
+      <Card
+        title={`Appareils sans limite (${unscheduled.length})`}
+        subtitle="Ces appareils restent autorisés tant que vous ne définissez pas d'échéance"
+        noPadding
+      >
+        {unscheduled.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="mg-table w-full border-collapse">
+              <thead>
+                <tr>
+                  <th>Appareil</th>
+                  <th>Réseau</th>
+                  <th className="text-right">Programmer</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unscheduled.map((item) => (
+                  <tr key={item.key}>
+                    <td>
+                      <DeviceIdentity item={item} onCopyMac={onCopyMac} />
+                    </td>
+                    <td className="text-[13px] text-[var(--mg-ink-secondary)] whitespace-nowrap">
+                      {item.ssidText}
+                    </td>
+                    <td className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => deviceHandlers.onExpiration(item)}
+                        >
+                          <Calendar className="w-3.5 h-3.5" />
+                          <span>Fin d'accès</span>
+                        </Button>
+                        <Button
+                          variant="success-soft"
+                          size="sm"
+                          onClick={() => deviceHandlers.onForfait(item)}
+                        >
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Forfait 24 h / 48 h</span>
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="p-5 mg-body-secondary">
+            Tous les appareils autorisés disposent déjà d'une programmation.
+          </p>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 7. Surveillance */
+export function MonitoringView({
+  data,
+  onRefresh,
+  onRouterLogin,
+  onRouterLogout,
+}: ViewProps & {
+  onRefresh: () => void;
+  onRouterLogin: () => void;
+  onRouterLogout: () => void;
+}) {
+  const nameByMac = new Map<string, string>();
+  for (const d of data.devices) {
+    if (d.name) nameByMac.set(d.mac, d.name);
+  }
+
+  const rows = Object.values(data.traffic).sort((a, b) => b.total_bytes - a.total_bytes);
+  const maxTotal = Math.max(1, ...rows.map((r) => r.total_bytes));
+
+  return (
+    <div className="space-y-6">
+      <ViewHead
+        title="Surveillance réseau"
+        subtitle="Suivez l'état de la session routeur, la capture locale et la consommation par appareil."
+        actions={
+          <Button variant="secondary" onClick={onRefresh}>
+            <RefreshCw className="w-4 h-4" />
+            <span>Actualiser</span>
+          </Button>
+        }
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card title="Moteur de surveillance" subtitle="Vérification périodique automatique">
+          <KeyValueGrid
+            rows={[
+              {
+                label: 'État',
+                value: data.monitor.enabled ? (
+                  <SemanticText tone="success">Active</SemanticText>
+                ) : (
+                  <SemanticText tone="warning">Suspendue</SemanticText>
+                ),
+              },
+              {
+                label: 'Dernier passage',
+                value: data.monitor.last_run
+                  ? `${ago(data.monitor.last_run)} (${formatTime(data.monitor.last_run)})`
+                  : '—',
+              },
+              { label: 'Intervalle', value: `${data.monitor.interval} secondes` },
+              { label: 'Dernière erreur', value: data.monitor.last_error || 'Aucune' },
+            ]}
+          />
+        </Card>
+
+        <Card title="Session avec la box" subtitle="Communication locale d'administration">
+          <KeyValueGrid
+            rows={[
+              {
+                label: 'Connexion',
+                value: data.router.connected ? (
+                  <SemanticText tone="success">Ouverte</SemanticText>
+                ) : (
+                  <SemanticText tone="danger">Fermée</SemanticText>
+                ),
+              },
+              { label: 'Filtrage', value: data.router.filter.enabled ? 'Actif' : 'Inactif' },
+              { label: 'Réseaux lus', value: String(data.router.ssids.length) },
+            ]}
+          />
+          <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-[var(--mg-border)]">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={data.router.connected}
+              onClick={onRouterLogin}
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>Reconnecter</span>
+            </Button>
+            <Button
+              variant="danger-soft"
+              size="sm"
+              disabled={!data.router.connected}
+              onClick={onRouterLogout}
+            >
+              Déconnecter
+            </Button>
+          </div>
+        </Card>
+
+        <Card title="Source du trafic">
+          <KeyValueGrid
+            rows={[
+              {
+                label: 'Source active',
+                value:
+                  data.traffic_source === 'capture'
+                    ? 'Capture locale'
+                    : data.traffic_source === 'routeur'
+                      ? 'Compteurs de la box'
+                      : 'Indisponible',
+              },
+              { label: 'Appareils mesurés', value: String(rows.length) },
+              { label: 'Paquets analysés', value: data.capture.packets.toLocaleString('fr-FR'), mono: true },
+              {
+                label: 'Capture locale',
+                value: data.capture.running ? (
+                  <SemanticText tone="success">Active</SemanticText>
+                ) : (
+                  <SemanticText tone="muted">Inactive</SemanticText>
+                ),
+              },
+            ]}
+          />
+        </Card>
+
+        <Card title="Alerte de consommation élevée">
+          {data.tethering.active ? (
+            <InlineAlert tone="warning" title={data.tethering.name || data.tethering.mac}>
+              {data.tethering.detail}
+            </InlineAlert>
+          ) : (
+            <div className="space-y-2">
+              <p className="mg-body">Aucune alerte de consommation en cours.</p>
+              <p className="mg-body-secondary">
+                Seuil configuré :{' '}
+                <span className="font-medium text-[var(--mg-ink)] mg-tabular">
+                  {data.heavy_usage_threshold_mb} Mo
+                </span>{' '}
+                par intervalle de surveillance (notification uniquement, sans coupure).
+              </p>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <Card
+        title="Consommation par appareil"
+        subtitle={`Source : ${data.traffic_source === 'capture' ? 'capture locale' : data.traffic_source}`}
+      >
+        {rows.length > 0 ? (
+          <div className="divide-y divide-[var(--mg-border)]">
+            {rows.map((row) => {
+              const pct = Math.max(2, Math.round((row.total_bytes / maxTotal) * 100));
+              const label = nameByMac.get(row.mac) || row.mac;
+              return (
+                <div key={row.mac} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="text-[13.5px] font-semibold text-[var(--mg-ink)]">{label}</span>
+                      <span className="mg-mono text-[11.5px] text-[var(--mg-ink-muted)] ml-2">
+                        {row.mac}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-[var(--mg-ink-secondary)] mg-tabular">
+                      <span>
+                        Reçu <strong className="font-medium text-[var(--mg-ink)]">{formatBytes(row.rx_bytes)}</strong>
+                      </span>
+                      <span>
+                        Envoyé <strong className="font-medium text-[var(--mg-ink)]">{formatBytes(row.tx_bytes)}</strong>
+                      </span>
+                      <span>
+                        Total <strong className="font-semibold text-[var(--mg-ink)]">{formatBytes(row.total_bytes)}</strong>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[var(--mg-accent)]"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mg-body-secondary">Aucun compteur de trafic disponible pour le moment.</p>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 8. Historique */
+const HISTORY_FILTERS: Array<{ value: 'all' | EventAction; label: string }> = [
+  { value: 'all', label: 'Tout' },
+  { value: 'allowed', label: 'Autorisés' },
+  { value: 'denied', label: 'Refusés' },
+  { value: 'blocked', label: 'Bloqués' },
+  { value: 'removed', label: 'Retirés' },
+  { value: 'expired', label: 'Expirés' },
+  { value: 'tethering', label: 'Alertes' },
+];
+
+export function HistoryView({ data, onRefresh }: ViewProps & { onRefresh: () => void }) {
+  const [query, setQuery] = useState('');
+  const [action, setAction] = useState<'all' | EventAction>('all');
+
+  const needle = norm(query);
+  const filtered = data.events.filter((ev) => {
+    if (action !== 'all' && ev.action !== action) return false;
+    if (!needle) return true;
+    const label = EVENT_META[ev.action]?.label || ev.action;
+    return norm(`${label} ${ev.detail ?? ''} ${ev.name ?? ''} ${ev.mac ?? ''} ${ev.ssid ?? ''}`).includes(needle);
+  });
+
+  return (
+    <div className="space-y-5">
+      <ViewHead
+        title="Historique"
+        subtitle={`Journal chronologique des ${data.events.length} dernières actions effectuées sur votre Wi-Fi.`}
+        actions={
+          <Button variant="secondary" onClick={onRefresh}>
+            <RefreshCw className="w-4 h-4" />
+            <span>Recharger</span>
+          </Button>
+        }
+      />
+
+      <FilterToolbar
+        right={
+          <SegmentedControl<'all' | EventAction>
+            label="Filtrer par type d'événement"
+            value={action}
+            onChange={setAction}
+            options={HISTORY_FILTERS}
+          />
+        }
+      >
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="Rechercher un événement, un nom ou une MAC…"
+        />
+      </FilterToolbar>
+
+      <Card>
+        {filtered.length > 0 ? (
+          <div>
+            {filtered.map((ev) => (
+              <EventRow key={ev.id} event={ev} ssids={data.router.ssids} showFullDate />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="Aucun résultat"
+            text="Aucun événement ne correspond à votre recherche ou au filtre sélectionné."
+          />
+        )}
+      </Card>
+    </div>
+  );
+}

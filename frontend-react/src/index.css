@@ -1,0 +1,498 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   MacGuard — Système typographique et design 3D sculptural
+   Polices embarquées hors ligne : Manrope (principale) + JetBrains Mono (données)
+   Palette lumineuse nacrée avec profondeur 3D multicouche et éclairage studio
+   ========================================================================== */
+
+@theme {
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+  --text-display: 1.875rem;
+  --text-heading-lg: 1.375rem;
+  --text-heading-md: 0.9375rem;
+  --text-heading-sm: 0.875rem;
+  --text-body-lg: 0.9375rem;
+  --text-body: 0.875rem;
+  --text-secondary: 0.8125rem;
+  --text-meta: 0.75rem;
+  --text-kpi: 1.9375rem;
+
+  --leading-tight: 1.18;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.65;
+
+  --tracking-display: -0.028em;
+  --tracking-heading: -0.016em;
+  --tracking-kpi: -0.032em;
+  --tracking-normal: 0em;
+  --tracking-subtle: 0.01em;
+
+  --radius-card: 1rem;       /* 16px — cartes sculpturales */
+  --radius-control: 0.625rem; /* 10px */
+  --radius-sm: 0.5rem;       /* 8px */
+}
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces studio lumineuses */
+  --mg-canvas: #EEF2F8;
+  --mg-canvas-glow-1: rgba(99, 102, 241, 0.10);
+  --mg-canvas-glow-2: rgba(56, 189, 248, 0.10);
+  --mg-surface: #FFFFFF;
+  --mg-surface-subtle: #F3F6FB;
+  --mg-surface-hover: #F7F9FC;
+  --mg-border: rgba(32, 41, 56, 0.08);
+  --mg-border-strong: rgba(32, 41, 56, 0.14);
+
+  /* Encre typographique — contraste élevé et lecture confortable */
+  --mg-ink: #162032;
+  --mg-ink-secondary: #415169;
+  --mg-ink-muted: #5C6D86;
+
+  /* Accent indigo MacGuard */
+  --mg-accent: #4338CA;
+  --mg-accent-hover: #3730A3;
+  --mg-accent-soft: #EEF2FF;
+  --mg-accent-border: #C7D2FE;
+  --mg-accent-ink: #FFFFFF;
+
+  /* États sémantiques */
+  --mg-success: #046C4E;
+  --mg-success-soft: #ECFDF5;
+  --mg-success-border: #A7F3D0;
+
+  --mg-warning: #92400E;
+  --mg-warning-soft: #FFFBEB;
+  --mg-warning-border: #FDE68A;
+
+  --mg-danger: #B91C1C;
+  --mg-danger-soft: #FEF2F2;
+  --mg-danger-border: #FECACA;
+
+  --mg-info: #075985;
+  --mg-info-soft: #F0F9FF;
+  --mg-info-border: #BAE6FD;
+
+  /* Barre latérale lumineuse nacrée (fini le blanc sur noir basique) */
+  --mg-sidebar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 247, 252, 0.95) 100%);
+  --mg-sidebar-surface: #EEF2FF;
+  --mg-sidebar-border: rgba(22, 32, 50, 0.09);
+  --mg-sidebar-ink: #334155;
+  --mg-sidebar-ink-active: #312E81;
+  --mg-sidebar-muted: #5C6D86;
+
+  /* Ombres 3D multicouches et reflets subtils */
+  --mg-shadow-card:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 1px 2px rgba(32, 41, 56, 0.04),
+    0 8px 20px -10px rgba(32, 41, 56, 0.09);
+  --mg-shadow-card-hover:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 4px 10px -2px rgba(32, 41, 56, 0.07),
+    0 18px 34px -14px rgba(55, 48, 163, 0.18);
+  --mg-shadow-sidebar:
+    1px 0 0 rgba(255, 255, 255, 0.8) inset,
+    10px 0 32px -20px rgba(32, 41, 56, 0.14);
+  --mg-shadow-btn-primary:
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 2px 4px rgba(67, 56, 202, 0.22),
+    0 8px 18px -6px rgba(79, 70, 229, 0.42);
+  --mg-shadow-popover:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 18px 40px -12px rgba(32, 41, 56, 0.18),
+    0 4px 12px rgba(32, 41, 56, 0.06);
+  --mg-shadow-modal:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 32px 64px -20px rgba(32, 41, 56, 0.28);
+  --mg-focus-ring: rgba(79, 70, 229, 0.26);
+
+  --mg-sidebar-w: 264px;
+  --mg-topbar-h: 68px;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --mg-canvas: #0B1222;
+  --mg-canvas-glow-1: rgba(99, 102, 241, 0.18);
+  --mg-canvas-glow-2: rgba(56, 189, 248, 0.12);
+  --mg-surface: #131C30;
+  --mg-surface-subtle: #1A2640;
+  --mg-surface-hover: #172238;
+  --mg-border: rgba(255, 255, 255, 0.08);
+  --mg-border-strong: rgba(255, 255, 255, 0.16);
+
+  --mg-ink: #F1F5FA;
+  --mg-ink-secondary: #B8C6DB;
+  --mg-ink-muted: #8EA2BD;
+
+  --mg-accent: #818CF8;
+  --mg-accent-hover: #6366F1;
+  --mg-accent-soft: rgba(129, 140, 248, 0.18);
+  --mg-accent-border: rgba(129, 140, 248, 0.38);
+  --mg-accent-ink: #0B1222;
+
+  --mg-success: #34D399;
+  --mg-success-soft: rgba(52, 211, 153, 0.15);
+  --mg-success-border: rgba(52, 211, 153, 0.30);
+
+  --mg-warning: #FBBF24;
+  --mg-warning-soft: rgba(251, 191, 36, 0.15);
+  --mg-warning-border: rgba(251, 191, 36, 0.30);
+
+  --mg-danger: #F87171;
+  --mg-danger-soft: rgba(248, 113, 113, 0.15);
+  --mg-danger-border: rgba(248, 113, 113, 0.30);
+
+  --mg-info: #38BDF8;
+  --mg-info-soft: rgba(56, 189, 248, 0.15);
+  --mg-info-border: rgba(56, 189, 248, 0.30);
+
+  --mg-sidebar-bg: linear-gradient(180deg, rgba(16, 24, 42, 0.97) 0%, rgba(11, 18, 34, 0.97) 100%);
+  --mg-sidebar-surface: rgba(129, 140, 248, 0.18);
+  --mg-sidebar-border: rgba(255, 255, 255, 0.09);
+  --mg-sidebar-ink: #C2CFE2;
+  --mg-sidebar-ink-active: #FFFFFF;
+  --mg-sidebar-muted: #8FA3BE;
+
+  --mg-shadow-card:
+    0 1px 0 rgba(255, 255, 255, 0.07) inset,
+    0 10px 26px -14px rgba(0, 0, 0, 0.55);
+  --mg-shadow-card-hover:
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 18px 36px -14px rgba(0, 0, 0, 0.72);
+  --mg-shadow-sidebar:
+    1px 0 0 rgba(255, 255, 255, 0.05) inset,
+    12px 0 36px -20px rgba(0, 0, 0, 0.65);
+  --mg-shadow-btn-primary:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 8px 20px -6px rgba(99, 102, 241, 0.45);
+  --mg-shadow-popover:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 20px 44px -12px rgba(0, 0, 0, 0.7);
+  --mg-shadow-modal:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 32px 68px -18px rgba(0, 0, 0, 0.85);
+  --mg-focus-ring: rgba(129, 140, 248, 0.35);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--mg-canvas);
+    color: var(--mg-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  html.dark {
+    letter-spacing: 0.005em;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--mg-canvas);
+    background-image:
+      radial-gradient(900px 520px at 8% -8%, var(--mg-canvas-glow-1), transparent 60%),
+      radial-gradient(760px 480px at 96% 4%, var(--mg-canvas-glow-2), transparent 58%);
+    background-attachment: fixed;
+    color: var(--mg-ink);
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--mg-ink);
+    text-wrap: balance;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--mg-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Classes typographiques réutilisables */
+.mg-display {
+  font-size: clamp(1.625rem, 2.5vw, 2rem);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+  color: var(--mg-ink);
+  text-wrap: balance;
+}
+
+.mg-page-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-heading);
+  color: var(--mg-ink);
+}
+
+.mg-heading-lg {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.022em;
+  color: var(--mg-ink);
+  text-wrap: balance;
+}
+
+.mg-heading-md {
+  font-size: 0.96875rem;
+  font-weight: 700;
+  line-height: var(--leading-snug);
+  letter-spacing: -0.012em;
+  color: var(--mg-ink);
+}
+
+.mg-heading-sm {
+  font-size: 0.90625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mg-ink);
+}
+
+.mg-body {
+  font-size: 0.90625rem;
+  font-weight: 400;
+  line-height: var(--leading-normal);
+  color: var(--mg-ink);
+}
+
+.mg-body-secondary {
+  font-size: 0.84375rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--mg-ink-secondary);
+}
+
+.mg-meta {
+  font-size: 0.78125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--mg-ink-muted);
+}
+
+.mg-label {
+  font-size: 0.84375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mg-ink);
+}
+
+.mg-kpi {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: var(--tracking-kpi);
+  font-variant-numeric: tabular-nums;
+  color: var(--mg-ink);
+}
+
+.mg-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.mg-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Surfaces 3D sculpturales */
+.mg-card {
+  background-color: var(--mg-surface);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--mg-shadow-card);
+  transition: box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mg-card-3d {
+  background-color: var(--mg-surface);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--mg-shadow-card);
+  transform: perspective(1200px) translateZ(0);
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease;
+}
+
+.mg-card-3d:hover {
+  transform: perspective(1200px) translateY(-3px);
+  box-shadow: var(--mg-shadow-card-hover);
+  border-color: var(--mg-accent-border);
+}
+
+.mg-btn-3d-primary {
+  background: linear-gradient(180deg, #5B53F0 0%, #4338CA 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--mg-shadow-btn-primary);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease, box-shadow 160ms ease;
+}
+
+.mg-btn-3d-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.mg-btn-3d-primary:active:not(:disabled) {
+  transform: translateY(0px) scale(0.99);
+}
+
+.mg-sidebar-shell {
+  background: var(--mg-sidebar-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--mg-shadow-sidebar);
+}
+
+.mg-logo-3d {
+  background: linear-gradient(145deg, #6366F1 0%, #4338CA 100%);
+  color: #FFFFFF;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 6px 14px -4px rgba(79, 70, 229, 0.45);
+}
+
+.mg-input {
+  height: 2.5rem;
+  width: 100%;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--mg-border-strong);
+  background-color: var(--mg-surface);
+  color: var(--mg-ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  box-shadow: 0 1px 2px rgba(32, 41, 56, 0.03) inset;
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mg-input::placeholder {
+  color: var(--mg-ink-muted);
+}
+
+.mg-input:hover:not(:disabled) {
+  border-color: var(--mg-ink-muted);
+}
+
+.mg-input:focus {
+  outline: none;
+  border-color: var(--mg-accent);
+  box-shadow: 0 0 0 3px var(--mg-focus-ring);
+}
+
+.mg-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background-color: var(--mg-surface-subtle);
+}
+
+.mg-toolbar {
+  background-color: var(--mg-surface);
+  border: 1px solid var(--mg-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--mg-shadow-card);
+}
+
+.mg-table th {
+  text-align: left;
+  font-size: 0.78125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.005em;
+  color: var(--mg-ink-secondary);
+  background-color: var(--mg-surface-subtle);
+  padding: 0.8125rem 1.125rem;
+  border-bottom: 1px solid var(--mg-border);
+  white-space: nowrap;
+}
+
+.mg-table td {
+  padding: 0.9375rem 1.125rem;
+  border-bottom: 1px solid var(--mg-border);
+  vertical-align: middle;
+  font-size: 0.875rem;
+  line-height: 1.48;
+  color: var(--mg-ink);
+}
+
+.mg-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.mg-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.mg-table tbody tr:hover {
+  background-color: var(--mg-surface-hover);
+}
+
+/* Soft scrim blend for studio artwork in dark mode */
+.dark .mg-studio-img {
+  filter: brightness(0.86) contrast(1.04) saturate(1.08);
+}
+
+@keyframes mgFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mgModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mg-animate-fade {
+  animation: mgFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mg-animate-modal {
+  animation: mgModalIn 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mg-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.mg-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mg-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
