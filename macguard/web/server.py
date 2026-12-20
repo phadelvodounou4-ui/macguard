@@ -37,6 +37,8 @@ from ..service import MacGuardService
 logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent / "static"
+# Build de l'interface React (Vite) : dossier copié dans static/app.
+APP_DIR = STATIC_DIR / "app"
 COOKIE_NAME = "mg_session"
 
 # Taille maximale acceptée pour un corps JSON (anti-DoS mémoire).
@@ -61,7 +63,7 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+        "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; "
         "script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'"
     ),
 }
@@ -147,9 +149,22 @@ MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".map": "application/json; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
     ".svg": "image/svg+xml",
     ".ico": "image/x-icon",
     ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".avif": "image/avif",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
     ".webmanifest": "application/manifest+json",
 }
 
@@ -399,8 +414,15 @@ class MacGuardHandler(BaseHTTPRequestHandler):
                 return
             self._send_json(self._build_credentials())
             return
+        if path.startswith("/assets/") or path.startswith("/src/assets/"):
+            # Ressources du build React (JS, CSS, polices, images).
+            self._serve_app_file(path.lstrip("/"))
+            return
         if path.startswith("/static/"):
             self._serve_static(path)
+            return
+        if path == "/favicon.ico":
+            self._serve_file(STATIC_DIR / "icon.ico")
             return
         if path == "/manifest.webmanifest":
             self._serve_file(STATIC_DIR / "manifest.webmanifest")
@@ -411,6 +433,10 @@ class MacGuardHandler(BaseHTTPRequestHandler):
             return
         if path in ("/classic", "/classic.html"):
             self._serve_file(STATIC_DIR / "classic.html")
+            return
+        if path in ("/v2", "/v2/"):
+            # Ancienne interface vanilla (v7), conservée en secours.
+            self._serve_file(STATIC_DIR / "index.html")
             return
         if path in ("/", "/index.html"):
             self._serve_index()
@@ -465,11 +491,30 @@ class MacGuardHandler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------------ pages
 
     def _serve_index(self) -> None:
-        index = STATIC_DIR / "index.html"
+        # Interface React (nouveau code) servie à la racine.
+        index = APP_DIR / "index.html"
+        if not index.is_file():  # pragma: no cover
+            index = STATIC_DIR / "index.html"
         if not index.is_file():  # pragma: no cover
             self._error("Interface introuvable", HTTPStatus.NOT_FOUND)
             return
         self._send_bytes(index.read_bytes(), MIME_TYPES[".html"], no_cache=True)
+
+    def _serve_app_file(self, relative: str) -> None:
+        """Sert un fichier du build React (dossier static/app)."""
+        name = unquote(relative)
+        try:
+            base = APP_DIR.resolve()
+            target = (APP_DIR / name).resolve()
+            # Refuse toute sortie du dossier de l'application.
+            target.relative_to(base)
+        except (ValueError, OSError):
+            self._error("Chemin invalide", HTTPStatus.BAD_REQUEST)
+            return
+        if not target.is_file():
+            self._error("Fichier introuvable", HTTPStatus.NOT_FOUND)
+            return
+        self._serve_file(target)
 
     def _serve_static(self, path: str) -> None:
         name = unquote(path[len("/static/"):])

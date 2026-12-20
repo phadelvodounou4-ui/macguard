@@ -318,7 +318,7 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="mg-input pl-9 pr-9"
+        className="mg-input mg-input-search"
       />
       {value && (
         <button

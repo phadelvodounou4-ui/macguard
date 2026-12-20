@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { MacGuardState, ThemeMode } from '../types';
+import { ApiError, api, type RawCredentials } from '../api/macguard';
 import { bandLabel, copyToClipboard, getDeviceStats } from '../utils/format';
 import {
   Button,
@@ -147,29 +148,57 @@ export function SecurityView({
 }) {
   const [revealed, setRevealed] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [credentialLines, setCredentialLines] = useState<string[]>([]);
+  const [credentialsLoading, setCredentialsLoading] = useState(false);
 
   useEffect(() => {
-    if (!revealed) return;
+    if (!revealed) {
+      setSecondsLeft(0);
+      return;
+    }
     setSecondsLeft(30);
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRevealed(false);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
   }, [revealed]);
 
-  const toggleReveal = () => {
+  useEffect(() => {
+    if (revealed && secondsLeft === 0 && credentialLines.length > 0) {
+      setRevealed(false);
+      setCredentialLines([]);
+    }
+  }, [revealed, secondsLeft, credentialLines.length]);
+
+  const toggleReveal = async () => {
     if (revealed) {
       setRevealed(false);
+      setCredentialLines([]);
       return;
     }
-    setRevealed(true);
-    notify('Identifiants affichés temporairement pendant 30 secondes.', 'warning');
+    setCredentialsLoading(true);
+    try {
+      const credentials = await api<RawCredentials>('/api/credentials');
+      setCredentialLines([
+        credentials.web_password_hidden
+          ? 'Mot de passe MacGuard : masqué (interface joignable depuis le réseau)'
+          : `Mot de passe MacGuard : ${credentials.web_password || '(non défini)'}`,
+        `Utilisateur de la box : ${credentials.router_username || '(non défini)'}`,
+        credentials.router_password_hidden
+          ? 'Mot de passe de la box : masqué (interface joignable depuis le réseau)'
+          : `Mot de passe de la box : ${credentials.router_password || '(non défini)'}`,
+      ]);
+      setRevealed(true);
+      notify('Identifiants affichés temporairement pendant 30 secondes.', 'warning');
+    } catch (error) {
+      if (error instanceof ApiError && error.auth) {
+        onLogout();
+        return;
+      }
+      notify(error instanceof Error ? error.message : 'Impossible de lire les identifiants.', 'error');
+    } finally {
+      setCredentialsLoading(false);
+    }
   };
 
   return (
@@ -242,7 +271,7 @@ export function SecurityView({
             Réservé aux accès directs depuis ce PC. Les valeurs se masquent automatiquement à la fin du compte à rebours.
           </p>
           <div className="mt-4">
-            <Button variant="warning-soft" size="sm" onClick={toggleReveal}>
+            <Button variant="warning-soft" size="sm" onClick={() => { void toggleReveal(); }} disabled={credentialsLoading}>
               {revealed ? (
                 <>
                   <EyeOff className="w-3.5 h-3.5" />
@@ -256,13 +285,9 @@ export function SecurityView({
               )}
             </Button>
           </div>
-          {revealed && (
-            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed overflow-x-auto">
-              {[
-                'Mot de passe MacGuard : •••••••••••• (local)',
-                'Utilisateur de la box : admin',
-                'Mot de passe de la box : •••••••••••• (local)',
-              ].join('\n')}
+          {revealed && credentialLines.length > 0 && (
+            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed overflow-x-auto whitespace-pre-wrap break-words">
+              {credentialLines.join('\n')}
             </pre>
           )}
         </Card>
@@ -290,6 +315,15 @@ export function SettingsView({
 }) {
   const [limitVal, setLimitVal] = useState(String(data.limit.value));
   const [thresholdVal, setThresholdVal] = useState(String(data.heavy_usage_threshold_mb));
+
+  useEffect(() => {
+    setLimitVal(String(data.limit.value));
+  }, [data.limit.value]);
+
+  useEffect(() => {
+    setThresholdVal(String(data.heavy_usage_threshold_mb));
+  }, [data.heavy_usage_threshold_mb]);
+
   const stats = getDeviceStats(data);
   const pct = Math.min(100, Math.round((stats.used / Math.max(1, data.limit.value)) * 100));
 

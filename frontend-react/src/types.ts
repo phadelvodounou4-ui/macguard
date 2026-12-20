@@ -51,6 +51,9 @@ export interface ExpirationInfo {
   forfait?: boolean;
   budget_seconds?: number;
   valid_seconds?: number;
+  authorized_at?: string;
+  used_seconds?: number;
+  valid?: boolean;
 }
 
 export interface DeviceRecord {

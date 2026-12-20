@@ -1,8 +1,9 @@
 # MacGuard — Frontend React (Vite + Tailwind CSS v4)
 
-Projet React autonome reconstitué à partir des fichiers envoyés. Il embarque un
-état simulé local (`localStorage`), sans backend : il sert de maquette
-fonctionnelle de l'interface MacGuard.
+Interface React de MacGuard, reliée à l'API réelle du serveur MacGuard
+(`/api/state`, `/api/login`, `/api/authorize`, etc.). Le build est copié dans
+`macguard/web/static/app/` et servi à la racine (`http://127.0.0.1:8080/`)
+par `MacGuard.exe` / `python run.py web`.
 
 ## Structure
 
@@ -21,7 +22,8 @@ macguard-frontend-react/
 │   ├── index.css
 │   ├── types.ts
 │   ├── vite-env.d.ts
-│   ├── data/initialState.ts
+│   ├── api/macguard.ts            ← client HTTP + adaptation de /api/state
+│   ├── data/initialState.ts       ← types/constantes partagés (plus d'état simulé)
 │   ├── utils/format.ts
 │   ├── components/
 │   │   ├── ActionHelpers.tsx
@@ -36,10 +38,24 @@ macguard-frontend-react/
 └── README.md
 ```
 
+## Fonctionnement
+
+- Au chargement, l'application interroge `GET /api/state`. Si le serveur
+  répond `401`, l'écran de connexion s'affiche ; le mot de passe est vérifié
+  par `POST /api/login` (cookie de session MacGuard).
+- Toutes les actions (autoriser, refuser, bloquer, retirer, renommer,
+  programmations, forfait 24 h/48 h, filtrage MAC, découverte, limite, seuil,
+  routeur) appellent les points d'entrée réels de l'API puis rechargent
+  l'état. L'état est aussi rafraîchi automatiquement toutes les 5 secondes.
+- Les identifiants affichés dans « Utilisateurs & sécurité » viennent de
+  `GET /api/credentials` (divulgation limitée au PC local par le serveur).
+
 ## Lancer le projet
 
+Le serveur MacGuard doit tourner sur `http://127.0.0.1:8080` (MacGuard.exe ou
+`python run.py web`). `vite.config.ts` relaie `/api` vers ce serveur.
+
 ```powershell
-cd "C:\Users\ORIGINAL\Desktop\macguard-frontend-react"
 npm install
 npm run dev        # http://127.0.0.1:5173
 ```
@@ -48,16 +64,21 @@ Autres commandes :
 
 ```powershell
 npm run build      # vérifie les types puis génère dist/
-npm run preview    # sert dist/ sur http://127.0.0.1:4173
+npm run preview    # sert dist/ sur http://127.0.0.1:4173 (proxy /api inclus)
 npm run typecheck  # tsc --noEmit uniquement
 ```
 
-## Corrections apportées aux fichiers d'origine
+## Déployer dans l'application MacGuard
 
-- `types.ts` : l'interface `PromptOptions` était coupée, elle a été refermée.
-- `utils/format.ts` : ligne de texte parasite retirée en fin de fichier.
-- Les fichiers source ont été déplacés dans `src/` pour correspondre à
-  `index.html` (`<script src="/src/main.tsx">`).
+```powershell
+npm run build
+# copier dist/ vers macguard/web/static/app/
+# puis reconstruire MacGuard.exe : python build_pc.py
+```
+
+Le serveur sert `static/app/index.html` à la racine, `/assets/...` et
+`/src/assets/...` depuis ce même dossier. L'ancienne interface vanilla reste
+accessible en secours sur `/v2`.
 
 ## Visuels
 
@@ -74,7 +95,5 @@ noms de fichiers :
 
 ## Notes
 
-- MacGuard déployé reste l'application JavaScript vanilla (`v2/`). Ce projet
-  React est indépendant et ne consomme pas l'API du serveur MacGuard.
 - `manifest.json` provient du projet d'origine (métadonnées AI Studio), il n'est
   pas référencé par `index.html`.

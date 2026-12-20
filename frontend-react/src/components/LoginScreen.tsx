@@ -2,19 +2,36 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, Shield } from 'lucide-react';
 import { Button } from './ui';
 
-export function LoginScreen({ onLogin }: { onLogin: () => void }) {
+export function LoginScreen({
+  onLogin,
+  notice,
+}: {
+  onLogin: (password: string) => Promise<void>;
+  notice?: string;
+}) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const shownError = error || (password ? '' : notice || '');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!password.trim()) {
       setError("Saisissez le mot de passe de l'interface.");
       return;
     }
     setError('');
-    onLogin();
+    setBusy(true);
+    try {
+      await onLogin(password);
+      setPassword('');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Connexion impossible.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -29,18 +46,18 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/78 via-[#0F172A]/22 to-white/30"
+          className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/45 to-[#0F172A]/65"
         />
 
         <div className="relative z-10 flex items-center gap-3">
           <span className="inline-flex items-center justify-center w-10 h-10 rounded-[var(--radius-control)] mg-logo-3d">
             <Shield className="w-5 h-5" />
           </span>
-          <span className="text-[17px] font-bold tracking-tight text-[#1E293B]">MacGuard</span>
+          <span className="text-[17px] font-bold tracking-tight text-white">MacGuard</span>
         </div>
 
         <div className="relative z-10 max-w-md space-y-3 text-white">
-          <h2 className="text-[32px] font-bold leading-[1.16] tracking-[-0.028em] [text-wrap:balance]">
+          <h2 className="text-white text-[32px] font-bold leading-[1.16] tracking-[-0.028em] [text-wrap:balance]">
             Un réseau calme, des accès maîtrisés.
           </h2>
           <p className="text-[15.5px] leading-[1.6] text-white/95 font-medium">
@@ -81,7 +98,7 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
                   }}
                   placeholder="Votre mot de passe"
                   autoComplete="current-password"
-                  className="mg-input pr-10"
+                  className="mg-input mg-input-password"
                   autoFocus
                 />
                 <button
@@ -93,16 +110,16 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {error && (
+              {(shownError) && (
                 <p role="alert" className="text-[12.5px] font-medium text-[var(--mg-danger)]">
-                  {error}
+                  {shownError}
                 </p>
               )}
             </div>
 
-            <Button type="submit" variant="primary" size="lg" block>
+            <Button type="submit" variant="primary" size="lg" block disabled={busy}>
               <Lock className="w-4 h-4" />
-              <span>Se connecter</span>
+              <span>{busy ? 'Connexion…' : 'Se connecter'}</span>
             </Button>
           </form>
 

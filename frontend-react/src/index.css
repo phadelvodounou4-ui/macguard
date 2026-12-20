@@ -412,6 +412,16 @@
   background-color: var(--mg-surface-subtle);
 }
 
+/* Champs avec icône : le rembourrage doit primer sur `.mg-input`. */
+.mg-input.mg-input-search {
+  padding-left: 2.25rem;
+  padding-right: 2.25rem;
+}
+
+.mg-input.mg-input-password {
+  padding-right: 2.5rem;
+}
+
 .mg-toolbar {
   background-color: var(--mg-surface);
   border: 1px solid var(--mg-border);
