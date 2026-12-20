@@ -24,7 +24,6 @@ import {
   SemanticText,
   ViewHead,
 } from '../components/ui';
-import { PWAInstallButton } from '../components/PWAInstallButton';
 import type { ViewProps } from './OverviewViews';
 
 /* ------------------------------------------------------------------ 9. Infos routeur */
@@ -451,7 +450,7 @@ export function SettingsView({
 
           <Card title="Apparence et application">
             <div className="divide-y divide-[var(--mg-border)]">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0 flex-1">
                   <h4 className="mg-heading-sm">Thème visuel</h4>
                   <p className="mg-body-secondary mt-0.5">
@@ -468,18 +467,6 @@ export function SettingsView({
                     { value: 'auto', label: 'Auto' },
                   ]}
                 />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
-                <div className="min-w-0 flex-1">
-                  <h4 className="mg-heading-sm">Application Android et bureau (PWA)</h4>
-                  <p className="mg-body-secondary mt-0.5">
-                    Installez MacGuard sur votre téléphone Android en plein écran avec icône dédiée, raccourcis rapides et mode hors ligne.
-                  </p>
-                </div>
-                <div className="shrink-0">
-                  <PWAInstallButton alwaysShowGuideFallback />
-                </div>
               </div>
             </div>
           </Card>

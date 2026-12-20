@@ -45,7 +45,6 @@ import { ago, copyToClipboard, deviceKey } from './utils/format';
 import { Button, InlineAlert, ToastRegion } from './components/ui';
 import { AddDeviceModal, ConfirmModal, ExpirationModal, PromptModal } from './components/Modals';
 import { LoginScreen, normalizeServerUrl } from './components/LoginScreen';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
   AuthorizedView,
@@ -856,10 +855,6 @@ export default function App() {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Quitter</span>
               </button>
-            </div>
-
-            <div className="pt-1">
-              <PWAInstallButton compact block alwaysShowGuideFallback />
             </div>
           </div>
         </div>
