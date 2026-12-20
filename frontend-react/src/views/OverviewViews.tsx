@@ -380,9 +380,10 @@ export function ConnectedView({ data, navigate, onCopyMac, deviceHandlers }: Vie
 /* ------------------------------------------------------------------ 3. Appareils autorisés */
 type AuthTab = 'active' | 'expired' | 'closed' | 'all';
 
-export function AuthorizedView({ data, openAdd, onCopyMac, deviceHandlers, navigate }: ViewProps) {
+export function AuthorizedView({ data, onCopyMac, deviceHandlers, navigate }: ViewProps) {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<AuthTab>('active');
+  const [visibleCount, setVisibleCount] = useState(8);
   const items = buildDeviceItems(data);
 
   const allowedCount = items.filter((d) => d.status === 'allowed').length;
@@ -390,144 +391,185 @@ export function AuthorizedView({ data, openAdd, onCopyMac, deviceHandlers, navig
   const closedCount = items.filter((d) => CLOSED_STATUSES.has(d.status)).length;
   const totalNonPending = items.filter((d) => d.status !== 'pending').length;
 
-  const visible = filterItems(items, query, (item) => {
+  const filtered = filterItems(items, query, (item) => {
     if (tab === 'active') return item.status === 'allowed' || item.status === 'expired';
     if (tab === 'expired') return item.status === 'expired';
     if (tab === 'closed') return CLOSED_STATUSES.has(item.status);
     return item.status !== 'pending';
   });
+  const visible = filtered.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filtered.length - visible.length);
+
+  const tabs: Array<{ id: AuthTab; label: string; count: number }> = [
+    { id: 'active', label: 'Autorisés', count: allowedCount + expiredCount },
+    { id: 'expired', label: 'Expirés', count: expiredCount },
+    { id: 'closed', label: 'Bloqués', count: closedCount },
+    { id: 'all', label: 'Tous', count: totalNonPending },
+  ];
+
+  const statusBadge = (item: DeviceItem) => {
+    if (item.status === 'allowed') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857] text-[12px] font-extrabold shrink-0">
+          <Check className="w-3.5 h-3.5" />
+          Autorisé
+        </span>
+      );
+    }
+    const map: Record<string, { label: string; cls: string }> = {
+      expired: { label: 'Expiré', cls: 'bg-[#f3f4f6] border-[#e5e7eb] text-[#4b5563]' },
+      blocked: { label: 'Bloqué', cls: 'bg-[#f3f4f6] border-[#e5e7eb] text-[#4b5563]' },
+      denied: { label: 'Refusé', cls: 'bg-[#f3f4f6] border-[#e5e7eb] text-[#4b5563]' },
+      removed: { label: 'Retiré', cls: 'bg-[#f3f4f6] border-[#e5e7eb] text-[#4b5563]' },
+      pending: { label: 'En attente', cls: 'bg-[#f3f4f6] border-[#e5e7eb] text-[#4b5563]' },
+    };
+    const s = map[item.status] || { label: item.status, cls: 'bg-[#f3f4f6] border-[#e5e7eb] text-[#4b5563]' };
+    return <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[12px] font-extrabold shrink-0 ${s.cls}`}>{s.label}</span>;
+  };
+
+  const expirationText = (item: DeviceItem) => {
+    const exp = item.expiration;
+    if (!exp) return 'Permanent';
+    if (exp.forfait) return exp.remaining_seconds > 0 ? `Forfait (${remaining(exp.remaining_seconds)})` : 'Forfait expiré';
+    if (exp.expires_at) return formatDateTime(exp.expires_at);
+    return 'Permanent';
+  };
 
   return (
-    <div className="space-y-5">
-      <ViewHead
-        title="Appareils autorisés"
-        subtitle="Gérez la liste blanche de la box, programmez des coupures ou réautorisez un appareil retiré."
-        actions={
-          <Button variant="primary" onClick={openAdd}>
-            <Plus className="w-4 h-4" />
-            <span>Ajouter un appareil</span>
-          </Button>
-        }
-      />
+    <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+      <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+        Gérez la liste blanche de la box, programmez des coupures ou réautorisez un appareil retiré.
+      </p>
 
-      <FilterToolbar
-        right={
-          <SegmentedControl<AuthTab>
-            label="Filtrer par statut"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'active', label: `Autorisés (${allowedCount + expiredCount})` },
-              { value: 'expired', label: `Expirés (${expiredCount})` },
-              { value: 'closed', label: `Bloqués (${closedCount})` },
-              { value: 'all', label: `Tous (${totalNonPending})` },
-            ]}
-          />
-        }
-      >
-        <SearchField
+      {/* Recherche */}
+      <div className="relative">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6b7280]" aria-hidden="true" />
+        <input
+          type="search"
           value={query}
-          onChange={setQuery}
-          placeholder="Rechercher par nom, adresse MAC ou réseau…"
+          onChange={(e) => { setQuery(e.target.value); setVisibleCount(8); }}
+          placeholder="Rechercher par nom, MAC ou IP"
+          aria-label="Rechercher un appareil"
+          className="w-full h-12 pl-11 pr-4 rounded-[14px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[14px] text-[#111827] dark:text-[var(--mg-ink)] placeholder:text-[#6b7280] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15"
         />
-      </FilterToolbar>
-
-      <Card noPadding>
-        {visible.length > 0 ? (
-          <div className="mg-table-scroll overflow-x-auto">
-            <table className="mg-table w-full border-collapse">
-              <thead>
-                <tr>
-                  <th>Appareil</th>
-                  <th>Statut</th>
-                  <th>Réseau</th>
-                  <th>Ajouté le</th>
-                  <th>Fin d'accès</th>
-                  <th className="text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((item) => (
-                  <tr key={item.key}>
-                    <td>
-                      <DeviceIdentity item={item} onCopyMac={onCopyMac} />
-                    </td>
-                    <td>
-                      <StatusLabel status={item.status} />
-                    </td>
-                    <td>
-                      <div className="text-[13px] text-[var(--mg-ink-secondary)] whitespace-nowrap">
-                        {item.ssidText}
-                      </div>
-                      {item.isPrivateMac && (
-                        <div className="text-[12px] text-[var(--mg-warning)] mt-0.5">
-                          Adresse privée aléatoire
-                        </div>
-                      )}
-                    </td>
-                    <td className="text-[13px] text-[var(--mg-ink-muted)] whitespace-nowrap mg-tabular">
-                      {item.firstSeen ? formatDate(item.firstSeen) : '—'}
-                    </td>
-                    <td>
-                      <ExpirationSummary item={item} />
-                    </td>
-                    <td className="text-right">
-                      <DeviceActionControls item={item} handlers={deviceHandlers} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <EmptyState
-            title={query ? 'Aucun résultat' : 'Liste vide'}
-            text={
-              query
-                ? `Aucun appareil ne correspond à « ${query} ».`
-                : 'Aucun appareil ne figure dans cette catégorie.'
-            }
-            action={
-              !query &&
-              tab === 'active' && (
-                <Button variant="primary" size="sm" onClick={openAdd}>
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Ajouter un appareil</span>
-                </Button>
-              )
-            }
-          />
-        )}
-      </Card>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card title="Limite configurée">
-          <p className="mg-body-secondary">
-            MacGuard autorise jusqu'à{' '}
-            <strong className="font-semibold text-[var(--mg-ink)] mg-tabular">
-              {data.limit.value}
-            </strong>{' '}
-            appareils distincts. La box limite chaque bande Wi-Fi à{' '}
-            <strong className="font-semibold text-[var(--mg-ink)] mg-tabular">
-              {data.limit.router_max_per_ssid}
-            </strong>{' '}
-            entrées.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate('parametres')}
-            className="text-[13px] font-medium text-[var(--mg-accent)] hover:underline mt-2 cursor-pointer"
-          >
-            Modifier dans les paramètres
-          </button>
-        </Card>
-        <Card title="Comprendre les actions">
-          <p className="mg-body-secondary">
-            L'option <strong className="font-semibold text-[var(--mg-ink)]">Fin d'accès</strong> retire un appareil à une date précise. Le{' '}
-            <strong className="font-semibold text-[var(--mg-ink)]">Forfait 24 h / 48 h</strong> décompte uniquement le temps passé connecté sur une fenêtre de 48 h.
-          </p>
-        </Card>
       </div>
+
+      {/* Onglets-compteurs */}
+      <div className="grid grid-cols-4 gap-2">
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => { setTab(t.id); setVisibleCount(8); }}
+              className={`min-h-[56px] rounded-[14px] px-1 py-2 flex flex-col items-center justify-center gap-0.5 border ${
+                active
+                  ? 'bg-[#eef2ff] dark:bg-[var(--mg-accent-soft)] border-[#4338ca] dark:border-[var(--mg-accent)] text-[#4338ca] dark:text-[var(--mg-accent)] border-[1.5px]'
+                  : 'bg-white dark:bg-[var(--mg-surface)] border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#374151] dark:text-[var(--mg-ink-secondary)]'
+              }`}
+              aria-pressed={active}
+            >
+              <span className="text-[18px] leading-none font-extrabold">{t.count}</span>
+              <span className="text-[11px] leading-tight font-semibold">{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Liste */}
+      {visible.length === 0 ? (
+        <div className="bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] rounded-[16px] p-6 text-center" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <p className="text-[15px] font-bold text-[#111827] dark:text-[var(--mg-ink)]">Aucun appareil trouvé</p>
+          <p className="mt-1 text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+            {query ? 'Essayez un autre nom, une autre adresse MAC ou une autre IP.' : 'Aucun appareil dans cette catégorie.'}
+          </p>
+          {query ? (
+            <button type="button" onClick={() => setQuery('')} className="mt-4 min-h-[44px] px-4 rounded-[12px] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[13px] font-bold text-[#4338ca] dark:text-[var(--mg-accent)]">
+              Effacer la recherche
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {visible.map((item) => {
+            const isPhone = /phone|android|iphone|samsung|huawei|xiaomi|oppo|redmi|pixel|mobile/i.test(`${item.name || ''} ${item.vendor || ''}`);
+            const TypeIcon = isPhone ? Smartphone : Laptop;
+            return (
+              <article key={item.key} className="bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] rounded-[16px] p-[14px]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+                <div className="flex flex-col gap-[10px]">
+                  {/* Ligne 1 */}
+                  <div className="flex items-start gap-3">
+                    <span className="w-11 h-11 rounded-[12px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
+                      <TypeIcon className="w-[22px] h-[22px]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.name || 'Appareil sans nom'}</p>
+                      <p className="text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] truncate mt-0.5">
+                        {(item.vendor || 'Inconnu')}{item.ip ? ` · ${item.ip}` : ''}
+                      </p>
+                    </div>
+                    {statusBadge(item)}
+                  </div>
+
+                  {/* Ligne 2 */}
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onCopyMac(item.mac)}
+                      className="min-h-[44px] inline-flex items-center gap-2 text-left min-w-0"
+                      aria-label={`Copier l'adresse MAC ${item.mac}`}
+                      title="Copier la MAC"
+                    >
+                      <span className="font-mono text-[13px] font-semibold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.mac}</span>
+                      <Copy className="w-4 h-4 text-[#6b7280] shrink-0" aria-hidden="true" />
+                    </button>
+                    <div className="text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] shrink-0">
+                      {item.firstSeen ? `Ajouté le ${formatDate(item.firstSeen)}` : 'Ajouté le —'}
+                    </div>
+                  </div>
+
+                  {/* Ligne 3 */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] bg-[#f4f5fb] dark:bg-[var(--mg-surface-subtle)] text-[12.5px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+                      <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{item.ssidText || item.ssid || 'Réseau Wi-Fi'}</span>
+                    </span>
+                    <span className="inline-flex items-center px-2.5 py-1.5 rounded-[10px] bg-[#eef2ff] dark:bg-[var(--mg-accent-soft)] text-[#4338ca] dark:text-[var(--mg-accent)] text-[12.5px] font-semibold">
+                      {expirationText(item)}
+                    </span>
+                  </div>
+
+                  {/* Ligne 4 */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => deviceHandlers.onExpiration(item)}
+                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-[#fff7ed] border border-[#fed7aa] text-[#92400e] text-[14px] font-extrabold px-3"
+                    >
+                      <Clock className="w-4 h-4" aria-hidden="true" />
+                      <span>Fin d'accès</span>
+                    </button>
+                    <div className="shrink-0">
+                      <DeviceActionControls item={item} handlers={deviceHandlers} />
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+
+          {remainingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((c) => c + 8)}
+              className="w-full min-h-[48px] rounded-[14px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#4338ca] dark:text-[var(--mg-accent)] text-[14px] font-extrabold"
+            >
+              Afficher les {remainingCount} autres appareils
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
