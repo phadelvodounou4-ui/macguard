@@ -25,8 +25,12 @@ import {
 import type {
   ConfirmOptions,
   DeviceItem,
+  EventAction,
+  EventEntry,
   MacGuardState,
   PromptOptions,
+  TetheringSettings,
+  TetheringSuspicion,
   ThemeMode,
   ToastMessage,
   ViewId,
@@ -42,6 +46,14 @@ import {
 } from './api/macguard';
 import { DEFAULT_BOX_URL, standalone } from './standalone';
 import { ago, copyToClipboard, deviceKey } from './utils/format';
+import {
+  DEFAULT_TETHERING_SETTINGS,
+  analyzeTethering,
+  getActiveSuspicions,
+  getSuspicionMap,
+  RISK_META,
+  resolveTetheringSettings,
+} from './utils/tethering';
 import { Button, InlineAlert, ToastRegion } from './components/ui';
 import { AddDeviceModal, ConfirmModal, ExpirationModal, PromptModal } from './components/Modals';
 import { LoginScreen, normalizeServerUrl } from './components/LoginScreen';
@@ -160,6 +172,48 @@ function getInitialView(): ViewId {
   return 'tableau-de-bord';
 }
 
+function addEvent(
+  prev: MacGuardState,
+  action: EventAction,
+  detail: string,
+  extra?: { name?: string; mac?: string; ssid?: string },
+): EventEntry {
+  return {
+    id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    ts: new Date().toISOString(),
+    action,
+    detail,
+    name: extra?.name,
+    mac: extra?.mac,
+    ssid: extra?.ssid,
+  };
+}
+
+function hydrateTethering(state: MacGuardState): MacGuardState {
+  const settings = resolveTetheringSettings(state.tethering_settings ?? DEFAULT_TETHERING_SETTINGS);
+  const suspicions = analyzeTethering({ ...state, tethering_settings: settings }, settings);
+  const active = getActiveSuspicions(suspicions).filter(
+    (s) => s.level === 'medium' || s.level === 'high',
+  );
+  const top = active[0];
+  return {
+    ...state,
+    tethering_settings: settings,
+    tethering_suspicions: suspicions,
+    tethering: top
+      ? {
+          active: true,
+          mac: top.mac,
+          name: top.name,
+          ip_address: top.ip,
+          total_bytes: top.totalBytes,
+          detail: `Score ${top.score}/100 (estimation comportementale sans TTL) — ${top.signals.length} signal${top.signals.length > 1 ? 's' : ''} détecté${top.signals.length > 1 ? 's' : ''}.`,
+        }
+      : { active: false, mac: '', name: '', ip_address: '', total_bytes: 0, detail: '' },
+  };
+}
+
+
 export default function App() {
   const [data, setData] = useState<MacGuardState | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
@@ -276,7 +330,7 @@ export default function App() {
           setRouterPassword(remember ? password : '');
           setRememberPassword(remember === true);
           authActiveRef.current = true;
-          setData(adaptState(raw));
+          setData(hydrateTethering(adaptState(raw)));
           setConnectionError(null);
           setLoginNotice(undefined);
           setAuthenticated(true);
@@ -309,7 +363,7 @@ export default function App() {
         const raw = await api<RawState>('/api/state');
         const adapted = adaptState(raw);
         authActiveRef.current = true;
-        setData(adapted);
+        setData(hydrateTethering(adapted));
         setConnectionError(null);
         setLoginNotice(undefined);
         setAuthenticated(true);
@@ -330,7 +384,7 @@ export default function App() {
       try {
         const raw = await api<RawState>('/api/state');
         if (seq === stateReqSeq.current) {
-          setData(adaptState(raw));
+          setData(hydrateTethering(adaptState(raw)));
           setConnectionError(null);
         }
         return { ok: true };
@@ -684,6 +738,221 @@ export default function App() {
     [notify, runAction],
   );
 
+
+  const handleRunTetheringScan = useCallback(() => {
+    setData((prev) => (prev ? hydrateTethering(prev) : prev));
+    notify('Analyse comportementale terminée (sans TTL).', 'success');
+  }, [notify]);
+
+  const handleSaveTetheringSettings = useCallback(
+    (next: TetheringSettings) => {
+      const cleaned = resolveTetheringSettings(next);
+      setData((prev) => {
+        if (!prev) return prev;
+        return hydrateTethering({
+          ...prev,
+          tethering_settings: cleaned,
+        });
+      });
+      notify('Réglages de détection de partage enregistrés.', 'success');
+    },
+    [notify],
+  );
+
+  const suspicionHandlers = useMemo(
+    () => ({
+      onScan: handleRunTetheringScan,
+      onWarn: (s: TetheringSuspicion) =>
+        setConfirmOptions({
+          title: 'Enregistrer un avertissement ?',
+          message: `Un avertissement sera consigné dans l’historique pour ${s.name} (score ${s.score}/100). Aucun accès ne sera coupé.`,
+          confirmText: 'Avertir',
+          tone: 'primary' as const,
+          onConfirm: () => {
+            setData((prev) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                tethering_suspicions: (prev.tethering_suspicions || []).map((item) =>
+                  item.id === s.id
+                    ? { ...item, status: 'warned' as const, note: 'Avertissement enregistré par l’administrateur.' }
+                    : item,
+                ),
+                events: [
+                  addEvent(
+                    prev,
+                    'tethering',
+                    `Avertissement partage suspect (score ${s.score}/100, mode heuristique sans TTL).`,
+                    { name: s.name, mac: s.mac, ssid: s.ssid },
+                  ),
+                  ...prev.events,
+                ],
+              };
+            });
+            notify(`Avertissement enregistré pour ${s.name}.`, 'warning');
+          },
+        }),
+      onLimit: (s: TetheringSuspicion) =>
+        setConfirmOptions({
+          title: 'Limiter l’accès à 1 heure ?',
+          message: `MacGuard va programmer une coupure automatique dans 1 h pour ${s.name} (la box Huawei ne permet pas de brider le débit par MAC depuis l’app).`,
+          confirmText: 'Limiter à 1 h',
+          tone: 'primary' as const,
+          onConfirm: () => {
+            const isoDate = new Date(Date.now() + 3_600_000).toISOString();
+            setData((prev) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                devices: prev.devices.map((d) =>
+                  deviceKey(d.mac, d.ssid) === deviceKey(s.mac, s.ssid)
+                    ? { ...d, status: 'allowed' }
+                    : d,
+                ),
+                expirations: [
+                  ...prev.expirations.filter(
+                    (e) => deviceKey(e.mac, e.ssid) !== deviceKey(s.mac, s.ssid),
+                  ),
+                  {
+                    mac: s.mac,
+                    ssid: s.ssid,
+                    name: s.name,
+                    expires_at: isoDate,
+                    remaining_seconds: 3600,
+                    expired: false,
+                    forfait: false,
+                  },
+                ],
+                tethering_suspicions: (prev.tethering_suspicions || []).map((item) =>
+                  item.id === s.id
+                    ? { ...item, status: 'limited' as const, note: 'Accès limité à 1 h suite à une suspicion de partage.' }
+                    : item,
+                ),
+                events: [
+                  addEvent(
+                    prev,
+                    'tethering',
+                    `Accès limité à 1 h pour partage suspect (score ${s.score}/100).`,
+                    { name: s.name, mac: s.mac, ssid: s.ssid },
+                  ),
+                  ...prev.events,
+                ],
+              };
+            });
+            notify(`${s.name} limité à 1 heure.`, 'warning');
+          },
+        }),
+      onQuarantine: (s: TetheringSuspicion) =>
+        setConfirmOptions({
+          title: 'Mettre en quarantaine ?',
+          message: `${s.name} sera retiré temporairement de la liste blanche. Vous pourrez le réautoriser en un clic depuis « Appareils autorisés ».`,
+          confirmText: 'Mettre en quarantaine',
+          tone: 'danger' as const,
+          onConfirm: () => {
+            setData((prev) => {
+              if (!prev) return prev;
+              return hydrateTethering({
+                ...prev,
+                devices: prev.devices.map((d) =>
+                  d.mac.toUpperCase() === s.mac.toUpperCase()
+                    ? { ...d, status: 'removed', connected: false, last_seen: new Date().toISOString() }
+                    : d,
+                ),
+                tethering_suspicions: (prev.tethering_suspicions || []).map((item) =>
+                  item.id === s.id
+                    ? { ...item, status: 'quarantined' as const, note: 'Mis en quarantaine temporairement.' }
+                    : item,
+                ),
+                events: [
+                  addEvent(
+                    prev,
+                    'removed',
+                    `Mis en quarantaine pour partage suspect (score ${s.score}/100).`,
+                    { name: s.name, mac: s.mac, ssid: s.ssid },
+                  ),
+                  ...prev.events,
+                ],
+              });
+            });
+            notify(`${s.name} mis en quarantaine.`, 'warning');
+          },
+        }),
+      onBlock: (s: TetheringSuspicion) =>
+        setConfirmOptions({
+          title: 'Bloquer cet appareil ?',
+          message: `${s.name} sera bloqué et retiré de la liste blanche suite à une suspicion de partage (score ${s.score}/100).`,
+          confirmText: 'Bloquer',
+          tone: 'danger' as const,
+          onConfirm: () => {
+            setData((prev) => {
+              if (!prev) return prev;
+              return hydrateTethering({
+                ...prev,
+                devices: prev.devices.map((d) =>
+                  d.mac.toUpperCase() === s.mac.toUpperCase()
+                    ? { ...d, status: 'blocked', connected: false, last_seen: new Date().toISOString() }
+                    : d,
+                ),
+                expirations: prev.expirations.filter(
+                  (e) => e.mac.toUpperCase() !== s.mac.toUpperCase(),
+                ),
+                tethering_suspicions: (prev.tethering_suspicions || []).map((item) =>
+                  item.id === s.id
+                    ? { ...item, status: 'blocked' as const, note: 'Bloqué suite à une suspicion de partage.' }
+                    : item,
+                ),
+                events: [
+                  addEvent(
+                    prev,
+                    'blocked',
+                    `Bloqué pour partage suspect (score ${s.score}/100).`,
+                    { name: s.name, mac: s.mac, ssid: s.ssid },
+                  ),
+                  ...prev.events,
+                ],
+              });
+            });
+            notify(`${s.name} bloqué.`, 'success');
+          },
+        }),
+      onDismiss: (s: TetheringSuspicion) => {
+        setData((prev) => {
+          if (!prev) return prev;
+          return hydrateTethering({
+            ...prev,
+            tethering_suspicions: (prev.tethering_suspicions || []).map((item) =>
+              item.id === s.id
+                ? { ...item, status: 'dismissed' as const, note: 'Classé comme faux positif.' }
+                : item,
+            ),
+            events: [
+              addEvent(
+                prev,
+                'info',
+                `Alerte de partage ignorée (faux positif) pour ${s.name}.`,
+                { name: s.name, mac: s.mac, ssid: s.ssid },
+              ),
+              ...prev.events,
+            ],
+          });
+        });
+        notify(`Suspicion ignorée pour ${s.name}.`, 'info');
+      },
+      onReopen: (s: TetheringSuspicion) => {
+        setData((prev) => {
+          if (!prev) return prev;
+          return hydrateTethering({
+            ...prev,
+            tethering_suspicions: (prev.tethering_suspicions || []).map((item) =>
+              item.id === s.id ? { ...item, status: 'open' as const, note: undefined } : item,
+            ),
+          });
+        });
+        notify(`Suivi réactivé pour ${s.name}.`, 'info');
+      },
+    }),
+    [handleRunTetheringScan, notify],
+  );
   const handleSaveThreshold = useCallback(
     (thresholdMb: number) => {
       if (!Number.isFinite(thresholdMb) || thresholdMb < 1 || thresholdMb > 10000) {
@@ -1013,6 +1282,7 @@ export default function App() {
               onRefresh={handleRefresh}
               onRouterLogin={handleRouterLogin}
               onRouterLogout={handleRouterLogout}
+              suspicionHandlers={suspicionHandlers}
             />
           )}
           {view === 'historique' && <HistoryView {...sharedViewProps} onRefresh={handleRefresh} />}
@@ -1034,6 +1304,7 @@ export default function App() {
               onThemeChange={setTheme}
               onSaveLimit={handleSaveLimit}
               onSaveThreshold={handleSaveThreshold}
+              onSaveTetheringSettings={handleSaveTetheringSettings}
               onRouterLogin={handleRouterLogin}
               onRouterLogout={handleRouterLogout}
             />

@@ -48,6 +48,7 @@ import {
   StatusLabel,
   ViewHead,
 } from '../components/ui';
+import { getActiveSuspicions, getSuspicionMap, RISK_META } from '../utils/tethering';
 import {
   DeviceActionControls,
   EventRow,
@@ -140,6 +141,31 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
           </button>
         </div>
       </section>
+
+      {(() => {
+        const highOrMedium = getActiveSuspicions(data.tethering_suspicions).filter(
+          (s) => s.level === 'medium' || s.level === 'high',
+        );
+        if (highOrMedium.length === 0) return null;
+        return (
+          <InlineAlert
+            tone={highOrMedium.some((s) => s.level === 'high') ? 'danger' : 'warning'}
+            title="Partage de connexion suspect :"
+            action={
+              <button
+                type="button"
+                onClick={() => navigate('surveillance')}
+                className="min-h-[36px] px-3 rounded-[10px] border border-[#e5e7eb] dark:border-[var(--mg-border)] bg-white dark:bg-[var(--mg-surface)] text-[13px] font-bold text-[#111827] dark:text-[var(--mg-ink)]"
+              >
+                Vérifier
+              </button>
+            }
+          >
+            {highOrMedium.length} appareil{highOrMedium.length > 1 ? 's' : ''} présente
+            {highOrMedium.length > 1 ? 'nt' : ''} un profil anormal (estimation comportementale sans TTL).
+          </InlineAlert>
+        );
+      })()}
 
       {/* Trois compteurs */}
       <section className="grid grid-cols-3 gap-[10px]">
@@ -236,6 +262,7 @@ export function ConnectedView({ data, navigate, onCopyMac, deviceHandlers }: Vie
     const mac = (d.mac || '').toUpperCase();
     macCounts.set(mac, (macCounts.get(mac) || 0) + 1);
   }
+  const suspicionMap = getSuspicionMap(data.tethering_suspicions);
 
   return (
     <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
@@ -345,6 +372,27 @@ export function ConnectedView({ data, navigate, onCopyMac, deviceHandlers }: Vie
                       <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{item.ssidText || item.ssid || 'Réseau Wi-Fi'}</span>
                     </span>
+                    {(() => {
+                      const susp = suspicionMap.get(item.mac.toUpperCase());
+                      if (!susp) return null;
+                      const risk = RISK_META[susp.level];
+                      const toneClass = susp.level === 'high'
+                        ? 'bg-[#fef2f2] border-[#fecaca] text-[#b91c1c]'
+                        : susp.level === 'medium'
+                          ? 'bg-[#fffbeb] border-[#fde68a] text-[#92400e]'
+                          : 'bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]';
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => navigate('surveillance')}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border text-[12px] font-bold ${toneClass}`}
+                          title="Voir le détail dans Surveillance"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                          Partage {risk.label.toLowerCase()} ({susp.score}/100)
+                        </button>
+                      );
+                    })()}
                     {isDuplicate && (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#fffbeb] border border-[#fde68a] text-[#92400e] text-[12px] font-bold">
                         <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -397,6 +445,8 @@ export function AuthorizedView({ data, onCopyMac, deviceHandlers, navigate }: Vi
     if (tab === 'closed') return CLOSED_STATUSES.has(item.status);
     return item.status !== 'pending';
   });
+
+  const suspicionMap = getSuspicionMap(data.tethering_suspicions);
   const visible = filtered.slice(0, visibleCount);
   const remainingCount = Math.max(0, filtered.length - visible.length);
 
@@ -535,6 +585,27 @@ export function AuthorizedView({ data, onCopyMac, deviceHandlers, navigate }: Vi
                       <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{item.ssidText || item.ssid || 'Réseau Wi-Fi'}</span>
                     </span>
+                    {(() => {
+                      const susp = suspicionMap.get(item.mac.toUpperCase());
+                      if (!susp) return null;
+                      const risk = RISK_META[susp.level];
+                      const toneClass = susp.level === 'high'
+                        ? 'bg-[#fef2f2] border-[#fecaca] text-[#b91c1c]'
+                        : susp.level === 'medium'
+                          ? 'bg-[#fffbeb] border-[#fde68a] text-[#92400e]'
+                          : 'bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]';
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => navigate('surveillance')}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border text-[12px] font-bold ${toneClass}`}
+                          title="Voir le détail dans Surveillance"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                          Partage {risk.label.toLowerCase()} ({susp.score}/100)
+                        </button>
+                      );
+                    })()}
                     <span className="inline-flex items-center px-2.5 py-1.5 rounded-[10px] bg-[#eef2ff] dark:bg-[var(--mg-accent-soft)] text-[#4338ca] dark:text-[var(--mg-accent)] text-[12.5px] font-semibold">
                       {expirationText(item)}
                     </span>

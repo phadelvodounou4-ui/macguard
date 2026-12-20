@@ -128,6 +128,57 @@ export interface TetheringAlert {
   detail: string;
 }
 
+export type TetheringRiskLevel = 'normal' | 'low' | 'medium' | 'high';
+
+export type TetheringSuspicionStatus =
+  | 'open'
+  | 'warned'
+  | 'limited'
+  | 'quarantined'
+  | 'blocked'
+  | 'dismissed';
+
+export type TetheringSignalCode =
+  | 'volume_spike'
+  | 'volume_ratio'
+  | 'heavy_for_mobile'
+  | 'traffic_burst'
+  | 'repeat_pattern';
+
+export interface TetheringSignal {
+  code: TetheringSignalCode;
+  label: string;
+  weight: number;
+  detail: string;
+}
+
+export interface TetheringSettings {
+  enabled: boolean;
+  lowThreshold: number;
+  mediumThreshold: number;
+  highThreshold: number;
+  totalHeavyMb: number;
+  ratioMultiplier: number;
+  repeatWindowMinutes: number;
+  repeatCountThreshold: number;
+}
+
+export interface TetheringSuspicion {
+  id: string;
+  mac: string;
+  ssid: string;
+  name: string;
+  ip: string;
+  score: number;
+  level: TetheringRiskLevel;
+  signals: TetheringSignal[];
+  totalBytes: number;
+  status: TetheringSuspicionStatus;
+  firstDetectedAt: string;
+  lastDetectedAt: string;
+  note?: string;
+}
+
 export interface MacGuardState {
   router: RouterState;
   limit: {
@@ -146,6 +197,8 @@ export interface MacGuardState {
     note: string;
   };
   tethering: TetheringAlert;
+  tethering_settings?: TetheringSettings;
+  tethering_suspicions?: TetheringSuspicion[];
   heavy_usage_threshold_mb: number;
   discovery: {
     active: boolean;

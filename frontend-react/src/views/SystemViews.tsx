@@ -11,7 +11,8 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
-import type { MacGuardState, ThemeMode } from '../types';
+import type { MacGuardState, TetheringSettings, ThemeMode } from '../types';
+import { DEFAULT_TETHERING_SETTINGS, resolveTetheringSettings } from '../utils/tethering';
 import { getApiBaseUrl, type RawCredentials } from '../api/macguard';
 import { bandLabel, copyToClipboard, getDeviceStats } from '../utils/format';
 import {
@@ -324,6 +325,7 @@ export function SettingsView({
   onThemeChange,
   onSaveLimit,
   onSaveThreshold,
+  onSaveTetheringSettings,
   onRouterLogin,
   onRouterLogout,
 }: ViewProps & {
@@ -331,11 +333,19 @@ export function SettingsView({
   onThemeChange: (mode: ThemeMode) => void;
   onSaveLimit: (limit: number) => void;
   onSaveThreshold: (thresholdMb: number) => void;
+  onSaveTetheringSettings: (next: TetheringSettings) => void;
   onRouterLogin: () => void;
   onRouterLogout: () => void;
 }) {
   const [limitVal, setLimitVal] = useState(String(data.limit.value));
   const [thresholdVal, setThresholdVal] = useState(String(data.heavy_usage_threshold_mb));
+  const currentTeth = resolveTetheringSettings(data.tethering_settings ?? DEFAULT_TETHERING_SETTINGS);
+  const [tethEnabled, setTethEnabled] = useState(currentTeth.enabled);
+  const [tethMedium, setTethMedium] = useState(String(currentTeth.mediumThreshold));
+  const [tethHigh, setTethHigh] = useState(String(currentTeth.highThreshold));
+  const [tethHeavyMb, setTethHeavyMb] = useState(String(currentTeth.totalHeavyMb));
+  const [tethRatio, setTethRatio] = useState(String(currentTeth.ratioMultiplier));
+  const [tethRepeat, setTethRepeat] = useState(String(currentTeth.repeatCountThreshold));
   // Resynchronise les champs quand la valeur réelle côté serveur change.
   useEffect(() => {
     setLimitVal(String(data.limit.value));
@@ -343,6 +353,15 @@ export function SettingsView({
   useEffect(() => {
     setThresholdVal(String(data.heavy_usage_threshold_mb));
   }, [data.heavy_usage_threshold_mb]);
+  useEffect(() => {
+    const next = resolveTetheringSettings(data.tethering_settings ?? DEFAULT_TETHERING_SETTINGS);
+    setTethEnabled(next.enabled);
+    setTethMedium(String(next.mediumThreshold));
+    setTethHigh(String(next.highThreshold));
+    setTethHeavyMb(String(next.totalHeavyMb));
+    setTethRatio(String(next.ratioMultiplier));
+    setTethRepeat(String(next.repeatCountThreshold));
+  }, [data.tethering_settings]);
   const stats = getDeviceStats(data);
   const pct = Math.min(100, Math.round((stats.used / Math.max(1, data.limit.value)) * 100));
 
@@ -412,6 +431,130 @@ export function SettingsView({
                     <span>Enregistrer</span>
                   </Button>
                 </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card
+            title="Détection de partage (100 % téléphone)"
+            subtitle="Seuils du score comportemental local — sans lecture TTL"
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--mg-border)]">
+                <div className="min-w-0 flex-1">
+                  <h4 className="mg-heading-sm">Analyse automatique dans l’app</h4>
+                  <p className="mg-body-secondary mt-0.5">
+                    Signale les appareils suspects selon le volume, l’écart à la médiane, le profil mobile et les répétitions.
+                  </p>
+                </div>
+                <SegmentedControl<'on' | 'off'>
+                  label="Activer la détection de partage"
+                  value={tethEnabled ? 'on' : 'off'}
+                  onChange={(val) => setTethEnabled(val === 'on')}
+                  options={[
+                    { value: 'on', label: 'Activée' },
+                    { value: 'off', label: 'Désactivée' },
+                  ]}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label htmlFor="mg-teth-medium" className="mg-label block">
+                    Seuil risque Moyen (/100)
+                  </label>
+                  <input
+                    id="mg-teth-medium"
+                    type="number"
+                    min={20}
+                    max={85}
+                    value={tethMedium}
+                    onChange={(e) => setTethMedium(e.target.value)}
+                    className="mg-input text-right mg-tabular"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="mg-teth-high" className="mg-label block">
+                    Seuil risque Fort (/100)
+                  </label>
+                  <input
+                    id="mg-teth-high"
+                    type="number"
+                    min={40}
+                    max={100}
+                    value={tethHigh}
+                    onChange={(e) => setTethHigh(e.target.value)}
+                    className="mg-input text-right mg-tabular"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="mg-teth-heavy" className="mg-label block">
+                    Volume élevé (Mo)
+                  </label>
+                  <input
+                    id="mg-teth-heavy"
+                    type="number"
+                    min={50}
+                    max={50000}
+                    value={tethHeavyMb}
+                    onChange={(e) => setTethHeavyMb(e.target.value)}
+                    className="mg-input text-right mg-tabular"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="mg-teth-ratio" className="mg-label block">
+                    Écart vs médiane (×)
+                  </label>
+                  <input
+                    id="mg-teth-ratio"
+                    type="number"
+                    min={1.2}
+                    max={10}
+                    step={0.1}
+                    value={tethRatio}
+                    onChange={(e) => setTethRatio(e.target.value)}
+                    className="mg-input text-right mg-tabular"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="mg-teth-repeat" className="mg-label block">
+                    Alertes répétées (min.)
+                  </label>
+                  <input
+                    id="mg-teth-repeat"
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={tethRepeat}
+                    onChange={(e) => setTethRepeat(e.target.value)}
+                    className="mg-input text-right mg-tabular"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--mg-border)]">
+                <p className="text-[12.5px] text-[var(--mg-ink-muted)]">
+                  Aucune action automatique : vous confirmez toujours avant d’avertir, limiter ou bloquer.
+                </p>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    onSaveTetheringSettings({
+                      enabled: tethEnabled,
+                      lowThreshold: currentTeth.lowThreshold,
+                      mediumThreshold: Number.parseInt(tethMedium, 10),
+                      highThreshold: Number.parseInt(tethHigh, 10),
+                      totalHeavyMb: Number.parseInt(tethHeavyMb, 10),
+                      ratioMultiplier: Number.parseFloat(tethRatio),
+                      repeatWindowMinutes: currentTeth.repeatWindowMinutes,
+                      repeatCountThreshold: Number.parseInt(tethRepeat, 10),
+                    })
+                  }
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Enregistrer les seuils</span>
+                </Button>
               </div>
             </div>
           </Card>

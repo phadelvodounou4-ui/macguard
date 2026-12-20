@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  Ban,
   Calendar,
   Check,
   Clock,
   Copy,
+  EyeOff,
   Inbox,
   Info,
   Minus,
@@ -14,12 +16,14 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Trash2,
   Wifi,
   X,
 } from 'lucide-react';
-import type { DeviceItem, EventAction, MacGuardState } from '../types';
+import type { DeviceItem, EventAction, MacGuardState, TetheringSuspicion } from '../types';
+import { RISK_META, SUSPICION_STATUS_META, getActiveSuspicions } from '../utils/tethering';
 import {
   ago,
   buildDeviceItems,
@@ -51,6 +55,16 @@ import {
   EventRow,
 } from '../components/ActionHelpers';
 import type { ViewProps } from './OverviewViews';
+
+export interface SuspicionHandlers {
+  onScan: () => void;
+  onWarn: (s: TetheringSuspicion) => void;
+  onLimit: (s: TetheringSuspicion) => void;
+  onQuarantine: (s: TetheringSuspicion) => void;
+  onBlock: (s: TetheringSuspicion) => void;
+  onDismiss: (s: TetheringSuspicion) => void;
+  onReopen: (s: TetheringSuspicion) => void;
+}
 
 /* ------------------------------------------------------------------ 5. Connecter un appareil */
 export function DiscoveryView({
@@ -603,11 +617,26 @@ export function MonitoringView({
   onRefresh,
   onRouterLogin,
   onRouterLogout,
+  suspicionHandlers,
 }: ViewProps & {
   onRefresh: () => void;
   onRouterLogin: () => void;
   onRouterLogout: () => void;
+  suspicionHandlers: SuspicionHandlers;
 }) {
+  const [suspFilter, setSuspFilter] = useState<'active' | 'handled' | 'all'>('active');
+  const allSuspicions = data.tethering_suspicions || [];
+  const activeSuspicions = getActiveSuspicions(allSuspicions);
+  const handledSuspicions = allSuspicions.filter(
+    (s) => s.status === 'quarantined' || s.status === 'blocked' || s.status === 'dismissed',
+  );
+  const visibleSuspicions =
+    suspFilter === 'active'
+      ? activeSuspicions
+      : suspFilter === 'handled'
+        ? handledSuspicions
+        : allSuspicions;
+  const detectionEnabled = data.tethering_settings?.enabled ?? true;
   const nameByMac = new Map<string, string>();
   for (const d of data.devices) {
     if (d.name) nameByMac.set(d.mac, d.name);
@@ -736,7 +765,167 @@ export function MonitoringView({
       </div>
 
       <Card
-        title="Consommation par appareil"
+        title={`Partage de connexion suspect (${activeSuspicions.length})`}
+        subtitle="Analyse comportementale 100 % locale dans l’application — sans lecture TTL ni matériel supplémentaire"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl<'active' | 'handled' | 'all'>
+              label="Filtrer les suspicions"
+              value={suspFilter}
+              onChange={setSuspFilter}
+              options={[
+                { value: 'active', label: `Actifs (${activeSuspicions.length})` },
+                { value: 'handled', label: `Traités (${handledSuspicions.length})` },
+                { value: 'all', label: `Tous (${allSuspicions.length})` },
+              ]}
+            />
+            <Button variant="secondary" size="sm" onClick={suspicionHandlers.onScan}>
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Analyser</span>
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <InlineAlert tone="info" title="Estimation sans TTL :">
+            Sur un téléphone seul avec une box Huawei, les paquets TTL ne sont pas accessibles. Ce score combine volume, écart à la médiane, profil mobile, ratio d’envoi et répétitions. Aucune coupure n’est appliquée sans votre confirmation.
+          </InlineAlert>
+
+          {!detectionEnabled ? (
+            <p className="mg-body-secondary">
+              La détection de partage est actuellement désactivée dans les paramètres.
+            </p>
+          ) : visibleSuspicions.length > 0 ? (
+            <div className="divide-y divide-[var(--mg-border)]">
+              {visibleSuspicions.map((s) => {
+                const risk = RISK_META[s.level];
+                const st = SUSPICION_STATUS_META[s.status];
+                const sample = (data.traffic as any)[s.mac] || (data.traffic as any)[s.mac.toUpperCase()];
+                const isHandled =
+                  s.status === 'quarantined' || s.status === 'blocked' || s.status === 'dismissed';
+
+                return (
+                  <div key={s.id} className="py-4 first:pt-0 last:pb-0 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <span className="inline-flex items-center gap-1.5 text-[14.5px] font-bold text-[var(--mg-ink)]">
+                            <ShieldAlert
+                              className={`w-4 h-4 shrink-0 ${
+                                s.level === 'high'
+                                  ? 'text-[var(--mg-danger)]'
+                                  : s.level === 'medium'
+                                    ? 'text-[var(--mg-warning)]'
+                                    : 'text-[var(--mg-info)]'
+                              }`}
+                            />
+                            <span>{s.name}</span>
+                          </span>
+                          <span className="mg-mono text-[12px] text-[var(--mg-ink-muted)]">{s.mac}</span>
+                          {s.ip && (
+                            <span className="mg-mono text-[12px] text-[var(--mg-ink-muted)]">{s.ip}</span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+                          <SemanticText tone={risk.tone === 'muted' ? 'muted' : risk.tone}>
+                            Risque {risk.label} · {s.score}/100
+                          </SemanticText>
+                          <span aria-hidden="true" className="text-[var(--mg-ink-muted)]">·</span>
+                          <SemanticText tone={st.tone}>{st.label}</SemanticText>
+                          <span aria-hidden="true" className="text-[var(--mg-ink-muted)]">·</span>
+                          <span className="text-[var(--mg-ink-secondary)] mg-tabular">
+                            Total {formatBytes(s.totalBytes)}
+                            {sample ? ` (↓ ${formatBytes(sample.rx_bytes)} / ↑ ${formatBytes(sample.tx_bytes)})` : ''}
+                          </span>
+                          <span aria-hidden="true" className="text-[var(--mg-ink-muted)]">·</span>
+                          <span className="text-[var(--mg-ink-muted)] mg-tabular">
+                            Vu {ago(s.lastDetectedAt)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-32 shrink-0 pt-1">
+                        <div className="h-2 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${risk.barClass}`}
+                            style={{ width: `${Math.min(100, s.score)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {s.signals.length > 0 && (
+                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {s.signals.map((sig) => (
+                          <li
+                            key={`${s.id}-${sig.code}`}
+                            className="px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] text-[12.5px] leading-snug"
+                          >
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="font-semibold text-[var(--mg-ink)]">{sig.label}</span>
+                              <span className="mg-mono text-[11.5px] font-semibold text-[var(--mg-accent)]">
+                                +{sig.weight} pts
+                              </span>
+                            </div>
+                            <p className="text-[var(--mg-ink-secondary)] mt-0.5">{sig.detail}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {s.note && (
+                      <p className="text-[12.5px] italic text-[var(--mg-ink-muted)]">Note : {s.note}</p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {!isHandled ? (
+                        <>
+                          <Button variant="secondary" size="sm" onClick={() => suspicionHandlers.onWarn(s)}>
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <span>Avertir</span>
+                          </Button>
+                          <Button variant="warning-soft" size="sm" onClick={() => suspicionHandlers.onLimit(s)}>
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Limiter 1 h</span>
+                          </Button>
+                          <Button variant="danger-soft" size="sm" onClick={() => suspicionHandlers.onQuarantine(s)}>
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Quarantaine</span>
+                          </Button>
+                          <Button variant="danger" size="sm" onClick={() => suspicionHandlers.onBlock(s)}>
+                            <Ban className="w-3.5 h-3.5" />
+                            <span>Bloquer</span>
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => suspicionHandlers.onDismiss(s)}>
+                            <EyeOff className="w-3.5 h-3.5" />
+                            <span>Ignorer</span>
+                          </Button>
+                        </>
+                      ) : (
+                        <Button variant="ghost" size="sm" onClick={() => suspicionHandlers.onReopen(s)}>
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Rouvrir le suivi</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              title="Aucun partage suspect détecté"
+              text={
+                suspFilter === 'active'
+                  ? 'Aucun appareil actif ne dépasse les seuils comportementaux configurés.'
+                  : 'Aucun élément dans cette catégorie.'
+              }
+            />
+          )}
+        </div>
+      </Card>
+
+      <Card
+        title="Consommation par appareil\"
         subtitle={`Source : ${data.traffic_source === 'capture' ? 'capture locale' : data.traffic_source}`}
       >
         {rows.length > 0 ? (
