@@ -486,7 +486,7 @@ class MacGuardHandler(BaseHTTPRequestHandler):
                 ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
                 (
                     "Access-Control-Allow-Headers",
-                    "Accept, Content-Type, Authorization, X-MacGuard-Token",
+                    "Accept, Content-Type, Authorization, X-MacGuard-Token, Cache-Control, Pragma",
                 ),
                 ("Access-Control-Max-Age", "600"),
                 ("Content-Length", "0"),

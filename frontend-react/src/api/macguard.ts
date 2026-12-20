@@ -72,7 +72,6 @@ export async function api<T = Record<string, unknown>>(
   const request: RequestInit = {
     method: body === undefined ? 'GET' : 'POST',
     credentials: 'same-origin',
-    cache: 'no-store',
     headers,
     signal: controller?.signal,
   };

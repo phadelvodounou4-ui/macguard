@@ -5,8 +5,10 @@ const config: CapacitorConfig = {
   appName: 'MacGuard',
   webDir: 'dist',
   server: {
-    androidScheme: 'https',
-    // Le serveur MacGuard tourne sur le PC en HTTP simple (réseau Wi-Fi local).
+    // L'application s'ouvre en http://localhost : le serveur MacGuard est en
+    // HTTP simple, et http://localhost évite le blocage "contenu mixte" du
+    // navigateur pour les requêtes vers le PC.
+    androidScheme: 'http',
     cleartext: true,
   },
   android: {
