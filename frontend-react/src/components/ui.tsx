@@ -83,7 +83,7 @@ export function Card({ title, subtitle, actions, children, noPadding = false, cl
   return (
     <section className={`mg-card overflow-visible ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-[var(--mg-border)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--mg-border)] bg-[linear-gradient(180deg,rgba(248,250,255,0.9),rgba(255,255,255,0))]">
           <div className="min-w-0">
             {title && <h3 className="mg-heading-md">{title}</h3>}
             {subtitle && <p className="mg-body-secondary mt-0.5">{subtitle}</p>}
@@ -91,7 +91,7 @@ export function Card({ title, subtitle, actions, children, noPadding = false, cl
           {actions && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{actions}</div>}
         </div>
       )}
-      <div className={noPadding ? '' : 'p-5'}>{children}</div>
+      <div className={noPadding ? '' : 'p-4 sm:p-5'}>{children}</div>
     </section>
   );
 }
@@ -107,8 +107,12 @@ export function ViewHead({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
       <div className="min-w-0 max-w-2xl">
+        <div className="flex items-center gap-2 mb-1.5">
+          <span className="w-1.5 h-5 rounded-full bg-[var(--mg-accent)]" aria-hidden="true" />
+          <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--mg-accent)]">MacGuard</span>
+        </div>
         <h2 className="mg-heading-lg">{title}</h2>
         <p className="mg-body-secondary mt-1">{subtitle}</p>
       </div>
@@ -140,11 +144,28 @@ export function KpiCard({
     danger: 'text-[var(--mg-danger)]',
     info: 'text-[var(--mg-info)]',
   };
+  const toneBg: Record<string, string> = {
+    neutral: 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border)]',
+    success: 'bg-[linear-gradient(180deg,rgba(236,253,245,0.95),rgba(255,255,255,1))] border-[var(--mg-success-border)]',
+    warning: 'bg-[linear-gradient(180deg,rgba(255,251,235,0.96),rgba(255,255,255,1))] border-[var(--mg-warning-border)]',
+    danger: 'bg-[linear-gradient(180deg,rgba(254,242,242,0.96),rgba(255,255,255,1))] border-[var(--mg-danger-border)]',
+    info: 'bg-[linear-gradient(180deg,rgba(239,246,255,0.96),rgba(255,255,255,1))] border-[var(--mg-info-border)]',
+  };
+  const dot: Record<string, string> = {
+    neutral: 'bg-[var(--mg-ink-muted)]',
+    success: 'bg-[var(--mg-success)]',
+    warning: 'bg-[var(--mg-warning)]',
+    danger: 'bg-[var(--mg-danger)]',
+    info: 'bg-[var(--mg-info)]',
+  };
 
   return (
-    <article className="mg-card-3d p-5 flex flex-col justify-between gap-3">
+    <article className={`mg-card-3d p-4 sm:p-5 flex flex-col justify-between gap-3 border ${toneBg[tone]}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13.5px] font-semibold text-[var(--mg-ink-secondary)]">{label}</span>
+        <span className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[var(--mg-ink-secondary)] min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${dot[tone]}`} aria-hidden="true" />
+          <span className="truncate">{label}</span>
+        </span>
         {actionLabel && onAction && (
           <button
             type="button"
@@ -179,8 +200,16 @@ const STATUS_CONFIG: Record<
 export function StatusLabel({ status }: { status: DeviceStatus }) {
   const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.removed;
   const IconComp = cfg.Icon;
+  const bg: Record<DeviceStatus, string> = {
+    allowed: 'bg-[var(--mg-success-soft)] border-[var(--mg-success-border)]',
+    pending: 'bg-[var(--mg-warning-soft)] border-[var(--mg-warning-border)]',
+    expired: 'bg-[var(--mg-warning-soft)] border-[var(--mg-warning-border)]',
+    blocked: 'bg-[var(--mg-danger-soft)] border-[var(--mg-danger-border)]',
+    denied: 'bg-[var(--mg-danger-soft)] border-[var(--mg-danger-border)]',
+    removed: 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border)]',
+  };
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap ${cfg.colorClass}`}>
+    <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold whitespace-nowrap px-2 py-1 rounded-full border ${cfg.colorClass} ${bg[status] || bg.removed}`}>
       <IconComp className="w-3.5 h-3.5 shrink-0" />
       <span>{cfg.label}</span>
     </span>

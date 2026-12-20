@@ -100,15 +100,19 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Hero 3D sculptural */}
-      <section className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-6 p-7 sm:p-8 flex flex-col justify-center gap-4">
-          <div className="space-y-2.5">
-            <h2 className="mg-display">
+      <section className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch border-[var(--mg-accent-border)]">
+        <div className="lg:col-span-6 p-5 sm:p-8 flex flex-col justify-center gap-3 sm:gap-4 bg-[linear-gradient(180deg,rgba(238,242,255,0.75),rgba(255,255,255,0.95))]">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-2 w-fit px-2.5 py-1 rounded-full bg-[var(--mg-accent-soft)] border border-[var(--mg-accent-border)] text-[12px] font-bold text-[var(--mg-accent)]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--mg-accent)]" aria-hidden="true" />
+              Votre Wi-Fi, en toute simplicité
+            </span>
+            <h2 className="mg-display text-[1.6rem] sm:text-[1.875rem]">
               Votre réseau Wi-Fi sous contrôle
             </h2>
-            <p className="text-[14.5px] leading-[1.6] text-[var(--mg-ink-secondary)] max-w-lg">
+            <p className="text-[14px] sm:text-[14.5px] leading-[1.6] text-[var(--mg-ink-secondary)] max-w-lg">
               Pilotez les appareils autorisés sur votre box Celtis, suivez les connexions actives et planifiez des accès temporaires en toute simplicité.
             </p>
           </div>
@@ -127,7 +131,7 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
             </Button>
           </div>
         </div>
-        <div className="relative lg:col-span-6 min-h-[220px] lg:min-h-[270px] bg-gradient-to-br from-[#EDF2FA] to-[#E2EAF6] overflow-hidden">
+        <div className="relative lg:col-span-6 min-h-[180px] sm:min-h-[220px] lg:min-h-[270px] bg-gradient-to-br from-[#EDF2FA] to-[#E2EAF6] overflow-hidden">
           <img
             src="/src/assets/images/hero_router_3d_1797724086972.jpg"
             alt="Routeur Wi-Fi blanc et aluminium brossé protégé par un bouclier en verre indigo"
@@ -141,7 +145,7 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard
           label="Appareils autorisés"
           value={String(stats.used)}
@@ -192,7 +196,7 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
         </InlineAlert>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 items-start">
         {/* Colonne principale : accès rapides et activité */}
         <div className="xl:col-span-2 space-y-6 min-w-0">
           <section className="space-y-3">
@@ -202,7 +206,7 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
                 Outils de gestion fréquents
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
               {featureCards.map((card) => (
                 <button
                   key={card.view}
@@ -220,6 +224,7 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
                   </div>
                   <div className="p-4 flex-1 flex flex-col justify-between gap-2">
                     <div>
+                      <span className="inline-flex mb-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] border border-[var(--mg-accent-border)]">Action</span>
                       <h4 className="mg-heading-md group-hover:text-[var(--mg-accent)] transition-colors">
                         {card.title}
                       </h4>

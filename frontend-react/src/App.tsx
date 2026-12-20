@@ -822,8 +822,8 @@ export default function App() {
                       aria-current={active ? 'page' : undefined}
                       className={`flex items-center justify-between gap-2 w-full px-3 py-2.5 rounded-[var(--radius-control)] text-[14px] leading-none text-left whitespace-nowrap cursor-pointer transition-all duration-150 ${
                         active
-                          ? 'bg-[var(--mg-sidebar-surface)] text-[var(--mg-sidebar-ink-active)] font-bold shadow-[0_1px_0_rgba(255,255,255,0.8)_inset,0_2px_6px_-2px_rgba(79,70,229,0.18)] border border-[var(--mg-accent-border)]'
-                          : 'text-[var(--mg-sidebar-ink)] font-medium border border-transparent hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'
+                          ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] font-bold shadow-[0_1px_0_rgba(255,255,255,0.8)_inset,0_2px_8px_-2px_rgba(79,70,229,0.2)] border border-[var(--mg-accent-border)]'
+                          : 'text-[var(--mg-sidebar-ink)] font-medium border border-transparent hover:bg-[var(--mg-accent-soft)]/60 hover:text-[var(--mg-accent)]'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -848,7 +848,7 @@ export default function App() {
         </nav>
 
         <div className="p-3 border-t border-[var(--mg-sidebar-border)]">
-          <div className="rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] p-3 space-y-2.5">
+          <div className="rounded-[var(--radius-control)] bg-[linear-gradient(180deg,rgba(238,242,255,0.9),rgba(255,255,255,1))] border border-[var(--mg-accent-border)] p-3 space-y-2.5">
             <div className="flex items-center justify-between text-[13px]">
               <span className="font-medium text-[var(--mg-ink-secondary)]">Box Celtis</span>
               <span
@@ -1086,8 +1086,8 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => navigate(id)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-[var(--radius-sm)] text-[11px] font-medium cursor-pointer ${
-                active ? 'text-[var(--mg-accent)]' : 'text-[var(--mg-ink-muted)]'
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-[var(--radius-sm)] text-[11px] font-semibold cursor-pointer transition-colors ${
+                active ? 'text-[var(--mg-accent)] bg-[var(--mg-accent-soft)]' : 'text-[var(--mg-ink-muted)]'
               }`}
             >
               <Icon className="w-[18px] h-[18px]" />

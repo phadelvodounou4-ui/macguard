@@ -173,6 +173,9 @@ export function LoginScreen({
               </span>
               <span className="text-[16px] font-bold text-[var(--mg-ink)]">MacGuard</span>
             </div>
+            <span className="inline-flex items-center w-fit px-2.5 py-1 rounded-full bg-[var(--mg-accent-soft)] border border-[var(--mg-accent-border)] text-[12px] font-bold text-[var(--mg-accent)]">
+              Accès sécurisé
+            </span>
             <h1 className="mg-display text-[25px]">
               {standalone ? 'Connexion à votre box' : 'Connexion à MacGuard'}
             </h1>
@@ -184,8 +187,8 @@ export function LoginScreen({
           </div>
 
           {standalone && (
-            <div className="rounded-[var(--radius-control)] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4 space-y-2 text-[13px]">
-              <p className="font-semibold text-[var(--mg-ink)]">Avant de commencer</p>
+            <div className="rounded-[var(--radius-control)] border border-[var(--mg-accent-border)] bg-[var(--mg-accent-soft)] p-4 space-y-2 text-[13px]">
+              <p className="font-semibold text-[var(--mg-accent)]">Avant de commencer</p>
               <ul className="space-y-1.5 text-[var(--mg-ink-secondary)]">
                 <li>
                   Connectez ce téléphone au <span className="font-medium text-[var(--mg-ink)]">Wi-Fi de la box</span>.
