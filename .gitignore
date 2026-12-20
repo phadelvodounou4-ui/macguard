@@ -7,7 +7,7 @@ __pycache__/
 .env
 
 # Données locales (base SQLite, captures)
-data/
+/data/
 
 # Artefacts de build
 build/
