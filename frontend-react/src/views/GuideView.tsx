@@ -162,28 +162,22 @@ export function GuideView({ navigate }: ViewProps) {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {QUICK_STEPS.map((step) => (
-            <article key={step.num} className="mg-card-3d p-5 flex flex-col justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="mg-mono text-[13px] font-bold text-[var(--mg-accent)]">
-                    {step.num}
-                  </span>
-                  <h4 className="mg-heading-md">{step.title}</h4>
-                </div>
-                <p className="mg-body-secondary">{step.desc}</p>
-              </div>
-              {step.target && step.actionLabel && (
-                <div>
+            <article key={step.num} className="mg-card-3d p-5 flex gap-4">
+              <span className="inline-flex w-11 h-11 shrink-0 items-center justify-center rounded-full bg-[var(--mg-primary)] text-[13px] font-extrabold text-white tabular-nums" aria-hidden="true">{step.num}</span>
+              <div className="min-w-0 flex-1">
+                <h4 className="mg-heading-md">{step.title}</h4>
+                <p className="mg-body-secondary mt-1">{step.desc}</p>
+                {step.target && step.actionLabel && (
                   <button
                     type="button"
                     onClick={() => navigate(step.target!)}
-                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--mg-accent)] hover:underline cursor-pointer"
+                    className="mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--mg-accent-border)] bg-[var(--mg-accent-soft)] px-3.5 text-[12.5px] font-bold text-[var(--mg-accent)] hover:brightness-[0.97] transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <span>{step.actionLabel}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </article>
           ))}
         </div>

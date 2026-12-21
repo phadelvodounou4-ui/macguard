@@ -549,3 +549,19 @@ body { max-width: 100%; overflow-x: clip; }
     padding-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 28px) !important;
   }
 }
+
+/* Panneau hero réseau (tableau de bord, connexion) — inspiration Fing */
+:root {
+  --mg-hero: #0A2E22;
+  --mg-hero-border: #0A2E22;
+  --mg-hero-ink: #F2F7F3;
+  --mg-hero-ink-secondary: #BCDCCB;
+  --mg-hero-accent: #3DD68C;
+}
+.dark {
+  --mg-hero: #0D3325;
+  --mg-hero-border: rgba(123, 221, 181, 0.28);
+  --mg-hero-ink: #F4F5F0;
+  --mg-hero-ink-secondary: #AECDBB;
+  --mg-hero-accent: #3DD68C;
+}

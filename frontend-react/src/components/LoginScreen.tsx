@@ -150,16 +150,18 @@ export function LoginScreen({
       <div className="relative flex-1 flex flex-col justify-center px-5 py-4">
         <div className="mx-auto w-full max-w-[390px]">
           {/* 1. Logo */}
-          <div className="text-center mb-4">
-            <div className="flex justify-center mb-2.5">
+          <div className="text-center mb-5">
+            <div className="relative flex justify-center mb-5">
+              <span aria-hidden="true" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 rounded-full border border-[var(--mg-accent-border)]" />
+              <span aria-hidden="true" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[4.5rem] h-[4.5rem] rounded-full border border-[var(--mg-accent-border)]" />
               <span
-                className="inline-flex items-center justify-center w-14 h-14 rounded-[10px]"
-                style={{ background: 'var(--mg-primary)' }}
+                className="relative inline-flex items-center justify-center w-16 h-16 rounded-full border border-[var(--mg-accent-border)]"
+                style={{ background: 'var(--mg-hero)' }}
               >
-                <Shield className="w-7 h-7 text-white" aria-hidden="true" />
+                <Shield className="w-8 h-8 text-white" aria-hidden="true" />
               </span>
             </div>
-            <p className="text-[20px] font-extrabold tracking-[-0.01em] text-[var(--mg-ink)]">MacGuard</p>
+            <p className="text-[13px] font-bold uppercase tracking-[0.09em] text-[var(--mg-accent)]">MacGuard</p>
             <h1 className="mt-3 text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[var(--mg-ink)]">
               {standalone ? 'Connexion à votre box' : 'Connexion à MacGuard'}
             </h1>
@@ -171,7 +173,7 @@ export function LoginScreen({
           {/* 3. Carte */}
           <section
             key={shakeKey}
-            className={`mg-login-enter rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-5 sm:p-6 ${error ? 'mg-shake' : ''}`}
+            className={`mg-login-enter rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-5 sm:p-6 ${error ? 'mg-shake' : ''}`}
             
           >
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>

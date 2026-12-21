@@ -403,7 +403,7 @@ type SettingsActionResult = { ok: boolean; error?: string };
 type SettingsNotice = { tone: 'success' | 'error' | 'info'; text: string };
 
 const SETTINGS_CARD_CLASS =
-  'rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden';
+  'rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden';
 
 function parseSettingNumber(value: string): number {
   const text = value.trim().replace(',', '.');
@@ -426,15 +426,15 @@ function SettingsCard({
 }) {
   return (
     <section className={SETTINGS_CARD_CLASS}>
-      <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)] dark:border-[var(--mg-border)]">
-        <h2 className="text-[16px] leading-tight font-extrabold text-[var(--mg-ink)]">{title}</h2>
+      <div className="px-5 py-4 border-b border-[var(--mg-border)]">
+        <h2 className="text-[15px] leading-tight font-extrabold tracking-tight text-[var(--mg-ink)]">{title}</h2>
         {subtitle ? (
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
             {subtitle}
           </p>
         ) : null}
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }

@@ -1171,7 +1171,7 @@ export default function App() {
             onClick={() => navigate('tableau-de-bord')}
             className="flex items-center gap-2.5 text-left cursor-pointer"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-control)] mg-logo-3d shrink-0">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full mg-logo-3d shrink-0">
               <Shield className="w-[18px] h-[18px]" />
             </span>
             <span className="text-[16px] font-bold tracking-tight text-[var(--mg-ink)] whitespace-nowrap">
@@ -1191,7 +1191,7 @@ export default function App() {
         <nav className="flex-1 overflow-y-auto mg-scroll px-3 py-4 space-y-5">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="px-3 mb-2 text-[12px] font-bold text-[var(--mg-sidebar-muted)] tracking-[0.01em]">
+              <p className="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--mg-sidebar-muted)]">
                 {group.label}
               </p>
               <div className="space-y-0.5">
@@ -1204,18 +1204,16 @@ export default function App() {
                       type="button"
                       onClick={() => navigate(id)}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex items-center justify-between gap-2 w-full px-3 py-2.5 rounded-[var(--radius-control)] text-[14px] leading-none text-left whitespace-nowrap cursor-pointer transition-all duration-150 ${
+                      className={`flex items-center justify-between gap-2 w-full px-2 py-1.5 rounded-[12px] text-[14px] leading-none text-left whitespace-nowrap cursor-pointer transition-colors duration-150 ${
                         active
-                          ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] font-bold border border-[var(--mg-accent-border)]'
-                          : 'text-[var(--mg-sidebar-ink)] font-medium border border-transparent hover:bg-[var(--mg-accent-soft)]/60 hover:text-[var(--mg-accent)]'
+                          ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] font-bold'
+                          : 'text-[var(--mg-sidebar-ink)] font-medium hover:bg-[var(--mg-surface-hover)] hover:text-[var(--mg-accent)]'
                       }`}
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`w-[17px] h-[17px] shrink-0 ${
-                            active ? 'text-[var(--mg-accent)]' : 'text-[var(--mg-sidebar-muted)]'
-                          }`}
-                        />
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className={`inline-flex items-center justify-center w-9 h-9 rounded-[10px] shrink-0 transition-colors ${active ? 'bg-[var(--mg-primary)] text-white' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)]'}`} aria-hidden="true">
+                          <Icon className="w-[18px] h-[18px]" />
+                        </span>
                         <span className="truncate">{label}</span>
                       </span>
                       {showCount && (
@@ -1278,20 +1276,20 @@ export default function App() {
             onClick={() => setNavOpen(true)}
             aria-label="Ouvrir le menu"
             title="Menu"
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="hidden sm:block text-[12px] font-semibold text-[var(--mg-ink-muted)] dark:text-[var(--mg-ink-muted)] leading-none mb-1">{meta.group}</p>
-            <h1 className="text-[17px] sm:text-[20px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] leading-tight break-words">{meta.title}</h1>
+            <p className="hidden sm:inline-flex items-center rounded-full bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] px-2 py-0.5 text-[11px] font-bold text-[var(--mg-ink-secondary)] leading-none mb-1.5">{meta.group}</p>
+            <h1 className="text-[19px] sm:text-[22px] font-extrabold tracking-tight text-[var(--mg-ink)] dark:text-[var(--mg-ink)] leading-tight break-words">{meta.title}</h1>
           </div>
           <button
             type="button"
             onClick={() => { void handleRefresh(); }}
             title="Actualiser"
             aria-label="Actualiser"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
             <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -1300,7 +1298,7 @@ export default function App() {
             onClick={() => navigate('decouverte')}
             aria-label="Ajouter un appareil"
             title="Ajouter un appareil"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] bg-[var(--mg-primary)] text-white cursor-pointer shrink-0 hover:bg-[var(--mg-primary-hover)] "
+            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[var(--mg-primary)] text-white cursor-pointer shrink-0 hover:bg-[var(--mg-primary-hover)] active:bg-[var(--mg-primary-hover)] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
             <Plus className="w-5 h-5" />
           </button>

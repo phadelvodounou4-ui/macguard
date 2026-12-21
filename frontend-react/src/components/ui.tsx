@@ -253,9 +253,17 @@ export function DeviceAvatar({ item }: { item: Pick<DeviceItem, 'name' | 'vendor
     IconComp = Laptop;
   }
 
+  const tint =
+    IconComp === Smartphone
+      ? 'bg-[var(--mg-info-soft)] text-[var(--mg-info)] border-[var(--mg-info-border)]'
+      : IconComp === Tv
+        ? 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border-[var(--mg-warning-border)]'
+        : IconComp === Laptop
+          ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] border-[var(--mg-accent-border)]'
+          : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)]';
   return (
-    <span className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] shrink-0">
-      <IconComp className="w-[17px] h-[17px]" />
+    <span className={`inline-flex items-center justify-center w-11 h-11 rounded-full border shrink-0 ${tint}`}>
+      <IconComp className="w-5 h-5" />
     </span>
   );
 }
@@ -524,7 +532,7 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center justify-center w-10 h-10 rounded-[10px] border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+        className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:opacity-45 disabled:cursor-not-allowed ${
           open
             ? 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border-strong)] text-[var(--mg-ink)]'
             : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'

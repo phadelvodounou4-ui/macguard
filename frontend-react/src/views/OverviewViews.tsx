@@ -7,7 +7,9 @@ import {
   Calendar,
   Check,
   Clock,
+  ChevronRight,
   Copy,
+  Globe,
   Laptop,
   Plus,
   RotateCcw,
@@ -17,7 +19,9 @@ import {
   ShieldCheck,
   ShieldOff,
   Smartphone,
+  Users,
   Wifi,
+  WifiOff,
 } from 'lucide-react';
 import type { DeviceItem, MacGuardState, ViewId, DevicesTab } from '../types';
 import { CLOSED_STATUSES } from '../data/initialState';
@@ -75,7 +79,7 @@ export function DashboardView({ data, navigate }: ViewProps) {
   const maxLimit = Math.max(1, data.limit.value);
   const over = used > maxLimit;
   const overCount = Math.max(0, used - maxLimit);
-  const violetPct = over ? (maxLimit / Math.max(used, 1)) * 100 : (used / maxLimit) * 100;
+  const applyPct = over ? (maxLimit / Math.max(used, 1)) * 100 : (used / maxLimit) * 100;
   const redPct = over ? (overCount / Math.max(used, 1)) * 100 : 0;
 
   // Doublons MAC (même MAC sur plusieurs noms/entrées) — signal factuel existant côté données
@@ -135,104 +139,171 @@ export function DashboardView({ data, navigate }: ViewProps) {
     });
   }
 
+  const alertIconFor = (id: string) => {
+    switch (id) {
+      case 'offline': return WifiOff;
+      case 'limit': return Users;
+      case 'dup': return Copy;
+      case 'filteroff': return ShieldOff;
+      default: return Clock;
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {/* Carte principale */}
-      <button
-        type="button"
-        onClick={() => navigate('autorises')}
-        className={`w-full text-left rounded-[12px] p-4 border ${over ? 'border-[var(--mg-danger-border)] dark:border-[var(--mg-danger-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)]' : 'border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)]'} cursor-pointer`}
-        style={{ boxShadow: over ? '0 1px 4px rgba(185,28,28,0.08)' : '0 1px 4px rgba(17,24,39,0.05)' }}
-        aria-label="Appareils autorisés. Ouvrir la liste des appareils autorisés"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-[14px] font-bold text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Appareils autorisés</p>
-          {over && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] text-[12px] font-extrabold shrink-0">
-              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-              Limite dépassée
+      {/* Hero réseau — panneau sombre type Fing */}
+      <section className="relative overflow-hidden rounded-[24px] bg-[var(--mg-hero)] text-[var(--mg-hero-ink)] border border-[var(--mg-hero-border)] p-5 sm:p-6">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 w-72 h-72">
+          <span className="absolute inset-0 rounded-full border border-white/10" />
+          <span className="absolute inset-9 rounded-full border border-white/10" />
+          <span className="absolute inset-[4.5rem] rounded-full border border-white/10" />
+        </div>
+        <div className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-bold">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${data.router.connected ? 'bg-[var(--mg-hero-accent)]' : 'bg-[#F97066]'}`} aria-hidden="true" />
+              Box Celtis · {data.router.connected ? 'Connectée' : 'Hors ligne'}
             </span>
-          )}
-        </div>
-
-        <div className="mt-2.5 flex items-end gap-2">
-          <span className={`text-[44px] leading-none font-extrabold ${over ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink)] dark:text-[var(--mg-ink)]'}`}>
-            {used}
-          </span>
-          <span className="text-[18px] leading-[1.2] font-bold text-[var(--mg-ink-secondary)] pb-1">/ {maxLimit} maximum</span>
-        </div>
-
-        <div className="mt-3 h-[10px] w-full rounded-full bg-[var(--mg-border)] dark:bg-[var(--mg-border-strong)] overflow-hidden flex" aria-hidden="true">
-          <div className="h-full bg-[var(--mg-primary)]" style={{ width: `${Math.min(100, violetPct)}%` }} />
-          {over && <div className="h-full bg-[var(--mg-danger-solid)]" style={{ width: `${Math.min(100 - violetPct, redPct)}%` }} />}
-        </div>
-        <div className="sr-only" role="progressbar" aria-valuemin={0} aria-valuemax={maxLimit} aria-valuenow={used} aria-label="Appareils autorisés" />
-
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <span className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">
-            {over ? `${overCount} appareil${overCount > 1 ? 's' : ''} en trop` : `${Math.max(0, maxLimit - used)} place${Math.max(0, maxLimit - used) > 1 ? 's' : ''} restante${Math.max(0, maxLimit - used) > 1 ? 's' : ''}`}
-          </span>
-          <span className="text-[14px] font-extrabold text-[var(--mg-accent)] inline-flex items-center gap-1">
-            Gérer <span aria-hidden="true">→</span>
-          </span>
-        </div>
-      </button>
-
-      {/* Connectés maintenant */}
-      <button
-        type="button"
-        onClick={() => navigate('connectes')}
-        className="w-full text-left bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[12px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)] cursor-pointer"
-        
-        aria-label="Connectés maintenant. Ouvrir la liste des appareils connectés"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--mg-success)] shrink-0" aria-hidden="true" />
-            <span className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Connectés maintenant</span>
+            {over && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-[var(--mg-danger)]">
+                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                Limite dépassée
+              </span>
+            )}
           </div>
-          <span className="text-[30px] leading-none font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">{online.length}</span>
+
+          <button
+            type="button"
+            onClick={() => navigate('autorises')}
+            className="mt-5 w-full text-left cursor-pointer rounded-[16px] disabled:opacity-45 disabled:cursor-not-allowed"
+            aria-label="Appareils autorisés. Ouvrir la liste des appareils autorisés"
+          >
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--mg-hero-ink-secondary)]">Appareils autorisés</span>
+              <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--mg-hero-ink)]">Gérer <ChevronRight className="w-4 h-4" aria-hidden="true" /></span>
+            </span>
+            <span className="mt-2 flex items-end gap-2">
+              <span className="text-[52px] leading-none font-extrabold tracking-tight">{used}</span>
+              <span className="text-[18px] leading-[1.4] font-bold text-[var(--mg-hero-ink-secondary)]">/ {maxLimit}</span>
+            </span>
+            <span className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+              <span className="h-full bg-[var(--mg-hero-accent)]" style={{ width: `${Math.min(100, applyPct)}%` }} />
+              {over && <span className="h-full bg-[#F97066]" style={{ width: `${Math.min(100 - applyPct, redPct)}%` }} />}
+            </span>
+            <span className="sr-only" role="progressbar" aria-valuemin={0} aria-valuemax={maxLimit} aria-valuenow={used} aria-label="Appareils autorisés" />
+            <span className="mt-2.5 block text-[13px] font-medium text-[var(--mg-hero-ink-secondary)]">
+              {over ? `${overCount} appareil${overCount > 1 ? 's' : ''} en trop` : `${Math.max(0, maxLimit - used)} place${Math.max(0, maxLimit - used) > 1 ? 's' : ''} restante${Math.max(0, maxLimit - used) > 1 ? 's' : ''}`}
+            </span>
+          </button>
+
+          {data.router.ssids.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {data.router.ssids.map((ssid) => (
+                <span key={ssid.internal} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold">
+                  <Wifi className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-[180px] truncate">{ssid.name || ssid.internal}</span>
+                  {bandLabel(ssid.band) && <span className="text-[var(--mg-hero-ink-secondary)] font-medium">· {bandLabel(ssid.band)}</span>}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-5 h-px bg-white/15" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={() => navigate('connectes')}
+            className="mt-4 flex w-full items-center justify-between gap-3 text-left cursor-pointer rounded-[14px] disabled:opacity-45 disabled:cursor-not-allowed"
+            aria-label="Connectés maintenant. Ouvrir la liste des appareils connectés"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="inline-flex w-11 h-11 items-center justify-center rounded-full bg-white/10 shrink-0" aria-hidden="true">
+                <Users className="w-5 h-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-bold">Connectés maintenant</span>
+                <span className="block truncate text-[12px] font-medium text-[var(--mg-hero-ink-secondary)]">Appareils autorisés sur le Wi-Fi</span>
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1">
+              <span className="text-[26px] leading-none font-extrabold tabular-nums">{online.length}</span>
+              <ChevronRight className="w-4 h-4 text-[var(--mg-hero-ink-secondary)]" aria-hidden="true" />
+            </span>
+          </button>
         </div>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Appareils autorisés actuellement sur le Wi-Fi</span>
-          <span className="text-[14px] font-extrabold text-[var(--mg-accent)] shrink-0">Voir <span aria-hidden="true">→</span></span>
-        </div>
-      </button>
+      </section>
+
+      {/* Tuiles d'état */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('filtrage')}
+          className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4 text-left cursor-pointer transition-colors hover:border-[var(--mg-border-strong)] disabled:opacity-45 disabled:cursor-not-allowed"
+          aria-label={`Filtrage MAC ${data.router.filter.enabled ? 'actif' : 'inactif'}. Ouvrir le filtrage`}
+        >
+          <span className={`inline-flex w-11 h-11 items-center justify-center rounded-[13px] ${data.router.filter.enabled ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]' : 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]'}`} aria-hidden="true">
+            {data.router.filter.enabled ? <ShieldCheck className="w-5 h-5" /> : <ShieldOff className="w-5 h-5" />}
+          </span>
+          <span className="mt-3 block text-[20px] leading-none font-extrabold tracking-tight">{data.router.filter.enabled ? 'Actif' : 'Inactif'}</span>
+          <span className="mt-1.5 block text-[12px] font-semibold text-[var(--mg-ink-secondary)]">Filtrage MAC</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('appareils', 'autorises')}
+          className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4 text-left cursor-pointer transition-colors hover:border-[var(--mg-border-strong)] disabled:opacity-45 disabled:cursor-not-allowed"
+          aria-label="Réseaux Wi-Fi de la box. Voir les appareils autorisés"
+        >
+          <span className="inline-flex w-11 h-11 items-center justify-center rounded-[13px] bg-[var(--mg-info-soft)] text-[var(--mg-info)]" aria-hidden="true">
+            <Router className="w-5 h-5" />
+          </span>
+          <span className="mt-3 block text-[20px] leading-none font-extrabold tracking-tight tabular-nums">{data.router.ssids.length}</span>
+          <span className="mt-1.5 block truncate text-[12px] font-semibold text-[var(--mg-ink-secondary)]">
+            {data.router.ssids.length > 0 ? data.router.ssids.map((x) => x.name || x.internal).join(' · ') : 'Réseaux Wi-Fi'}
+          </span>
+        </button>
+      </div>
 
       {/* À traiter */}
       <section className="space-y-3">
-        <h3 className="text-[16px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">À traiter</h3>
+        <div className="flex items-center gap-2.5">
+          <h3 className="text-[16px] font-extrabold tracking-tight text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">À traiter</h3>
+          {alerts.length > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[var(--mg-danger)] text-white text-[11px] font-extrabold tabular-nums">{alerts.length}</span>
+          )}
+        </div>
         {alerts.length === 0 ? (
-          <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[12px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)] flex items-center gap-3" >
-            <span className="w-9 h-9 rounded-full bg-[var(--mg-success-soft)] text-[var(--mg-success)] flex items-center justify-center shrink-0" aria-hidden="true">
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <div className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-5 py-7 text-center">
+            <span className="mx-auto inline-flex w-14 h-14 items-center justify-center rounded-full bg-[var(--mg-success-soft)] text-[var(--mg-success)]" aria-hidden="true">
+              <Check className="w-6 h-6" />
             </span>
-            <div>
-              <p className="text-[14px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Tout est en ordre</p>
-              <p className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Aucune alerte à traiter pour le moment.</p>
-            </div>
+            <p className="mt-3 text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Tout est en ordre</p>
+            <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Aucune alerte à traiter pour le moment.</p>
           </div>
         ) : (
           <div className="space-y-2.5">
             {alerts.map((a) => {
-              const toneCls = a.tone === 'danger'
-                ? 'border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]'
-                : a.tone === 'warning'
-                  ? 'border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]'
-                  : 'border-[var(--mg-border)] bg-[var(--mg-surface)] text-[var(--mg-ink)]';
+              const AlertIcon = alertIconFor(a.id);
+              const tileCls = a.tone === 'danger'
+                ? 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]'
+                : 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]';
               const btnCls = a.tone === 'danger'
-                ? 'text-[var(--mg-danger)] border-[var(--mg-danger-border)] bg-[var(--mg-surface)]'
-                : 'text-[var(--mg-warning)] border-[var(--mg-warning-border)] bg-[var(--mg-surface)]';
+                ? 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border border-[var(--mg-danger-border)] hover:brightness-[0.97]'
+                : 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border border-[var(--mg-warning-border)] hover:brightness-[0.97]';
               return (
-                <div key={a.id} className={`rounded-[12px] border p-3.5 flex items-start justify-between gap-3 ${toneCls}`}>
-                  <p className="text-[13px] leading-snug font-medium break-words pt-1 min-w-0">{a.text}</p>
-                  <button
-                    type="button"
-                    onClick={a.onAction}
-                    className={`shrink-0 min-h-[36px] px-3 rounded-[10px] border text-[12px] font-extrabold cursor-pointer ${btnCls}`}
-                  >
-                    {a.actionLabel}
-                  </button>
+                <div key={a.id} className="flex items-start gap-3.5 rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4">
+                  <span className={`inline-flex w-11 h-11 items-center justify-center rounded-[13px] shrink-0 ${tileCls}`} aria-hidden="true">
+                    <AlertIcon className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] leading-snug font-semibold break-words">{a.text}</p>
+                    <button
+                      type="button"
+                      onClick={a.onAction}
+                      className={`mt-2.5 inline-flex min-h-[38px] items-center px-3.5 rounded-full text-[12.5px] font-bold cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed ${btnCls}`}
+                    >
+                      {a.actionLabel}
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -338,38 +409,50 @@ export function DevicesView({
     const susp = suspicionMap.get(mac.toLowerCase());
     const st = statusLabel(item.status);
     const showOnline = item.status === 'allowed';
+    const avatarTint = isPhone
+      ? 'bg-[var(--mg-info-soft)] text-[var(--mg-info)] border-[var(--mg-info-border)]'
+      : 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] border-[var(--mg-accent-border)]';
+    const metaCell = (label: string, value: React.ReactNode, mono = false) => (
+      <div className="min-w-0">
+        <p className="text-[10.5px] font-bold uppercase tracking-[0.07em] text-[var(--mg-ink-muted)]">{label}</p>
+        <p className={`mt-1 break-words text-[13px] font-semibold text-[var(--mg-ink)] ${mono ? 'font-mono text-[12.5px]' : ''}`}>{value}</p>
+      </div>
+    );
     return (
-      <article key={`${keyPrefix}-${mac}-${item.ssid || ''}-${item.status}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[12px] p-4" >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <span className="w-11 h-11 rounded-full bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">
-              <DeviceIcon className="w-5 h-5" />
+      <article key={`${keyPrefix}-${mac}-${item.ssid || ''}-${item.status}`} className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4 sm:p-5 transition-colors hover:border-[var(--mg-border-strong)]">
+        <div className="flex items-start gap-3.5">
+          <span className="relative shrink-0">
+            <span className={`inline-flex w-[54px] h-[54px] items-center justify-center rounded-full border ${avatarTint}`}>
+              <DeviceIcon className="w-6 h-6" aria-hidden="true" />
             </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] break-words">{item.name || 'Appareil'}</p>
-              <p className="mt-0.5 text-[12px] font-mono text-[var(--mg-ink-secondary)] break-all">{mac}</p>
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-1 shrink-0 pt-0.5">
-            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold ${st.cls}`}>{st.text}</span>
             {showOnline && (
-              <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${item.online ? 'text-[var(--mg-success)]' : 'text-[var(--mg-ink-muted)]'}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${item.online ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-ink-muted)]'}`} aria-hidden="true" />
-                {item.online ? 'En ligne' : 'Hors ligne'}
-              </span>
+              <span className={`absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 border-[var(--mg-surface)] ${item.online ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-ink-muted)]'}`} aria-label={item.online ? 'En ligne' : 'Hors ligne'} role="img" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[16px] font-extrabold tracking-tight text-[var(--mg-ink)] break-words">{item.name || 'Appareil'}</p>
+            <p className="mt-0.5 font-mono text-[12px] text-[var(--mg-ink-secondary)] break-all">{mac}</p>
+            {item.vendor && <p className="mt-0.5 truncate text-[12px] text-[var(--mg-ink-muted)]">{item.vendor}</p>}
+          </div>
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${st.cls}`}>{st.text}</span>
+            {showOnline && (
+              <span className={`text-[11px] font-bold ${item.online ? 'text-[var(--mg-success)]' : 'text-[var(--mg-ink-muted)]'}`}>{item.online ? 'En ligne' : 'Hors ligne'}</span>
             )}
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Réseau :</span> {network}</p>
-          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">IP :</span> <span className="font-mono">{ip}</span></p>
-          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Date d'ajout :</span> {item.firstSeen ? ago(String(item.firstSeen)) : '—'}</p>
-          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">{item.status === 'expired' ? "Fin d'accès :" : "Dernière activité :"}</span> {item.status === 'expired' ? ((item as any).expiration?.expires_at ? String((item as any).expiration.expires_at) : '—') : (last ? ago(String(last)) : '—')}</p>
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-[14px] bg-[var(--mg-surface-subtle)] p-3.5">
+          {metaCell('Réseau', network)}
+          {metaCell('Adresse IP', ip, true)}
+          {metaCell("Date d'ajout", item.firstSeen ? ago(String(item.firstSeen)) : '—')}
+          {item.status === 'expired'
+            ? metaCell("Fin d'accès", (item as any).expiration?.expires_at ? String((item as any).expiration.expires_at) : '—')
+            : metaCell('Dernière activité', last ? ago(String(last)) : '—')}
         </div>
-        {isDuplicate && <p className="mt-2 text-[12px] font-semibold text-[var(--mg-warning)]">Adresse MAC en double détectée.</p>}
+        {isDuplicate && <p className="mt-2.5 text-[12px] font-semibold text-[var(--mg-warning)]">Adresse MAC en double détectée.</p>}
         {susp && <p className="mt-1 text-[12px] font-semibold text-[var(--mg-warning)]">Partage de connexion suspect ({susp.level === 'high' ? 'élevé' : susp.level === 'medium' ? 'moyen' : 'faible'}).</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => onCopyMac(mac)} className="min-h-[36px] px-3 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[12px] font-bold text-[var(--mg-ink)]">Copier MAC</button>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => onCopyMac(mac)} className="inline-flex min-h-[40px] items-center px-4 rounded-full border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[13px] font-bold text-[var(--mg-ink)] hover:bg-[var(--mg-surface-hover)] hover:border-[var(--mg-border-strong)] transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">Copier MAC</button>
           <DeviceActionControls item={item} handlers={deviceHandlers} />
         </div>
       </article>
@@ -402,63 +485,65 @@ export function DevicesView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[20px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Appareils</p>
-          <p className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Gérez les appareils connectés, autorisés et retirés.</p>
-        </div>
-      </div>
 
       {ssidUsage.length > 0 && (
-        <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[12px] p-4" >
-          <div className="flex items-start justify-between gap-3">
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Occupation par réseau Wi-Fi</p>
-              <p className="mt-0.5 text-[12px] text-[var(--mg-ink-secondary)]">La box accepte au maximum {maxPerSsid} appareils autorisés par réseau (SSID). Retirez une entrée pour libérer une place.</p>
+              <h3 className="text-[15px] font-extrabold tracking-tight text-[var(--mg-ink)]">Occupation par réseau Wi-Fi</h3>
+              <p className="mt-0.5 text-[12.5px] text-[var(--mg-ink-secondary)]">Maximum {maxPerSsid} appareils autorisés par réseau sur la box. Retirez une entrée pour libérer une place.</p>
             </div>
-            <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]">{getDeviceStats(data).used}/{Math.max(1, data.limit.value)} global</span>
+            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[var(--mg-accent-soft)] border border-[var(--mg-accent-border)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--mg-accent)]">
+              <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+              {getDeviceStats(data).used}/{Math.max(1, data.limit.value)} global
+            </span>
           </div>
-          <div className="mt-3 space-y-3">
-            {ssidUsage.map((s) => {
-              const full = s.used >= maxPerSsid;
-              const pct = Math.max(0, Math.min(100, (s.used / maxPerSsid) * 100));
-              const ssidDevices = allowedList.filter((d) => d.ssid === s.ssid);
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ssidUsage.map((x) => {
+              const full = x.used >= maxPerSsid;
+              const pct = Math.max(0, Math.min(100, (x.used / maxPerSsid) * 100));
+              const ssidDevices = allowedList.filter((d) => d.ssid === x.ssid);
               return (
-                <div key={s.ssid} className="min-w-0">
-                  <div className="flex items-center justify-between gap-3 text-[12px]">
-                    <p className="min-w-0 truncate font-semibold text-[var(--mg-ink)]">
-                      {s.name}{s.band ? <span className="text-[var(--mg-ink-muted)] font-medium"> · {s.band}</span> : null}
-                    </p>
-                    <span className={`shrink-0 font-extrabold ${full ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink-secondary)]'}`}>{s.used}/{maxPerSsid}</span>
+                <article key={x.ssid} className="min-w-0 rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-extrabold tracking-tight">{x.name}</p>
+                      {x.band && (
+                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[var(--mg-surface-subtle)] px-2 py-0.5 text-[11px] font-bold text-[var(--mg-ink-secondary)]">
+                          <Wifi className="w-3 h-3" aria-hidden="true" /> {x.band}
+                        </span>
+                      )}
+                    </div>
+                    <span className={`shrink-0 text-[24px] leading-none font-extrabold tracking-tight tabular-nums ${full ? 'text-[var(--mg-danger)]' : ''}`}>{x.used}<span className="text-[14px] font-bold text-[var(--mg-ink-muted)]">/{maxPerSsid}</span></span>
                   </div>
-                  <div className="mt-1 h-2 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden" aria-hidden="true">
+                  <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--mg-surface-subtle)]" aria-hidden="true">
                     <div className={`h-full rounded-full ${full ? 'bg-[var(--mg-danger)]' : 'bg-[var(--mg-accent)]'}`} style={{ width: `${pct}%` }} />
                   </div>
                   {full && (
-                    <p className="mt-1.5 text-[11px] font-semibold text-[var(--mg-danger)]">Limite atteinte sur ce réseau : retirez une entrée pour libérer une place.</p>
+                    <p className="mt-2 text-[11.5px] font-bold text-[var(--mg-danger)]">Limite atteinte : retirez une entrée pour libérer une place.</p>
                   )}
-                  {(ssidDevices.length > 0 || s.used > ssidDevices.length) && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(ssidDevices.length > 0 || x.used > ssidDevices.length) && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
                       {ssidDevices.map((d) => (
-                        <span key={`${s.ssid}-${d.mac}`} className="inline-flex items-center max-w-full min-h-[24px] px-2 rounded-full bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] text-[11px] text-[var(--mg-ink-secondary)]">
+                        <span key={`${x.ssid}-${d.mac}`} className="inline-flex items-center max-w-full min-h-[26px] px-2.5 rounded-full bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] text-[11.5px] font-semibold text-[var(--mg-ink-secondary)]">
                           <span className="truncate">{d.name || d.mac}</span>
                         </span>
                       ))}
-                      {s.used > ssidDevices.length && (
-                        <span className="inline-flex items-center min-h-[24px] px-2 rounded-full bg-[var(--mg-warning-soft)] border border-[rgba(245,158,11,0.25)] text-[11px] font-semibold text-[var(--mg-warning)]">
-                          +{s.used - ssidDevices.length} autre{s.used - ssidDevices.length > 1 ? 's' : ''} entrée{s.used - ssidDevices.length > 1 ? 's' : ''} sur la box
+                      {x.used > ssidDevices.length && (
+                        <span className="inline-flex items-center min-h-[26px] px-2.5 rounded-full bg-[var(--mg-warning-soft)] border border-[var(--mg-warning-border)] text-[11.5px] font-bold text-[var(--mg-warning)]">
+                          +{x.used - ssidDevices.length} autre{x.used - ssidDevices.length > 1 ? 's' : ''} entrée{x.used - ssidDevices.length > 1 ? 's' : ''} sur la box
                         </span>
                       )}
                     </div>
                   )}
-                </div>
+                </article>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 mg-scroll" role="tablist" aria-label="Filtrer les appareils">
         {tabs.map((t) => {
           const active = tab === t.id;
           return (
@@ -466,15 +551,17 @@ export function DevicesView({
               key={t.id}
               type="button"
               onClick={() => onTabChange(t.id)}
-              className={`w-full min-w-0 min-h-[42px] px-3 rounded-[10px] border text-[13px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+              role="tab"
+              aria-selected={active}
+              className={`shrink-0 min-h-[42px] px-4 rounded-full border text-[13px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
                 active
-                  ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-accent)]'
-                  : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] border-[var(--mg-border)] dark:border-[var(--mg-border)]'
+                  ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-primary)]'
+                  : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)] hover:text-[var(--mg-ink)] hover:border-[var(--mg-border-strong)]'
               }`}
               aria-pressed={active}
             >
               <span>{t.label}</span>
-              <span className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-[6px] text-[11px] font-bold ${active ? 'bg-white/20 text-white' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]'}`}>
+              <span className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]'}`}>
                 {t.count}
               </span>
             </button>
@@ -483,14 +570,14 @@ export function DevicesView({
       </div>
 
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--mg-ink-muted)]" aria-hidden="true" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--mg-ink-muted)] pointer-events-none" aria-hidden="true" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher par nom, MAC ou IP"
           aria-label="Rechercher un appareil"
-          className="w-full h-12 pl-11 pr-4 rounded-[10px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]"
+          className="w-full h-[52px] pl-12 pr-4 rounded-full bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]"
         />
       </div>
 
@@ -507,8 +594,11 @@ export function DevicesView({
 
 function EmptyCard({ text, onClear }: { text: string; onClear?: () => void }) {
   return (
-    <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[12px] p-6 text-center" >
-      <p className="text-[15px] font-bold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Aucun appareil trouvé</p>
+    <div className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-5 py-9 text-center">
+      <span className="mx-auto mb-3 inline-flex w-14 h-14 items-center justify-center rounded-full bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)]" aria-hidden="true">
+        <Search className="w-6 h-6" />
+      </span>
+      <p className="text-[15px] font-extrabold tracking-tight text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Aucun appareil trouvé</p>
       <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">{text}</p>
       {onClear && (
         <button type="button" onClick={onClear} className="mt-4 min-h-[44px] px-4 rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[13px] font-bold text-[var(--mg-accent)]">
@@ -651,7 +741,7 @@ export function FilteringView({
       </section>
 
       {/* 2. Contrôles de filtrage */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Contrôles de filtrage</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
@@ -710,7 +800,7 @@ export function FilteringView({
                 aria-pressed={shownPolicy === 'whitelist'}
                 disabled={!router.connected || pendingPolicy}
                 onClick={() => requestPolicy('whitelist')}
-                className={`min-h-[44px] rounded-[12px] px-2 py-2 text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`min-h-[44px] rounded-[9px] px-2 py-2 text-[13px] font-extrabold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   shownPolicy === 'whitelist'
                     ? 'bg-[var(--mg-primary)] text-white '
                     : 'bg-transparent text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-hover)]'
@@ -726,7 +816,7 @@ export function FilteringView({
                 aria-pressed={shownPolicy === 'blacklist'}
                 disabled={!router.connected || pendingPolicy}
                 onClick={() => requestPolicy('blacklist')}
-                className={`min-h-[44px] rounded-[12px] px-2 py-2 text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`min-h-[44px] rounded-[9px] px-2 py-2 text-[13px] font-extrabold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   shownPolicy === 'blacklist'
                     ? 'bg-[var(--mg-primary)] text-white '
                     : 'bg-transparent text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-hover)]'
@@ -746,7 +836,7 @@ export function FilteringView({
       </section>
 
       {/* 3. Places utilisées par réseau Wi-Fi */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Places utilisées par réseau Wi-Fi</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
@@ -831,7 +921,7 @@ export function FilteringView({
       </section>
 
       {/* Infos de la box (absorbées depuis Infos routeur) */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <button
           type="button"
           aria-expanded={showBoxInfo}

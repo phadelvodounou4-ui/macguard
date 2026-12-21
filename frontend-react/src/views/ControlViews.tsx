@@ -743,7 +743,7 @@ export function MonitoringView({
       </div>
 
       {/* 2. Moteur de surveillance */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Moteur de surveillance</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Vérification périodique automatique</p>
@@ -769,7 +769,7 @@ export function MonitoringView({
       </section>
 
       {/* 3. Session avec la box */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Session avec la box</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Communication locale d'administration</p>
@@ -790,7 +790,7 @@ export function MonitoringView({
       </section>
 
       {/* 4. Source du trafic */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Source du trafic</h2>
           {!trafficAvailable && (
@@ -828,7 +828,7 @@ export function MonitoringView({
       </section>
 
       {/* 5. Alerte de consommation élevée */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Alerte de consommation élevée</h2>
         </div>
@@ -861,7 +861,7 @@ export function MonitoringView({
       </section>
 
       {/* 6. Partage de connexion suspect */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -1050,7 +1050,7 @@ export function MonitoringView({
       </section>
 
       {/* 7. Consommation par appareil */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Consommation par appareil</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Source : {trafficSourceLabel.toLowerCase()}</p>
