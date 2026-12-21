@@ -88,8 +88,8 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
     iconBg: string;
     iconColor: string;
   }> = [
-    { view: 'decouverte', title: 'Connecter', desc: 'Appairer un appareil', icon: Search, iconBg: '#eef2ff', iconColor: '#4338ca' },
-    { view: 'programmations', title: 'Programmations', desc: 'Accès temporaires', icon: Calendar, iconBg: '#eef2ff', iconColor: '#4338ca' },
+    { view: 'decouverte', title: 'Connecter', desc: 'Appairer', icon: Search, iconBg: '#eef2ff', iconColor: '#4338ca' },
+    { view: 'programmations', title: 'Programmations', desc: 'Accès limités', icon: Calendar, iconBg: '#eef2ff', iconColor: '#4338ca' },
     { view: 'filtrage', title: 'Filtrage MAC', desc: 'Règles de la box', icon: Shield, iconBg: '#ecfdf5', iconColor: '#047857' },
     { view: 'surveillance', title: 'Surveillance', desc: 'Activité en direct', icon: Activity, iconBg: '#ecfdf5', iconColor: '#047857' },
     { view: 'historique', title: 'Historique', desc: 'Actions passées', icon: Clock, iconBg: '#fff7ed', iconColor: '#b45309' },
@@ -222,7 +222,7 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
                 key={item.view}
                 type="button"
                 onClick={() => navigate(item.view)}
-                className="bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] rounded-[16px] px-3 py-2.5 min-h-[64px] flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+                className="bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] rounded-[16px] px-3 py-2.5 min-h-[72px] flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
                 style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}
               >
                 <span
@@ -232,8 +232,8 @@ export function DashboardView({ data, navigate, openAdd }: ViewProps) {
                   <Icon className="w-6 h-6" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] leading-tight truncate">{item.title}</span>
-                  <span className="block text-[12px] text-[#4b5563] leading-tight mt-0.5 truncate">{item.desc}</span>
+                  <span className="block text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] leading-tight break-words [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden">{item.title}</span>
+                  <span className="block text-[12px] text-[#4b5563] leading-tight mt-0.5 break-words [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden">{item.desc}</span>
                 </span>
               </button>
             );
@@ -727,7 +727,7 @@ export function FilteringView({
   };
 
   return (
-    <div className="space-y-4 pb-24 lg:pb-8 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
       {!router.connected && (
         <div
           className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-[16px] border border-[#fecaca] bg-[#fef2f2] p-4 text-[#991b1b]"

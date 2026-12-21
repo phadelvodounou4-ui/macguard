@@ -558,3 +558,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .mg-login-enter, .mg-shake { animation: none !important; }
 }
+
+.mg-topbar-safe {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+}
+@media (display-mode: standalone) {
+  .mg-topbar-safe {
+    padding-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 28px) !important;
+  }
+}

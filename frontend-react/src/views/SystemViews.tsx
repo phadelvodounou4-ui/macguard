@@ -253,7 +253,7 @@ export function SecurityView({
   ];
 
   return (
-    <div className="space-y-4 pb-24 lg:pb-8 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
       <p className="text-[13px] leading-snug text-[#4b5563] break-words">
         Vérifiez la posture de sécurité de MacGuard et gérez l'accès à la session d'administration.
       </p>
@@ -1138,7 +1138,7 @@ export function SettingsView({
 
   return (
     <div
-      className="space-y-4 pb-24 lg:pb-8 max-w-[760px] mx-auto"
+      className="space-y-4 pb-4 max-w-[760px] mx-auto"
       style={{ fontFamily: 'Manrope, sans-serif' }}
     >
       {/* 1. Résumé des limites */}

@@ -671,7 +671,7 @@ export function MonitoringView({
   };
 
   return (
-    <div className="space-y-4 pb-24 lg:pb-8 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
       {/* 1. Vue d'ensemble */}
       <div className="grid grid-cols-2 gap-[10px]">
         <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-3 min-w-0">

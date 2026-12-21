@@ -115,6 +115,8 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Système',
     items: [
       { id: 'parametres', label: 'Paramètres', Icon: Settings },
+      { id: 'securite', label: 'Utilisateurs & sécurité', Icon: Shield },
+      { id: 'diagnostic', label: 'Diagnostic', Icon: Activity },
     ],
   },
 ];
@@ -1271,7 +1273,7 @@ export default function App() {
       {/* Espace de travail principal */}
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 bg-white dark:bg-[var(--mg-surface)] border-b border-[#e5e7eb] dark:border-[var(--mg-border)] px-4 py-3 flex items-center gap-2 sm:gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
+        <header className="mg-topbar-safe sticky top-0 z-30 bg-white dark:bg-[var(--mg-surface)] border-b border-[#e5e7eb] dark:border-[var(--mg-border)] px-4 pb-3 flex items-center gap-2 sm:gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
           <button
             type="button"
             onClick={() => setNavOpen(true)}
@@ -1365,7 +1367,7 @@ export default function App() {
         )}
 
         {/* Contenu de la vue */}
-        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-10 min-w-0">
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-5 sm:py-7 min-w-0" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>
           {view === 'tableau-de-bord' && <DashboardView {...sharedViewProps} />}
           {view === 'connectes' && <ConnectedView {...sharedViewProps} />}
           {view === 'autorises' && <AuthorizedView {...sharedViewProps} />}
@@ -1446,45 +1448,6 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Navigation mobile inférieure */}
-      <nav
-        aria-label="Navigation rapide mobile"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 bg-white dark:bg-[var(--mg-surface)] border-t border-[#e5e7eb] dark:border-[var(--mg-border)] px-2 pt-1.5 pb-2.5"
-        style={{ fontFamily: 'Manrope, sans-serif' }}
-      >
-        {(
-          [
-            ['tableau-de-bord', 'Accueil', LayoutDashboard],
-            ['connectes', 'Connectés', Wifi],
-            ['autorises', 'Autorisés', CheckCircle2],
-            ['decouverte', 'Connecter', Search],
-          ] as Array<[ViewId, string, React.ComponentType<{ className?: string }>]>
-        ).map(([id, label, Icon]) => {
-          const active = view === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => navigate(id)}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[52px] rounded-[14px] text-[11px] cursor-pointer transition-colors ${
-                active ? 'bg-[#eef2ff] dark:bg-[var(--mg-accent-soft)] text-[#4338ca] dark:text-[var(--mg-accent)] font-extrabold' : 'text-[#4b5563] dark:text-[var(--mg-ink-secondary)] font-medium'
-              }`}
-              aria-current={active ? 'page' : undefined}
-            >
-              <Icon className="w-[22px] h-[22px]" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setNavOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 min-h-[52px] rounded-[14px] text-[11px] font-medium text-[#4b5563] dark:text-[var(--mg-ink-secondary)] cursor-pointer"
-        >
-          <Menu className="w-[22px] h-[22px]" />
-          <span>Menu</span>
-        </button>
-      </nav>
 
       {/* Modales */}
       <AddDeviceModal
