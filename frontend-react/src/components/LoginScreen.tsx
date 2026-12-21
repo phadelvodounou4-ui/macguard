@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Eye, EyeOff, KeyRound, Lock, Router, Server, Shield, User, Wifi } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, Info, KeyRound, Lock, Router, Server, Shield, User, Wifi } from 'lucide-react';
 
 /** Nettoie l'adresse saisie : ajoute http:// si besoin, retire le / final. */
 export function normalizeServerUrl(raw: string): string {
@@ -35,46 +35,7 @@ function validateServerUrl(
   return { ok: true, url: value, message: '', warning: '' };
 }
 
-function getUrlFormatWarning(raw: string): string {
-  const value = String(raw || '').trim();
-  if (!value) return '';
-  const normalized = normalizeServerUrl(value);
-  try {
-    const parsed = new URL(normalized);
-    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
-      return "Le format de l'adresse semble incorrect. Exemple : http://192.168.100.1";
-    }
-  } catch {
-    return "Le format de l'adresse semble incorrect. Exemple : http://192.168.100.1";
-  }
-  return '';
-}
-
-function getErrorSuggestion(message: string): string {
-  const m = (message || '').toLowerCase();
-  if (!m) return '';
-  if (
-    m.includes('joindre') ||
-    m.includes('délai') ||
-    m.includes('timeout') ||
-    m.includes('réseau') ||
-    m.includes('connect') ||
-    m.includes('host')
-  ) {
-    return "Vérifiez que le téléphone est connecté au Wi-Fi de la box et que l'adresse est correcte.";
-  }
-  if (
-    m.includes('authent') ||
-    m.includes('mot de passe') ||
-    m.includes('identifiant') ||
-    m.includes('session') ||
-    m.includes('connecté ailleurs') ||
-    m.includes('administrateur')
-  ) {
-    return "Vérifiez les identifiants. Si une autre session administrateur est ouverte (PC/navigateur), déconnectez-la d'abord.";
-  }
-  return '';
-}
+const SINGLE_ADMIN_MSG = "La box n'accepte qu'une seule connexion administrateur à la fois : si vous êtes connecté ailleurs (navigateur/PC), déconnectez-vous d'abord.";
 
 export function LoginScreen({
   onLogin,
@@ -105,7 +66,10 @@ export function LoginScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editAddress, setEditAddress] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [rememberInfoOpen, setRememberInfoOpen] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
 
   const serverRef = useRef<HTMLInputElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
@@ -116,8 +80,15 @@ export function LoginScreen({
   useEffect(() => { setPassword(routerPassword); }, [routerPassword]);
   useEffect(() => { setRemember(rememberPassword); }, [rememberPassword]);
 
-  const urlWarning = standalone ? getUrlFormatWarning(server) : '';
-  const suggestion = getErrorSuggestion(error);
+  const fail = (msg: string, focus?: 'server' | 'username' | 'password') => {
+    setError(msg);
+    setShakeKey((k) => k + 1);
+    window.setTimeout(() => {
+      if (focus === 'server') serverRef.current?.focus();
+      else if (focus === 'username') usernameRef.current?.focus();
+      else passwordRef.current?.focus();
+    }, 0);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,32 +98,21 @@ export function LoginScreen({
     if (standalone) {
       const check = validateServerUrl(server, true);
       if (!server.trim()) {
-        setError(check.message);
-        serverRef.current?.focus();
+        fail(check.message, 'server');
+        setEditAddress(true);
         return;
       }
-      // Avertissement de format seulement (pas bloquant) sauf URL vraiment inutilisable.
-      if (check.url) {
-        target = check.url;
-        setServer(check.url);
-      } else {
-        target = normalizeServerUrl(server);
-      }
+      target = check.url || normalizeServerUrl(server);
+      if (check.url) setServer(check.url);
 
       if (!username.trim()) {
-        setError("Saisissez l'identifiant administrateur de la box.");
-        usernameRef.current?.focus();
+        fail("Saisissez l'identifiant administrateur de la box.", 'username');
         return;
       }
     }
 
     if (!password.trim()) {
-      setError(
-        standalone
-          ? "Saisissez le mot de passe administrateur de la box."
-          : "Saisissez le mot de passe de l'interface.",
-      );
-      passwordRef.current?.focus();
+      fail(standalone ? "Saisissez le mot de passe administrateur de la box." : "Saisissez le mot de passe de l'interface.", 'password');
       return;
     }
 
@@ -163,263 +123,296 @@ export function LoginScreen({
       if (!remember) setPassword('');
     } catch (err) {
       const msg = err instanceof Error && err.message ? err.message : 'Connexion impossible.';
-      setError(msg);
-      // Focus sur le champ le plus pertinent.
       const lower = msg.toLowerCase();
-      if (lower.includes('adresse') || lower.includes('joindre') || lower.includes('url')) {
-        serverRef.current?.focus();
-      } else {
-        passwordRef.current?.focus();
-      }
+      fail(msg, lower.includes('adresse') || lower.includes('joindre') || lower.includes('url') ? 'server' : 'password');
+      if (lower.includes('adresse') || lower.includes('joindre') || lower.includes('url')) setEditAddress(true);
     } finally {
       setBusy(false);
     }
   };
 
+  const addressDisplay = server || 'http://192.168.100.1';
+
   return (
     <div
-      className="min-h-screen bg-[#f4f5fb] text-[#111827] px-4 py-6 sm:py-10"
-      style={{ fontFamily: 'Manrope, sans-serif', paddingTop: 'max(1.5rem, env(safe-area-inset-top))', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+      className="min-h-[100dvh] bg-[#f4f5fb] text-[#111827] flex flex-col overflow-hidden"
+      style={{
+        fontFamily: 'Manrope, sans-serif',
+        paddingTop: 'max(16px, env(safe-area-inset-top))',
+        paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
+      }}
     >
-      <div className="mx-auto w-full max-w-[520px]">
-        {/* 1. En-tête */}
-        <header className="mb-5 sm:mb-6">
-          <div className="flex items-center justify-between gap-3 mb-5">
-            <div className="flex items-center gap-3 min-w-0">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[320px]"
+        style={{ background: 'radial-gradient(ellipse 70% 60% at 50% 0%, rgba(99,91,240,0.18) 0%, rgba(244,245,251,0) 100%)' }}
+      />
+
+      <div className="relative flex-1 flex flex-col justify-center px-5 py-4">
+        <div className="mx-auto w-full max-w-[390px]">
+          {/* 1. Logo */}
+          <div className="text-center mb-4">
+            <div className="flex justify-center mb-2.5">
               <span
-                className="inline-flex items-center justify-center w-12 h-12 rounded-[14px] shrink-0"
-                style={{ background: 'linear-gradient(135deg, #5b5bd6 0%, #4338ca 100%)', boxShadow: '0 8px 18px rgba(67,56,202,0.28)' }}
+                className="inline-flex items-center justify-center w-14 h-14 rounded-[16px]"
+                style={{ background: 'linear-gradient(135deg, #5b4ff0 0%, #4338ca 100%)', boxShadow: '0 10px 24px rgba(67,56,202,0.30)' }}
               >
-                <Shield className="w-6 h-6 text-white" aria-hidden="true" />
+                <Shield className="w-7 h-7 text-white" aria-hidden="true" />
               </span>
-              <span className="text-[20px] font-extrabold tracking-[-0.01em] text-[#111827]">MacGuard</span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eef2ff] border border-[#c7d2fe] text-[#4338ca] text-[12px] font-extrabold shrink-0">
-              <Lock className="w-3 h-3" aria-hidden="true" />
-              Accès sécurisé
-            </span>
+            <p className="text-[20px] font-extrabold tracking-[-0.01em] text-[#111827]">MacGuard</p>
+            <h1 className="mt-3 text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[#111827]">
+              {standalone ? 'Connexion à votre box' : 'Connexion à MacGuard'}
+            </h1>
+            <p className="mt-1.5 text-[13px] leading-snug text-[#6b7280]">
+              {standalone ? 'Connectez-vous au routeur depuis ce téléphone.' : "Accédez à la console d'administration."}
+            </p>
           </div>
 
-          <h1 className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[#111827]">
-            {standalone ? 'Connexion à votre box' : 'Connexion à MacGuard'}
-          </h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#4b5563] break-words">
-            {standalone
-              ? "Saisissez l'adresse de votre box et vos identifiants administrateur. MacGuard se connecte directement au routeur depuis ce téléphone, sans PC."
-              : "Saisissez votre mot de passe administrateur pour ouvrir la console de gestion Wi-Fi."}
-          </p>
-        </header>
-
-        {notice && (
-          <div
-            role="status"
-            className="mb-4 rounded-[16px] border border-[#e5e7eb] bg-white px-4 py-3 text-[13px] font-medium text-[#4b5563] leading-relaxed shadow-[0_1px_2px_rgba(17,24,39,0.04)]"
+          {/* 3. Carte */}
+          <section
+            key={shakeKey}
+            className={`mg-login-enter rounded-[28px] border border-[#e9eaf2] bg-white p-6 ${error ? 'mg-shake' : ''}`}
+            style={{ boxShadow: '0 18px 50px rgba(17,24,39,0.08), 0 2px 8px rgba(17,24,39,0.04)' }}
           >
-            {notice}
-          </div>
-        )}
+            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+              {standalone && (
+                <div>
+                  {!editAddress ? (
+                    <div className="flex items-center justify-between gap-3 min-h-[44px] px-1">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-8 h-8 rounded-[10px] bg-[#f4f5fb] text-[#6b7280] flex items-center justify-center shrink-0">
+                          <Server className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                        <span className="text-[13px] font-mono text-[#4b5563] truncate">{addressDisplay}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setEditAddress(true); window.setTimeout(() => serverRef.current?.focus(), 0); }}
+                        className="shrink-0 text-[13px] font-bold text-[#4338ca] px-2 py-2 rounded-[10px] hover:bg-[#eef2ff] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+                      >
+                        Modifier
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor="mg-login-server" className="block text-[13px] font-bold text-[#374151]">Adresse de la box</label>
+                        <button type="button" onClick={() => setEditAddress(false)} className="text-[12px] font-semibold text-[#6b7280] px-1 py-1 cursor-pointer">OK</button>
+                      </div>
+                      <div className="relative">
+                        <Server className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#9ca3af]" aria-hidden="true" />
+                        <input
+                          ref={serverRef}
+                          id="mg-login-server"
+                          type="url"
+                          inputMode="url"
+                          value={server}
+                          onChange={(e) => { setServer(e.target.value); if (error) setError(''); }}
+                          placeholder="http://192.168.100.1"
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          disabled={busy}
+                          className="w-full h-[56px] rounded-[16px] border border-[#e5e7eb] bg-white pl-11 pr-4 text-[14px] font-mono text-[#111827] placeholder:text-[#9ca3af] outline-none transition-all duration-150 focus:border-[#4338ca] focus:ring-4 focus:ring-[#4338ca]/10 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
-        {/* 2. Formulaire */}
-        <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] p-4 sm:p-5">
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {standalone && (
-              <>
-                <div className="space-y-1.5">
-                  <label htmlFor="mg-login-server" className="block text-[14px] font-extrabold text-[#111827]">
-                    Adresse de la box (routeur)
-                  </label>
-                  <div className="relative">
-                    <Server className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#6b7280]" aria-hidden="true" />
-                    <input
-                      ref={serverRef}
-                      id="mg-login-server"
-                      type="url"
-                      inputMode="url"
-                      value={server}
-                      onChange={(e) => { setServer(e.target.value); if (error) setError(''); }}
-                      placeholder="http://192.168.100.1"
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      disabled={busy}
-                      aria-invalid={urlWarning ? true : undefined}
-                      aria-describedby="mg-login-server-help"
-                      className={`w-full h-[52px] rounded-[14px] border bg-white pl-11 pr-3.5 text-[15px] font-mono text-[#111827] placeholder:text-[#9ca3af] outline-none transition-colors disabled:bg-[#f9fafb] disabled:text-[#6b7280] ${
-                        urlWarning
-                          ? 'border-[#f59e0b] focus:border-[#d97706] focus:ring-2 focus:ring-[#f59e0b]/15'
-                          : 'border-[#e5e7eb] focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15'
-                      }`}
-                    />
+              <div className="space-y-1.5">
+                <label htmlFor="mg-login-username" className="block text-[13px] font-bold text-[#374151]">
+                  {standalone ? 'Identifiant' : "Identifiant"}
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#9ca3af]" aria-hidden="true" />
+                  <input
+                    ref={usernameRef}
+                    id="mg-login-username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => { setUsername(e.target.value); if (error) setError(''); }}
+                    placeholder="Identifiant administrateur"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoFocus={standalone ? !routerUsername : false}
+                    disabled={busy}
+                    className="w-full h-[56px] rounded-[16px] border border-[#e5e7eb] bg-white pl-11 pr-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] outline-none transition-all duration-150 focus:border-[#4338ca] focus:ring-4 focus:ring-[#4338ca]/10 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="mg-login-password" className="block text-[13px] font-bold text-[#374151]">
+                  Mot de passe
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#9ca3af]" aria-hidden="true" />
+                  <input
+                    ref={passwordRef}
+                    id="mg-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => { setPassword(e.target.value); if (error) setError(''); }}
+                    placeholder="Mot de passe"
+                    autoComplete="current-password"
+                    autoFocus={standalone ? (Boolean(routerUsername) && !routerPassword) : true}
+                    disabled={busy}
+                    className="w-full h-[56px] rounded-[16px] border border-[#e5e7eb] bg-white pl-11 pr-12 text-[15px] text-[#111827] placeholder:text-[#9ca3af] outline-none transition-all duration-150 focus:border-[#4338ca] focus:ring-4 focus:ring-[#4338ca]/10 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    aria-pressed={showPassword}
+                    disabled={busy}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-[12px] text-[#6b7280] hover:bg-[#f4f5fb] hover:text-[#111827] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+
+              {standalone && (
+                <div className="flex items-center justify-between gap-3 min-h-[44px] py-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[13px] font-medium text-[#374151]">Se souvenir du mot de passe</span>
+                    <button
+                      type="button"
+                      aria-label="Informations sur la mémorisation du mot de passe"
+                      onClick={() => setRememberInfoOpen(true)}
+                      className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#6b7280] hover:bg-[#f4f5fb] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+                    >
+                      <Info className="w-4 h-4" aria-hidden="true" />
+                    </button>
                   </div>
-                  <p id="mg-login-server-help" className={`text-[12.5px] leading-snug break-words ${urlWarning ? 'text-[#b45309]' : 'text-[#4b5563]'}`}>
-                    {urlWarning || "Souvent 192.168.100.1. À trouver sous la box ou dans les documents de l'opérateur."}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={remember}
+                    aria-label="Se souvenir du mot de passe"
+                    onClick={() => setRemember((v) => !v)}
+                    disabled={busy}
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border px-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 disabled:opacity-60 ${
+                      remember ? 'bg-[#4338ca] border-[#4338ca]' : 'bg-[#d1d5db] border-[#c4c9d4]'
+                    }`}
+                  >
+                    <span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${remember ? 'translate-x-5' : 'translate-x-0'}`} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {standalone && (
+                <div className="flex items-start gap-2 rounded-[12px] bg-[#fffbeb] border border-[#fde68a] px-3 py-2.5">
+                  <AlertIcon className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" aria-hidden="true" />
+                  <p className="text-[11.5px] leading-snug text-[#92400e] break-words">
+                    <span className="font-bold">Une seule connexion admin à la fois :</span> déconnectez-vous du PC avant.
                   </p>
                 </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="mg-login-username" className="block text-[14px] font-extrabold text-[#111827]">
-                    Identifiant administrateur de la box
-                  </label>
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#6b7280]" aria-hidden="true" />
-                    <input
-                      ref={usernameRef}
-                      id="mg-login-username"
-                      type="text"
-                      value={username}
-                      onChange={(e) => { setUsername(e.target.value); if (error) setError(''); }}
-                      placeholder="Identifiant administrateur"
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      autoFocus={!routerUsername}
-                      disabled={busy}
-                      className="w-full h-[52px] rounded-[14px] border border-[#e5e7eb] bg-white pl-11 pr-3.5 text-[15px] text-[#111827] placeholder:text-[#9ca3af] outline-none transition-colors focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div className="space-y-1.5">
-              <label htmlFor="mg-login-password" className="block text-[14px] font-extrabold text-[#111827]">
-                {standalone ? 'Mot de passe administrateur de la box' : "Mot de passe de l'interface"}
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#6b7280]" aria-hidden="true" />
-                <input
-                  ref={passwordRef}
-                  id="mg-login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); if (error) setError(''); }}
-                  placeholder={standalone ? 'Mot de passe administrateur de la box' : 'Votre mot de passe'}
-                  autoComplete="current-password"
-                  autoFocus={!standalone || (Boolean(routerUsername) && !routerPassword)}
-                  disabled={busy}
-                  className="w-full h-[52px] rounded-[14px] border border-[#e5e7eb] bg-white pl-11 pr-12 text-[15px] text-[#111827] placeholder:text-[#9ca3af] outline-none transition-colors focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                  aria-pressed={showPassword}
-                  disabled={busy}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-[10px] text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
-                </button>
-              </div>
-            </div>
-
-            {standalone && (
-              <div className="space-y-1">
-                <label className="flex items-start gap-3 min-h-[44px] py-1 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                    disabled={busy}
-                    className="mt-0.5 h-6 w-6 rounded-[6px] border-[#9ca3af] accent-[#4338ca] shrink-0"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-[14px] font-semibold text-[#111827]">Se souvenir du mot de passe sur cet appareil</span>
-                    <span className="block mt-0.5 text-[12.5px] leading-snug text-[#4b5563]">
-                      Pratique pour vous reconnecter plus vite. À éviter sur un téléphone partagé. L'identifiant est toujours mémorisé ; le mot de passe seulement si vous cochez cette option.
-                    </span>
-                  </span>
-                </label>
-              </div>
-            )}
-
-            {standalone && (
-              <div className="flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e]">
-                <span className="w-8 h-8 rounded-[8px] bg-[#fef3c7] text-[#b45309] flex items-center justify-center shrink-0">
-                  <AlertIcon className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <p className="text-[13px] leading-snug break-words">
-                  <strong className="font-extrabold">Une seule connexion à la fois.</strong> La box n'accepte qu'une seule connexion administrateur à la fois : si vous êtes connecté ailleurs (navigateur/PC), déconnectez-vous d'abord.
-                </p>
-              </div>
-            )}
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-[14px] border border-[#fecaca] bg-[#fef2f2] p-3.5 text-[#991b1b]"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertIcon className="w-4 h-4 text-[#b91c1c] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <p className="text-[13px] leading-snug font-semibold break-words">{error}</p>
-                    {suggestion && (
-                      <p className="mt-1.5 text-[12.5px] leading-snug text-[#991b1b] break-words">{suggestion}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full min-h-[52px] inline-flex items-center justify-center gap-2.5 rounded-[14px] bg-[#4338ca] text-white text-[16px] font-extrabold px-4 py-3 shadow-[0_8px_18px_rgba(67,56,202,0.28)] transition-all duration-150 cursor-pointer hover:bg-[#3730a3] active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2"
-            >
-              {busy ? (
-                <span className="w-5 h-5 border-2 border-white/35 border-t-white rounded-full animate-spin" aria-hidden="true" />
-              ) : (
-                <Lock className="w-5 h-5" aria-hidden="true" />
               )}
-              <span>{busy ? 'Connexion en cours…' : 'Se connecter'}</span>
-            </button>
-          </form>
-        </section>
 
-        {/* 4. Avant de commencer */}
-        {standalone && (
-          <div className="mt-4 rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+              {error && (
+                <div role="alert" className="rounded-[14px] border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-[#991b1b]">
+                  <p className="text-[12.5px] leading-snug font-semibold break-words">{error}</p>
+                  <p className="mt-1.5 text-[11.5px] leading-snug text-[#991b1b] break-words">{SINGLE_ADMIN_MSG}</p>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full min-h-[56px] inline-flex items-center justify-center gap-2.5 rounded-[16px] text-white text-[16px] font-extrabold px-4 py-3 transition-all duration-150 cursor-pointer active:scale-[0.985] disabled:opacity-75 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2"
+                style={{ background: 'linear-gradient(135deg, #5b4ff0 0%, #4338ca 100%)', boxShadow: '0 10px 24px rgba(67,56,202,0.30)' }}
+              >
+                {busy ? (
+                  <span className="w-5 h-5 border-2 border-white/35 border-t-white rounded-full animate-spin" aria-hidden="true" />
+                ) : (
+                  <Lock className="w-[18px] h-[18px]" aria-hidden="true" />
+                )}
+                <span>{busy ? 'Connexion en cours…' : 'Se connecter'}</span>
+              </button>
+            </form>
+          </section>
+
+          <div className="mt-4 text-center">
             <button
               type="button"
-              aria-expanded={helpOpen}
-              aria-controls="mg-login-help"
-              onClick={() => setHelpOpen((v) => !v)}
-              className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left cursor-pointer hover:bg-[#f9fafb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4338ca]"
+              onClick={() => setHelpOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-[#6b7280] hover:text-[#4338ca] cursor-pointer rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
             >
-              <span className="text-[14px] font-extrabold text-[#111827]">Avant de commencer</span>
-              <ChevronDown className={`w-5 h-5 text-[#4b5563] shrink-0 transition-transform ${helpOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              Besoin d'aide ?
             </button>
-            {helpOpen && (
-              <div id="mg-login-help" className="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3 border-t border-[#eef0f5]">
-                <div className="flex items-start gap-3 pt-3">
-                  <span className="w-8 h-8 rounded-[8px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
-                    <Wifi className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <p className="text-[13px] leading-snug text-[#4b5563] pt-1.5 break-words">Connectez ce téléphone au Wi-Fi de la box.</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-[8px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
-                    <KeyRound className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <p className="text-[13px] leading-snug text-[#4b5563] pt-1.5 break-words">Entrez l'adresse de la box, puis l'identifiant et le mot de passe administrateur.</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-[8px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
-                    <Router className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <p className="text-[13px] leading-snug text-[#4b5563] pt-1.5 break-words">Si Android le demande, autorisez l'accès au réseau local.</p>
-                </div>
-              </div>
-            )}
           </div>
-        )}
+        </div>
+      </div>
 
-        {!standalone && (
-          <p className="mt-4 text-[12.5px] font-medium text-[#4b5563] text-center leading-relaxed">
-            Mot de passe oublié ? Vérifiez <code className="px-1.5 py-0.5 rounded-[6px] bg-[#f3f4f6] text-[#111827] font-mono text-[11.5px]">WEB_PASSWORD</code> dans le fichier <code className="px-1.5 py-0.5 rounded-[6px] bg-[#f3f4f6] text-[#111827] font-mono text-[11.5px]">.env</code>.
+      {/* Bottom sheet: aide */}
+      {helpOpen && (
+        <BottomSheet title="Besoin d'aide ?" onClose={() => setHelpOpen(false)}>
+          <div className="space-y-3">
+            <HelpRow icon={<Wifi className="w-4 h-4" aria-hidden="true" />} text="Connectez ce téléphone au Wi-Fi de la box." />
+            <HelpRow icon={<KeyRound className="w-4 h-4" aria-hidden="true" />} text="Entrez l'adresse de la box, puis l'identifiant et le mot de passe administrateur." />
+            <HelpRow icon={<Router className="w-4 h-4" aria-hidden="true" />} text="Si Android le demande, autorisez l'accès au réseau local." />
+          </div>
+        </BottomSheet>
+      )}
+
+      {/* Bottom sheet: info mémorisation */}
+      {rememberInfoOpen && (
+        <BottomSheet title="Se souvenir du mot de passe" onClose={() => setRememberInfoOpen(false)}>
+          <p className="text-[14px] leading-relaxed text-[#4b5563]">
+            Pratique pour vous reconnecter plus vite. À éviter sur un téléphone partagé. L'identifiant est toujours mémorisé ; le mot de passe seulement si vous cochez cette option.
           </p>
-        )}
+        </BottomSheet>
+      )}
+    </div>
+  );
+}
+
+function HelpRow({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="w-8 h-8 rounded-[10px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">{icon}</span>
+      <p className="text-[13px] leading-snug text-[#4b5563] pt-1.5 break-words">{text}</p>
+    </div>
+  );
+}
+
+function BottomSheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B1120]/45 px-0 sm:px-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+      >
+        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h3 className="text-[17px] font-extrabold text-[#111827]">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-9 h-9 inline-flex items-center justify-center rounded-[10px] text-[#6b7280] hover:bg-[#f4f5fb] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+            aria-label="Fermer"
+          >
+            <ChevronDown className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+        {children}
       </div>
     </div>
   );
