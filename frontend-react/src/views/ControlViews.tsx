@@ -1,18 +1,24 @@
 import React, { useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   Ban,
   Calendar,
   Check,
+  CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   EyeOff,
   Inbox,
   Info,
+  Loader2,
+  LogOut,
   Minus,
   Pencil,
   Plus,
   Power,
+  Radio,
   RefreshCw,
   RotateCcw,
   Search,
@@ -599,17 +605,22 @@ export function SchedulesView({
 /* ------------------------------------------------------------------ 7. Surveillance */
 export function MonitoringView({
   data,
+  navigate,
   onRefresh,
   onRouterLogin,
   onRouterLogout,
   suspicionHandlers,
 }: ViewProps & {
   onRefresh: () => void;
-  onRouterLogin: () => void;
-  onRouterLogout: () => void;
+  onRouterLogin: () => Promise<{ ok: boolean; error?: string }> | void;
+  onRouterLogout: () => Promise<{ ok: boolean; error?: string }> | void;
   suspicionHandlers: SuspicionHandlers;
 }) {
   const [suspFilter, setSuspFilter] = useState<'active' | 'handled' | 'all'>('active');
+  const [routerBusy, setRouterBusy] = useState<'login' | 'logout' | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [showTtlInfo, setShowTtlInfo] = useState(false);
+
   const allSuspicions = data.tethering_suspicions || [];
   const activeSuspicions = getActiveSuspicions(allSuspicions);
   const handledSuspicions = allSuspicions.filter(
@@ -629,330 +640,503 @@ export function MonitoringView({
 
   const rows = Object.values(data.traffic).sort((a, b) => b.total_bytes - a.total_bytes);
   const maxTotal = Math.max(1, ...rows.map((r) => r.total_bytes));
+  const trafficAvailable = data.traffic_source === 'capture' || data.traffic_source === 'routeur';
+  const trafficSourceLabel =
+    data.traffic_source === 'capture'
+      ? 'Capture locale'
+      : data.traffic_source === 'routeur'
+        ? 'Compteurs de la box'
+        : 'Indisponible';
+  const alertCount = data.tethering.active ? 1 : 0;
+
+  const doLogin = async () => {
+    if (routerBusy || data.router.connected) return;
+    setRouterBusy('login');
+    try {
+      await onRouterLogin();
+    } finally {
+      setRouterBusy(null);
+    }
+  };
+
+  const doLogout = async () => {
+    if (routerBusy || !data.router.connected) return;
+    setRouterBusy('logout');
+    try {
+      await onRouterLogout();
+    } finally {
+      setRouterBusy(null);
+      setConfirmLogout(false);
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      <ViewHead
-        title="Surveillance réseau"
-        subtitle="Suivez l'état de la session routeur, la capture locale et la consommation par appareil."
-        actions={
-          <Button variant="secondary" onClick={onRefresh}>
-            <RefreshCw className="w-4 h-4" />
-            <span>Actualiser</span>
-          </Button>
-        }
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card title="Moteur de surveillance" subtitle="Vérification périodique automatique">
-          <KeyValueGrid
-            rows={[
-              {
-                label: 'État',
-                value: data.monitor.enabled ? (
-                  <SemanticText tone="success">Active</SemanticText>
-                ) : (
-                  <SemanticText tone="warning">Suspendue</SemanticText>
-                ),
-              },
-              {
-                label: 'Dernier passage',
-                value: data.monitor.last_run
-                  ? `${ago(data.monitor.last_run)} (${formatTime(data.monitor.last_run)})`
-                  : '—',
-              },
-              { label: 'Intervalle', value: `${data.monitor.interval} secondes` },
-              { label: 'Dernière erreur', value: data.monitor.last_error || 'Aucune' },
-            ]}
-          />
-        </Card>
-
-        <Card title="Session avec la box" subtitle="Communication locale d'administration">
-          <KeyValueGrid
-            rows={[
-              {
-                label: 'Connexion',
-                value: data.router.connected ? (
-                  <SemanticText tone="success">Ouverte</SemanticText>
-                ) : (
-                  <SemanticText tone="danger">Fermée</SemanticText>
-                ),
-              },
-              { label: 'Filtrage', value: data.router.filter.enabled ? 'Actif' : 'Inactif' },
-              { label: 'Réseaux lus', value: String(data.router.ssids.length) },
-            ]}
-          />
-          <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-[var(--mg-border)]">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={data.router.connected}
-              onClick={onRouterLogin}
-            >
-              <Power className="w-3.5 h-3.5" />
-              <span>Reconnecter</span>
-            </Button>
-            <Button
-              variant="danger-soft"
-              size="sm"
-              disabled={!data.router.connected}
-              onClick={onRouterLogout}
-            >
-              Déconnecter
-            </Button>
+    <div className="space-y-4 pb-24 lg:pb-8 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+      {/* 1. Vue d'ensemble */}
+      <div className="grid grid-cols-2 gap-[10px]">
+        <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-3 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-[8px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0">
+              <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+            <span className="text-[12px] font-medium text-[#4b5563] truncate">Moteur</span>
           </div>
-        </Card>
+          <div className="mt-2 flex items-center gap-2 min-w-0">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${data.monitor.enabled ? 'bg-[#10b981]' : 'bg-[#9ca3af]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${data.monitor.enabled ? 'text-[#047857]' : 'text-[#4b5563]'}`}>
+              {data.monitor.enabled ? 'Active' : 'Suspendue'}
+            </span>
+          </div>
+        </div>
 
-        <Card title="Source du trafic">
-          <KeyValueGrid
-            rows={[
-              {
-                label: 'Source active',
-                value:
-                  data.traffic_source === 'capture'
-                    ? 'Capture locale'
-                    : data.traffic_source === 'routeur'
-                      ? 'Compteurs de la box'
-                      : 'Indisponible',
-              },
-              { label: 'Appareils mesurés', value: String(rows.length) },
-              { label: 'Paquets analysés', value: data.capture.packets.toLocaleString('fr-FR'), mono: true },
-              {
-                label: 'Capture locale',
-                value: data.capture.running ? (
-                  <SemanticText tone="success">Active</SemanticText>
-                ) : (
-                  <SemanticText tone="muted">Inactive</SemanticText>
-                ),
-              },
-            ]}
-          />
-        </Card>
+        <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-3 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${data.router.connected ? 'bg-[#ecfdf5] text-[#047857]' : 'bg-[#fef2f2] text-[#b91c1c]'}`}>
+              <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+            <span className="text-[12px] font-medium text-[#4b5563] truncate">Session box</span>
+          </div>
+          <div className="mt-2 flex items-center gap-2 min-w-0">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${data.router.connected ? 'bg-[#10b981]' : 'bg-[#ef4444]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${data.router.connected ? 'text-[#047857]' : 'text-[#b91c1c]'}`}>
+              {data.router.connected ? 'Ouverte' : 'Fermée'}
+            </span>
+          </div>
+        </div>
 
-        <Card title="Alerte de consommation élevée">
-          {data.tethering.active ? (
-            <InlineAlert tone="warning" title={data.tethering.name || data.tethering.mac}>
-              {data.tethering.detail}
-            </InlineAlert>
-          ) : (
-            <div className="space-y-2">
-              <p className="mg-body">Aucune alerte de consommation en cours.</p>
-              <p className="mg-body-secondary">
-                Seuil configuré :{' '}
-                <span className="font-medium text-[var(--mg-ink)] mg-tabular">
-                  {data.heavy_usage_threshold_mb} Mo
-                </span>{' '}
-                par intervalle de surveillance (notification uniquement, sans coupure).
-              </p>
-            </div>
-          )}
-        </Card>
+        <div className={`rounded-[16px] border bg-white p-3 min-w-0 ${trafficAvailable ? 'border-[#e5e7eb]' : 'border-[#fde68a]'}`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${trafficAvailable ? 'bg-[#ecfdf5] text-[#047857]' : 'bg-[#fffbeb] text-[#b45309]'}`}>
+              <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+            <span className="text-[12px] font-medium text-[#4b5563] truncate">Source du trafic</span>
+          </div>
+          <div className="mt-2 flex items-center gap-2 min-w-0">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${trafficAvailable ? 'bg-[#10b981]' : 'bg-[#f59e0b]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${trafficAvailable ? 'text-[#047857]' : 'text-[#b45309]'}`}>
+              {trafficAvailable ? 'Disponible' : 'Indisponible'}
+            </span>
+          </div>
+        </div>
+
+        <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-3 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${alertCount > 0 ? 'bg-[#fef2f2] text-[#b91c1c]' : 'bg-[#ecfdf5] text-[#047857]'}`}>
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+            <span className="text-[12px] font-medium text-[#4b5563] truncate">Alertes conso.</span>
+          </div>
+          <div className="mt-2 flex items-center gap-2 min-w-0">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${alertCount > 0 ? 'bg-[#ef4444]' : 'bg-[#10b981]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${alertCount > 0 ? 'text-[#b91c1c]' : 'text-[#047857]'}`}>
+              {alertCount > 0 ? String(alertCount) : 'Aucune'}
+            </span>
+          </div>
+        </div>
       </div>
 
-      <Card
-        title={`Partage de connexion suspect (${activeSuspicions.length})`}
-        subtitle="Analyse comportementale 100 % locale dans l’application — sans lecture TTL ni matériel supplémentaire"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl<'active' | 'handled' | 'all'>
-              label="Filtrer les suspicions"
-              value={suspFilter}
-              onChange={setSuspFilter}
-              options={[
-                { value: 'active', label: `Actifs (${activeSuspicions.length})` },
-                { value: 'handled', label: `Traités (${handledSuspicions.length})` },
-                { value: 'all', label: `Tous (${allSuspicions.length})` },
-              ]}
-            />
-            <Button variant="secondary" size="sm" onClick={suspicionHandlers.onScan}>
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Analyser</span>
-            </Button>
+      {/* 2. Moteur de surveillance */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Moteur de surveillance</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Vérification périodique automatique</p>
+        </div>
+        <div className="px-4 sm:px-5">
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
+            <span className="text-[14px] text-[#4b5563]">Dernier passage</span>
+            <span className="text-[14px] font-extrabold text-[#111827] text-right break-words">
+              {data.monitor.last_run ? `${ago(data.monitor.last_run)} (${formatTime(data.monitor.last_run)})` : '—'}
+            </span>
           </div>
-        }
-      >
-        <div className="space-y-4">
-          <InlineAlert tone="info" title="Estimation sans TTL :">
-            Sur un téléphone seul avec une box Huawei, les paquets TTL ne sont pas accessibles. Ce score combine volume, écart à la médiane, profil mobile, ratio d’envoi et répétitions. Aucune coupure n’est appliquée sans votre confirmation.
-          </InlineAlert>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
+            <span className="text-[14px] text-[#4b5563]">Intervalle</span>
+            <span className="text-[14px] font-extrabold text-[#111827] text-right">{data.monitor.interval} secondes</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2">
+            <span className="text-[14px] text-[#4b5563]">Dernière erreur</span>
+            <span className={`text-[14px] font-extrabold text-right break-words ${data.monitor.last_error ? 'text-[#b91c1c]' : 'text-[#111827]'}`}>
+              {data.monitor.last_error || 'Aucune'}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Session avec la box */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Session avec la box</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Communication locale d'administration</p>
+        </div>
+        <div className="px-4 sm:px-5">
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
+            <span className="text-[14px] text-[#4b5563]">Filtrage</span>
+            <span className="text-[14px] font-extrabold text-[#111827]">{data.router.filter.enabled ? 'Actif' : 'Inactif'}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2">
+            <span className="text-[14px] text-[#4b5563]">Réseaux lus</span>
+            <span className="text-[14px] font-extrabold text-[#111827] mg-tabular">{data.router.ssids.length}</span>
+          </div>
+        </div>
+        <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-2">
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="primary"
+              size="lg"
+              disabled={data.router.connected || routerBusy !== null}
+              onClick={() => { void doLogin(); }}
+              className="w-full"
+              style={{ height: 44, borderRadius: 12 }}
+            >
+              {routerBusy === 'login' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Power className="w-4 h-4" aria-hidden="true" />}
+              <span>{routerBusy === 'login' ? 'Connexion…' : 'Reconnecter'}</span>
+            </Button>
+            <button
+              type="button"
+              disabled={!data.router.connected || routerBusy !== null}
+              onClick={() => setConfirmLogout(true)}
+              className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] text-[#b91c1c] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+              style={{ height: 44, borderRadius: 12 }}
+            >
+              {routerBusy === 'logout' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <LogOut className="w-4 h-4" aria-hidden="true" />}
+              <span>{routerBusy === 'logout' ? 'Déconnexion…' : 'Déconnecter'}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Source du trafic */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Source du trafic</h2>
+        </div>
+        <div className="px-4 sm:px-5">
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
+            <span className="text-[14px] text-[#4b5563]">Appareils mesurés</span>
+            <span className="text-[14px] font-extrabold text-[#111827] mg-tabular">{rows.length}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
+            <span className="text-[14px] text-[#4b5563]">Paquets analysés</span>
+            <span className="text-[14px] font-extrabold text-[#111827] mg-tabular">{data.capture.packets.toLocaleString('fr-FR')}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2">
+            <span className="text-[14px] text-[#4b5563]">Capture locale</span>
+            <span className={`text-[14px] font-extrabold ${data.capture.running ? 'text-[#047857]' : 'text-[#6b7280]'}`}>
+              {data.capture.running ? 'Active' : 'Inactive'}
+            </span>
+          </div>
+        </div>
+        {!trafficAvailable && (
+          <div className="px-4 sm:px-5 pb-4 sm:pb-5">
+            <div className="mt-1 flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e]">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-[13px] leading-snug break-words">
+                Aucune source de trafic : la consommation par appareil et la détection de partage ne peuvent pas être mesurées pour le moment.
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 5. Alerte de consommation élevée */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Alerte de consommation élevée</h2>
+        </div>
+        <div className="p-4 sm:p-5 space-y-3">
+          {data.tethering.active ? (
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-[#fecaca] bg-[#fef2f2] p-3.5 text-[#991b1b]">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-[14px] font-extrabold text-[#b91c1c] break-words">{data.tethering.name || data.tethering.mac}</p>
+                <p className="mt-1 text-[13px] leading-snug break-words">{data.tethering.detail}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-[#a7f3d0] bg-[#ecfdf5] p-3.5 text-[#065f46]">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-[13px] leading-snug font-semibold">Aucune alerte de consommation en cours.</p>
+            </div>
+          )}
+          <p className="text-[13px] leading-snug text-[#4b5563] break-words">
+            Seuil configuré : <span className="font-extrabold text-[#111827] mg-tabular">{data.heavy_usage_threshold_mb} Mo</span> par intervalle de surveillance (notification uniquement, sans coupure).{' '}
+            <button
+              type="button"
+              onClick={() => navigate('parametres')}
+              className="font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer"
+            >
+              Modifier le seuil
+            </button>
+          </p>
+        </div>
+      </section>
+
+      {/* 6. Partage de connexion suspect */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Partage de connexion suspect</h2>
+              <p className="mt-1 text-[13px] leading-snug text-[#4b5563] break-words">
+                Analyse comportementale 100 % locale dans l'application, sans lecture TTL ni matériel supplémentaire.
+              </p>
+            </div>
+            <span className="shrink-0 inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full bg-[#eef2ff] text-[#4338ca] border border-[#c7d2fe] text-[12px] font-extrabold">
+              {activeSuspicions.length}
+            </span>
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              { key: 'active' as const, label: 'Actifs', count: activeSuspicions.length },
+              { key: 'handled' as const, label: 'Traités', count: handledSuspicions.length },
+              { key: 'all' as const, label: 'Tous', count: allSuspicions.length },
+            ]).map((tab) => {
+              const active = suspFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSuspFilter(tab.key)}
+                  className={`min-h-[56px] rounded-[14px] border px-2 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 ${
+                    active
+                      ? 'bg-[#eef2ff] border-[#4338ca] border-[1.5px] text-[#4338ca]'
+                      : 'bg-white border-[#e5e7eb] text-[#4b5563] hover:bg-[#f9fafb]'
+                  }`}
+                >
+                  <span className={`text-[18px] leading-none font-extrabold mg-tabular ${active ? 'text-[#4338ca]' : 'text-[#111827]'}`}>{tab.count}</span>
+                  <span className={`text-[11px] font-semibold ${active ? 'text-[#4338ca]' : 'text-[#4b5563]'}`}>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={suspicionHandlers.onScan}
+            className="w-full bg-white border-[#d1d5db] text-[#4338ca]"
+            style={{ height: 44, borderRadius: 12 }}
+          >
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <span>Analyser</span>
+          </Button>
+
+          <div className="rounded-[14px] border border-[#bfdbfe] bg-[#eff6ff] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={showTtlInfo}
+              onClick={() => setShowTtlInfo((v) => !v)}
+              className="w-full flex items-center gap-2.5 px-3.5 py-3 text-left cursor-pointer"
+            >
+              <Info className="w-4 h-4 text-[#2563eb] shrink-0" aria-hidden="true" />
+              <span className="flex-1 min-w-0 text-[13px] font-bold text-[#1e40af]">Estimation sans TTL</span>
+              <ChevronDown className={`w-4 h-4 text-[#2563eb] shrink-0 transition-transform ${showTtlInfo ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {showTtlInfo && (
+              <div className="px-3.5 pb-3.5 pl-10">
+                <p className="text-[13px] leading-snug text-[#1e40af] break-words">
+                  Sur un téléphone seul avec une box Huawei, les paquets TTL ne sont pas accessibles. Ce score combine volume, écart à la médiane, profil mobile, ratio d'envoi et répétitions. Aucune coupure n'est appliquée sans votre confirmation.
+                </p>
+              </div>
+            )}
+          </div>
 
           {!detectionEnabled ? (
-            <p className="mg-body-secondary">
+            <p className="text-[13px] leading-snug text-[#4b5563]">
               La détection de partage est actuellement désactivée dans les paramètres.
             </p>
+          ) : !trafficAvailable ? (
+            <div className="rounded-[16px] border border-dashed border-[#d1d5db] bg-[#f9fafb] p-5 text-center">
+              <p className="text-[14px] font-extrabold text-[#111827]">Analyse indisponible</p>
+              <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">
+                Aucune source de trafic : impossible de détecter un partage pour le moment.
+              </p>
+            </div>
           ) : visibleSuspicions.length > 0 ? (
-            <div className="divide-y divide-[var(--mg-border)]">
+            <div className="space-y-3">
               {visibleSuspicions.map((s) => {
                 const risk = RISK_META[s.level];
                 const st = SUSPICION_STATUS_META[s.status];
                 const sample = (data.traffic as any)[s.mac] || (data.traffic as any)[s.mac.toUpperCase()];
-                const isHandled =
-                  s.status === 'quarantined' || s.status === 'blocked' || s.status === 'dismissed';
-
+                const isHandled = s.status === 'quarantined' || s.status === 'blocked' || s.status === 'dismissed';
+                const riskBadgeClass =
+                  s.level === 'high'
+                    ? 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]'
+                    : s.level === 'medium'
+                      ? 'bg-[#fffbeb] text-[#b45309] border-[#fde68a]'
+                      : 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]';
                 return (
-                  <div key={s.id} className="py-4 first:pt-0 last:pb-0 space-y-3">
+                  <article key={s.id} className="rounded-[16px] border border-[#e5e7eb] bg-[#f8f9ff] p-4 space-y-3 min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <span className="inline-flex items-center gap-1.5 text-[14.5px] font-bold text-[var(--mg-ink)]">
-                            <ShieldAlert
-                              className={`w-4 h-4 shrink-0 ${
-                                s.level === 'high'
-                                  ? 'text-[var(--mg-danger)]'
-                                  : s.level === 'medium'
-                                    ? 'text-[var(--mg-warning)]'
-                                    : 'text-[var(--mg-info)]'
-                              }`}
-                            />
-                            <span>{s.name}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[15px] font-extrabold text-[#111827] break-words">{s.name}</span>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${riskBadgeClass}`}>
+                            {risk.label} · {s.score}/100
                           </span>
-                          <span className="mg-mono text-[12px] text-[var(--mg-ink-muted)]">{s.mac}</span>
-                          {s.ip && (
-                            <span className="mg-mono text-[12px] text-[var(--mg-ink-muted)]">{s.ip}</span>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
-                          <SemanticText tone={risk.tone === 'muted' ? 'muted' : risk.tone}>
-                            Risque {risk.label} · {s.score}/100
-                          </SemanticText>
-                          <span aria-hidden="true" className="text-[var(--mg-ink-muted)]">·</span>
-                          <SemanticText tone={st.tone}>{st.label}</SemanticText>
-                          <span aria-hidden="true" className="text-[var(--mg-ink-muted)]">·</span>
-                          <span className="text-[var(--mg-ink-secondary)] mg-tabular">
-                            Total {formatBytes(s.totalBytes)}
-                            {sample ? ` (↓ ${formatBytes(sample.rx_bytes)} / ↑ ${formatBytes(sample.tx_bytes)})` : ''}
-                          </span>
-                          <span aria-hidden="true" className="text-[var(--mg-ink-muted)]">·</span>
-                          <span className="text-[var(--mg-ink-muted)] mg-tabular">
-                            Vu {ago(s.lastDetectedAt)}
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-[#e5e7eb] bg-white text-[11px] font-bold text-[#4b5563]">
+                            {st.label}
                           </span>
                         </div>
+                        <p className="mt-1 text-[12px] font-mono text-[#4b5563] break-all">{s.mac}{s.ip ? ` · ${s.ip}` : ''}</p>
+                        <p className="mt-1 text-[12.5px] text-[#4b5563] mg-tabular">
+                          Total {formatBytes(s.totalBytes)}
+                          {sample ? ` (↓ ${formatBytes(sample.rx_bytes)} / ↑ ${formatBytes(sample.tx_bytes)})` : ''}
+                          {' · '}Vu {ago(s.lastDetectedAt)}
+                        </p>
                       </div>
-                      <div className="w-32 shrink-0 pt-1">
-                        <div className="h-2 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${risk.barClass}`}
-                            style={{ width: `${Math.min(100, s.score)}%` }}
-                          />
+                      <div className="w-28 shrink-0 pt-1">
+                        <div className="h-2 rounded-full bg-[#e5e7eb] overflow-hidden">
+                          <div className={`h-full rounded-full transition-all duration-300 ${risk.barClass}`} style={{ width: `${Math.min(100, s.score)}%` }} />
                         </div>
                       </div>
                     </div>
 
                     {s.signals.length > 0 && (
-                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <ul className="grid grid-cols-1 gap-2">
                         {s.signals.map((sig) => (
-                          <li
-                            key={`${s.id}-${sig.code}`}
-                            className="px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] text-[12.5px] leading-snug"
-                          >
+                          <li key={`${s.id}-${sig.code}`} className="px-3 py-2 rounded-[12px] bg-white border border-[#e5e7eb] text-[12.5px] leading-snug">
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="font-semibold text-[var(--mg-ink)]">{sig.label}</span>
-                              <span className="mg-mono text-[11.5px] font-semibold text-[var(--mg-accent)]">
-                                +{sig.weight} pts
-                              </span>
+                              <span className="font-semibold text-[#111827]">{sig.label}</span>
+                              <span className="text-[11.5px] font-semibold text-[#4338ca]">+{sig.weight} pts</span>
                             </div>
-                            <p className="text-[var(--mg-ink-secondary)] mt-0.5">{sig.detail}</p>
+                            <p className="text-[#4b5563] mt-0.5 break-words">{sig.detail}</p>
                           </li>
                         ))}
                       </ul>
                     )}
 
-                    {s.note && (
-                      <p className="text-[12.5px] italic text-[var(--mg-ink-muted)]">Note : {s.note}</p>
-                    )}
+                    {s.note && <p className="text-[12.5px] italic text-[#6b7280]">Note : {s.note}</p>}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {!isHandled ? (
                         <>
                           <Button variant="secondary" size="sm" onClick={() => suspicionHandlers.onWarn(s)}>
-                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Avertir</span>
                           </Button>
                           <Button variant="warning-soft" size="sm" onClick={() => suspicionHandlers.onLimit(s)}>
-                            <Clock className="w-3.5 h-3.5" />
+                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Limiter 1 h</span>
                           </Button>
                           <Button variant="danger-soft" size="sm" onClick={() => suspicionHandlers.onQuarantine(s)}>
-                            <RotateCcw className="w-3.5 h-3.5" />
+                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Quarantaine</span>
                           </Button>
                           <Button variant="danger" size="sm" onClick={() => suspicionHandlers.onBlock(s)}>
-                            <Ban className="w-3.5 h-3.5" />
+                            <Ban className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Bloquer</span>
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => suspicionHandlers.onDismiss(s)}>
-                            <EyeOff className="w-3.5 h-3.5" />
+                            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Ignorer</span>
                           </Button>
                         </>
                       ) : (
                         <Button variant="ghost" size="sm" onClick={() => suspicionHandlers.onReopen(s)}>
-                          <RotateCcw className="w-3.5 h-3.5" />
+                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Rouvrir le suivi</span>
                         </Button>
                       )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-[16px] border border-dashed border-[#d1d5db] bg-[#f9fafb] p-5 text-center">
+              <p className="text-[14px] font-extrabold text-[#111827]">Aucun partage suspect détecté</p>
+              <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">
+                {suspFilter === 'active'
+                  ? 'Aucun appareil actif ne dépasse les seuils comportementaux configurés.'
+                  : 'Aucun élément dans cette catégorie.'}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 7. Consommation par appareil */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Consommation par appareil</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Source : {trafficSourceLabel.toLowerCase()}</p>
+        </div>
+        <div className="p-4 sm:p-5">
+          {rows.length > 0 ? (
+            <div className="space-y-3">
+              {rows.map((row) => {
+                const pct = Math.max(2, Math.round((row.total_bytes / maxTotal) * 100));
+                const label = nameByMac.get(row.mac) || row.mac;
+                return (
+                  <div key={row.mac} className="space-y-1.5 min-w-0">
+                    <div className="flex items-start justify-between gap-3 min-w-0">
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-[#111827] truncate">{label}</p>
+                        <p className="text-[11.5px] font-mono text-[#6b7280] break-all">{row.mac}</p>
+                      </div>
+                      <div className="shrink-0 text-right text-[12px] text-[#4b5563] mg-tabular">
+                        <p className="font-extrabold text-[#111827]">{formatBytes(row.total_bytes)}</p>
+                        <p>↓ {formatBytes(row.rx_bytes)} · ↑ {formatBytes(row.tx_bytes)}</p>
+                      </div>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#e5e7eb] overflow-hidden">
+                      <div className="h-full rounded-full bg-[#4338ca]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <EmptyState
-              title="Aucun partage suspect détecté"
-              text={
-                suspFilter === 'active'
-                  ? 'Aucun appareil actif ne dépasse les seuils comportementaux configurés.'
-                  : 'Aucun élément dans cette catégorie.'
-              }
-            />
+            <div className="rounded-[14px] border border-[#e5e7eb] bg-[#f9fafb] p-4">
+              <p className="text-[13px] leading-snug text-[#4b5563]">Aucun compteur de trafic disponible pour le moment.</p>
+            </div>
           )}
         </div>
-      </Card>
+      </section>
 
-      <Card
-        title="Consommation par appareil\"
-        subtitle={`Source : ${data.traffic_source === 'capture' ? 'capture locale' : data.traffic_source}`}
-      >
-        {rows.length > 0 ? (
-          <div className="divide-y divide-[var(--mg-border)]">
-            {rows.map((row) => {
-              const pct = Math.max(2, Math.round((row.total_bytes / maxTotal) * 100));
-              const label = nameByMac.get(row.mac) || row.mac;
-              return (
-                <div key={row.mac} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <div className="min-w-0">
-                      <span className="text-[13.5px] font-semibold text-[var(--mg-ink)]">{label}</span>
-                      <span className="mg-mono text-[11.5px] text-[var(--mg-ink-muted)] ml-2">
-                        {row.mac}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-[var(--mg-ink-secondary)] mg-tabular">
-                      <span>
-                        Reçu <strong className="font-medium text-[var(--mg-ink)]">{formatBytes(row.rx_bytes)}</strong>
-                      </span>
-                      <span>
-                        Envoyé <strong className="font-medium text-[var(--mg-ink)]">{formatBytes(row.tx_bytes)}</strong>
-                      </span>
-                      <span>
-                        Total <strong className="font-semibold text-[var(--mg-ink)]">{formatBytes(row.total_bytes)}</strong>
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[var(--mg-accent)]"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+      {/* Confirmation déconnexion box (bas d'écran) */}
+      {confirmLogout && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B1120]/55 px-0 sm:px-4" onClick={() => setConfirmLogout(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mg-surv-logout-title"
+            aria-describedby="mg-surv-logout-desc"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-[12px] bg-[#fef2f2] text-[#b91c1c] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 id="mg-surv-logout-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">Déconnecter la box ?</h3>
+                <p id="mg-surv-logout-desc" className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] break-words">
+                  La surveillance sera suspendue jusqu’à votre prochaine reconnexion.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button variant="secondary" size="lg" onClick={() => setConfirmLogout(false)} className="w-full" style={{ height: 48, borderRadius: 14 }}>
+                Annuler
+              </Button>
+              <button
+                type="button"
+                onClick={() => { void doLogout(); }}
+                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#b91c1c] text-white text-[14px] font-bold cursor-pointer hover:bg-[#991b1b] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+              >
+                Déconnecter
+              </button>
+            </div>
           </div>
-        ) : (
-          <p className="mg-body-secondary">Aucun compteur de trafic disponible pour le moment.</p>
-        )}
-      </Card>
+        </div>
+      )}
     </div>
   );
 }

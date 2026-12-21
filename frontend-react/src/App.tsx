@@ -1079,6 +1079,14 @@ export default function App() {
     return runAction(() => api('/api/router/login', {}), 'Connexion à la box rétablie.');
   }, [runAction]);
 
+  const handleRouterLogoutDirect = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    return runAction(
+      () => api('/api/router/logout', {}),
+      'Box déconnectée. Surveillance en pause.',
+      'warning',
+    );
+  }, [runAction]);
+
   const handleRouterLogout = useCallback(() => {
     setConfirmOptions({
       title: 'Déconnecter la box ?',
@@ -1086,14 +1094,10 @@ export default function App() {
       confirmText: 'Déconnecter',
       tone: 'danger',
       onConfirm: () => {
-        void runAction(
-          () => api('/api/router/logout', {}),
-          'Box déconnectée. Surveillance en pause.',
-          'warning',
-        );
+        void handleRouterLogoutDirect();
       },
     });
-  }, [runAction]);
+  }, [handleRouterLogoutDirect]);
 
   const fetchCredentials = useCallback(() => api<RawCredentials>('/api/credentials'), []);
 
@@ -1391,7 +1395,7 @@ export default function App() {
               {...sharedViewProps}
               onRefresh={handleRefresh}
               onRouterLogin={handleRouterLogin}
-              onRouterLogout={handleRouterLogout}
+              onRouterLogout={handleRouterLogoutDirect}
               suspicionHandlers={suspicionHandlers}
             />
           )}
