@@ -1,689 +1,552 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
-  AlertTriangle,
-  Ban,
-  Check,
-  Clock,
-  Copy,
-  Inbox,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  Gamepad2,
+  HelpCircle,
   Info,
   Laptop,
-  MoreHorizontal,
-  RotateCcw,
-  Search,
-  Smartphone,
-  Tv,
-  Wifi,
-  X,
-  CheckCircle2,
-  XCircle,
   Loader2,
+  Smartphone,
+  Tablet,
+  Tv,
+  AlertTriangle,
+  X,
+  XCircle,
 } from 'lucide-react';
-import type { DeviceItem, DeviceStatus, ToastMessage } from '../types';
-import { copyToClipboard, norm } from '../utils/format';
+import type { DeviceCategory, SsidOccupation } from '../types/macguard';
 
-/* ------------------------------------------------------------------ Boutons */
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-soft' | 'success-soft' | 'warning-soft';
+export function cn(...classes: Array<string | false | null | undefined>): string {
+  return classes.filter(Boolean).join(' ');
+}
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: 'sm' | 'md' | 'lg';
-  block?: boolean;
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'hero';
+  size?: 'sm' | 'md' | 'icon';
   loading?: boolean;
 }
 
 export function Button({
   variant = 'secondary',
   size = 'md',
-  block = false,
   loading = false,
   disabled,
-  className = '',
-  type = 'button',
+  className,
   children,
-  ...props
+  type = 'button',
+  ...rest
 }: ButtonProps) {
-  const sizes = {
-    sm: 'min-h-[36px] px-3.5 text-[13px] gap-1.5 rounded-[var(--radius-sm)]',
-    md: 'min-h-[40px] px-4 text-[13.5px] gap-2 rounded-[var(--radius-control)]',
-    lg: 'min-h-[48px] px-5 text-[14.5px] gap-2 rounded-[var(--radius-control)]',
+  const base =
+    'inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mg-primary)]';
+
+  const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
+    primary:
+      'bg-[var(--mg-primary)] text-[var(--mg-primary-ink)] hover:bg-[var(--mg-primary-hover)] border border-transparent',
+    secondary:
+      'bg-[var(--mg-surface)] text-[var(--mg-ink)] border border-[var(--mg-border)] hover:bg-[var(--mg-surface-muted)] hover:border-[var(--mg-border-strong)]',
+    ghost:
+      'bg-transparent text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-muted)] hover:text-[var(--mg-ink)] border border-transparent',
+    danger:
+      'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border border-transparent hover:brightness-95',
+    hero:
+      'bg-[#2563eb] text-white hover:bg-[#3b82f6] border border-transparent',
   };
 
-  const variants: Record<ButtonVariant, string> = {
-    primary: 'mg-btn-3d-primary',
-    secondary:
-      'bg-[var(--mg-surface)] text-[var(--mg-ink)] border border-[var(--mg-border-strong)] hover:bg-[var(--mg-surface-hover)] hover:border-[var(--mg-ink-muted)]',
-    ghost:
-      'bg-transparent text-[var(--mg-ink-secondary)] border border-transparent hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]',
-    danger:
-      'bg-[var(--mg-danger-solid)] text-white border border-transparent hover:bg-[var(--mg-danger-solid-hover)]',
-    'danger-soft':
-      'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border border-[var(--mg-danger-border)] hover:brightness-[0.97]',
-    'success-soft':
-      'bg-[var(--mg-success-soft)] text-[var(--mg-success)] border border-[var(--mg-success-border)] hover:brightness-[0.97]',
-    'warning-soft':
-      'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border border-[var(--mg-warning-border)] hover:brightness-[0.97]',
+  const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
+    sm: 'h-9 px-3 text-[13px] rounded-[8px]',
+    md: 'min-h-[42px] px-4 py-2 text-[14px] rounded-[10px]',
+    icon: 'h-10 w-10 sm:h-9 sm:w-9 rounded-[10px]',
   };
 
   return (
     <button
       type={type}
       disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center font-semibold tracking-[-0.01em] leading-none whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] disabled:opacity-45 disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${block ? 'w-full' : ''} ${className}`}
-      {...props}
+      className={cn(base, variants[variant], sizes[size], className)}
+      {...rest}
     >
-      {loading && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
       {children}
     </button>
   );
 }
 
-/* ------------------------------------------------------------------ Cartes */
-interface CardProps {
-  title?: string;
-  subtitle?: string;
-  actions?: React.ReactNode;
-  children: React.ReactNode;
-  noPadding?: boolean;
-  className?: string;
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  padded?: boolean;
+  muted?: boolean;
 }
 
-export function Card({ title, subtitle, actions, children, noPadding = false, className = '' }: CardProps) {
+export function Card({ padded = true, muted = false, className, children, ...rest }: CardProps) {
   return (
-    <section className={`mg-card overflow-visible ${className}`}>
-      {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-[var(--mg-border)]">
-          <div className="min-w-0">
-            {title && <h3 className="mg-heading-md">{title}</h3>}
-            {subtitle && <p className="mg-body-secondary mt-0.5">{subtitle}</p>}
-          </div>
-          {actions && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{actions}</div>}
-        </div>
+    <div
+      className={cn(
+        'rounded-[12px] border border-[var(--mg-border)]',
+        muted ? 'bg-[var(--mg-surface-muted)]' : 'bg-[var(--mg-surface)]',
+        padded && 'p-4 sm:p-5',
+        className,
       )}
-      <div className={noPadding ? '' : 'p-5'}>{children}</div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ Entête de vue */
-export function ViewHead({
-  title,
-  subtitle,
-  actions,
-}: {
-  title: string;
-  subtitle: string;
-  actions?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
-      <div className="min-w-0 max-w-2xl">
-        <h2 className="mg-heading-lg">{title}</h2>
-        <p className="mg-body-secondary mt-1.5 max-w-xl">{subtitle}</p>
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{actions}</div>}
+      {...rest}
+    >
+      {children}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ KPI sculptural 3D */
-export function KpiCard({
-  label,
-  value,
-  note,
-  tone = 'neutral',
-  actionLabel,
-  onAction,
-}: {
+interface SwitchProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
   label: string;
-  value: string;
-  note?: string;
-  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-  actionLabel?: string;
-  onAction?: () => void;
-}) {
-  const toneColor: Record<string, string> = {
-    neutral: 'text-[var(--mg-ink)]',
-    success: 'text-[var(--mg-success)]',
-    warning: 'text-[var(--mg-warning)]',
-    danger: 'text-[var(--mg-danger)]',
-    info: 'text-[var(--mg-info)]',
-  };
-  const toneBg: Record<string, string> = {
-    neutral: 'border-[var(--mg-border)]',
-    success: 'border-[var(--mg-border)]',
-    warning: 'border-[var(--mg-border)]',
-    danger: 'border-[var(--mg-danger-border)]',
-    info: 'border-[var(--mg-border)]',
-  };
-  const dot: Record<string, string> = {
-    neutral: 'bg-[var(--mg-ink-muted)]',
-    success: 'bg-[var(--mg-success)]',
-    warning: 'bg-[var(--mg-warning)]',
-    danger: 'bg-[var(--mg-danger)]',
-    info: 'bg-[var(--mg-info)]',
-  };
-
-  return (
-    <article className={`mg-card p-5 flex flex-col justify-between gap-3 border ${toneBg[tone]}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--mg-ink-secondary)] min-w-0">
-          <span className={`w-2 h-2 rounded-full shrink-0 ${dot[tone]}`} aria-hidden="true" />
-          <span className="truncate">{label}</span>
-        </span>
-        {actionLabel && onAction && (
-          <button
-            type="button"
-            onClick={onAction}
-            className="text-[13px] font-semibold text-[var(--mg-accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {actionLabel}
-          </button>
-        )}
-      </div>
-      <div>
-        <div className="mg-kpi">{value}</div>
-        {note && <p className="text-[13px] font-medium mt-1.5 text-[var(--mg-ink-secondary)]">{note}</p>}
-      </div>
-    </article>
-  );
+  description?: string;
+  disabled?: boolean;
 }
 
-/* ------------------------------------------------------------------ Statut typographique (zéro pill) */
-const STATUS_CONFIG: Record<
-  DeviceStatus,
-  { label: string; colorClass: string; Icon: React.ComponentType<{ className?: string }> }
-> = {
-  allowed: { label: 'Autorisé', colorClass: 'text-[var(--mg-success)]', Icon: Check },
-  pending: { label: 'En attente', colorClass: 'text-[var(--mg-warning)]', Icon: Clock },
-  expired: { label: "Fin d'accès", colorClass: 'text-[var(--mg-warning)]', Icon: Clock },
-  blocked: { label: 'Bloqué', colorClass: 'text-[var(--mg-danger)]', Icon: Ban },
-  denied: { label: 'Refusé', colorClass: 'text-[var(--mg-danger)]', Icon: XCircle },
-  removed: { label: 'Retiré', colorClass: 'text-[var(--mg-ink-muted)]', Icon: RotateCcw },
-};
-
-export function StatusLabel({ status }: { status: DeviceStatus }) {
-  const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.removed;
-  const IconComp = cfg.Icon;
-  const bg: Record<DeviceStatus, string> = {
-    allowed: 'bg-[var(--mg-success-soft)] border-[var(--mg-success-border)]',
-    pending: 'bg-[var(--mg-warning-soft)] border-[var(--mg-warning-border)]',
-    expired: 'bg-[var(--mg-warning-soft)] border-[var(--mg-warning-border)]',
-    blocked: 'bg-[var(--mg-danger-soft)] border-[var(--mg-danger-border)]',
-    denied: 'bg-[var(--mg-danger-soft)] border-[var(--mg-danger-border)]',
-    removed: 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border)]',
-  };
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-bold whitespace-nowrap px-2 py-1 rounded-[6px] border ${cfg.colorClass} ${bg[status] || bg.removed}`}>
-      <IconComp className="w-3.5 h-3.5 shrink-0" />
-      <span>{cfg.label}</span>
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ Indicateur inline sobre */
-export function SemanticText({
-  tone,
-  children,
-}: {
-  tone: 'success' | 'warning' | 'danger' | 'info' | 'muted';
-  children: React.ReactNode;
-}) {
-  const map = {
-    success: 'text-[var(--mg-success)]',
-    warning: 'text-[var(--mg-warning)]',
-    danger: 'text-[var(--mg-danger)]',
-    info: 'text-[var(--mg-info)]',
-    muted: 'text-[var(--mg-ink-muted)]',
-  };
-  return <span className={`font-medium whitespace-nowrap ${map[tone]}`}>{children}</span>;
-}
-
-/* ------------------------------------------------------------------ Icône d'appareil */
-export function DeviceAvatar({ item }: { item: Pick<DeviceItem, 'name' | 'vendor' | 'status'> }) {
-  const n = norm(item.name);
-  const hay = norm(`${item.name} ${item.vendor}`);
-  let IconComp = Wifi;
-  if (/television|tv|ecran|console|playstation|xbox|nintendo|chromecast|decodeur/.test(n)) {
-    IconComp = Tv;
-  } else if (/iphone|android|samsung|phone|mobile|telephone|tecno|xiaomi|huawei|oppo|pixel/.test(hay)) {
-    IconComp = Smartphone;
-  } else if (/\bpc\b|desktop|windows|ordinateur|laptop|macbook|lenovo|asus|dell|imac|\bhp\b/.test(hay)) {
-    IconComp = Laptop;
-  }
-
-  const tint =
-    IconComp === Smartphone
-      ? 'bg-[var(--mg-info-soft)] text-[var(--mg-info)] border-[var(--mg-info-border)]'
-      : IconComp === Tv
-        ? 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border-[var(--mg-warning-border)]'
-        : IconComp === Laptop
-          ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] border-[var(--mg-accent-border)]'
-          : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)]';
-  return (
-    <span className={`inline-flex items-center justify-center w-11 h-11 rounded-full border shrink-0 ${tint}`}>
-      <IconComp className="w-5 h-5" />
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ Copie MAC */
-export function CopyMacButton({ mac, onCopied }: { mac: string; onCopied?: (mac: string) => void }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const ok = await copyToClipboard(mac);
-    if (ok) {
-      setCopied(true);
-      onCopied?.(mac);
-      window.setTimeout(() => setCopied(false), 1600);
-    }
-  };
-
+export function Switch({ checked, onChange, label, description, disabled }: SwitchProps) {
   return (
     <button
       type="button"
-      onClick={handleCopy}
-      title="Copier l'adresse MAC"
-      aria-label={`Copier l'adresse MAC ${mac}`}
-      className="inline-flex items-center justify-center w-5 h-5 rounded text-[var(--mg-ink-muted)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] transition-colors cursor-pointer align-middle ml-1"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'group flex w-full items-center justify-between gap-4 text-left disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed min-h-[44px]',
+      )}
     >
-      {copied ? <Check className="w-3 h-3 text-[var(--mg-success)]" /> : <Copy className="w-3 h-3" />}
+      <div className="min-w-0">
+        <div className="text-[14px] font-medium text-[var(--mg-ink)]">{label}</div>
+        {description ? (
+          <div className="mt-0.5 text-[13px] text-[var(--mg-ink-muted)] leading-snug">{description}</div>
+        ) : null}
+      </div>
+      <span
+        className={cn(
+          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150',
+          checked ? 'bg-[var(--mg-primary)]' : 'bg-[var(--mg-border-strong)]',
+        )}
+      >
+        <span
+          className={cn(
+            'inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-150',
+            checked ? 'translate-x-[22px]' : 'translate-x-[3px]',
+          )}
+        />
+      </span>
     </button>
   );
 }
 
-/* ------------------------------------------------------------------ Identité d'appareil */
-export function DeviceIdentity({
-  item,
-  onCopyMac,
-}: {
-  item: DeviceItem;
-  onCopyMac?: (mac: string) => void;
-}) {
-  const secondary = [item.vendor, item.ip].filter(Boolean);
-  return (
-    <div className="flex items-center gap-3 min-w-[220px]">
-      <DeviceAvatar item={item} />
-      <div className="min-w-0">
-        <div className="text-[14px] font-semibold text-[var(--mg-ink)] leading-snug truncate">
-          {item.name || 'Appareil sans nom'}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5 leading-snug">
-          <span className="mg-mono text-[12px] text-[var(--mg-ink-secondary)]">{item.mac}</span>
-          <CopyMacButton mac={item.mac} onCopied={onCopyMac} />
-          {secondary.map((part) => (
-            <React.Fragment key={part}>
-              <span aria-hidden="true" className="text-[var(--mg-ink-muted)]">·</span>
-              <span>{part}</span>
-            </React.Fragment>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+export function DeviceIcon({ category, className = 'h-4.5 w-4.5' }: { category: DeviceCategory; className?: string }) {
+  switch (category) {
+    case 'phone':
+      return <Smartphone className={className} aria-hidden="true" />;
+    case 'laptop':
+      return <Laptop className={className} aria-hidden="true" />;
+    case 'tablet':
+      return <Tablet className={className} aria-hidden="true" />;
+    case 'tv':
+      return <Tv className={className} aria-hidden="true" />;
+    case 'console':
+      return <Gamepad2 className={className} aria-hidden="true" />;
+    case 'iot':
+      return <Cpu className={className} aria-hidden="true" />;
+    default:
+      return <HelpCircle className={className} aria-hidden="true" />;
+  }
 }
 
-/* ------------------------------------------------------------------ Clés / valeurs */
-export function KeyValueGrid({ rows }: { rows: Array<{ label: string; value: React.ReactNode; mono?: boolean }> }) {
-  return (
-    <dl className="divide-y divide-[var(--mg-border)]">
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0 text-[13.5px]">
-          <dt className="text-[var(--mg-ink-secondary)] font-medium min-w-0 break-words">{row.label}</dt>
-          <dd className={`text-right text-[var(--mg-ink)] font-semibold min-w-0 max-w-[65%] break-words ${row.mono ? 'mg-mono' : ''}`}>
-            {row.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/* ------------------------------------------------------------------ Recherche */
-export function SearchField({
-  value,
-  onChange,
-  placeholder = 'Rechercher un appareil…',
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-}) {
-  return (
-    <div className="relative w-full min-w-0 flex-1 basis-full sm:min-w-[220px] sm:max-w-md">
-      <Search className="w-4 h-4 text-[var(--mg-ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-      <input
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        className="mg-input mg-input-search"
-      />
-      {value && (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label="Effacer la recherche"
-          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-md text-[var(--mg-ink-muted)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] cursor-pointer"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ Barre d'outils regroupée */
-export function FilterToolbar({
+export function StatusText({
+  tone,
   children,
-  right,
-  className = '',
 }: {
+  tone: 'ok' | 'warn' | 'danger' | 'neutral' | 'info';
   children: React.ReactNode;
-  right?: React.ReactNode;
-  className?: string;
 }) {
-  return (
-    <div
-      className={`mg-toolbar px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${className}`}
-    >
-      <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">{children}</div>
-      {right && (
-        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{right}</div>
-      )}
-    </div>
-  );
+  const colors = {
+    ok: 'text-[var(--mg-ok)]',
+    warn: 'text-[var(--mg-warn)]',
+    danger: 'text-[var(--mg-danger)]',
+    info: 'text-[var(--mg-info)]',
+    neutral: 'text-[var(--mg-ink-muted)]',
+  };
+  return <span className={cn('text-[12.5px] font-medium whitespace-nowrap', colors[tone])}>{children}</span>;
 }
 
-/* ------------------------------------------------------------------ Contrôle segmenté */
-export function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: Array<{ value: T; label: string }>;
-  value: T;
-  onChange: (val: T) => void;
-  label: string;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="inline-flex flex-wrap items-center gap-1 p-1 max-w-full rounded-[10px] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)]"
-    >
-      {options.map((opt) => {
-        const active = opt.value === value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(opt.value)}
-            className={`min-h-[38px] px-3.5 py-2 text-[13px] leading-none rounded-[8px] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 border disabled:opacity-45 disabled:cursor-not-allowed ${
-              active
-                ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] font-bold border-[var(--mg-border-strong)] shadow-[0_1px_2px_rgba(20,24,29,0.08)]'
-                : 'bg-transparent text-[var(--mg-ink-secondary)] font-semibold hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-hover)] border-transparent'
-            }`}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ État vide */
-export function EmptyState({
+export function SectionHeader({
   title,
-  text,
+  subtitle,
   action,
 }: {
   title: string;
-  text: string;
+  subtitle?: string;
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-12 px-6">
-      <span className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)] mb-3">
-        <Inbox className="w-5 h-5" />
-      </span>
-      <h3 className="mg-heading-md">{title}</h3>
-      <p className="mg-body-secondary mt-1 max-w-sm">{text}</p>
-      {action && <div className="mt-4">{action}</div>}
+    <div className="flex items-end justify-between gap-4 mb-3">
+      <div className="min-w-0">
+        <h2 className="text-[16px] font-semibold tracking-tight text-[var(--mg-ink)]">{title}</h2>
+        {subtitle ? <p className="mt-0.5 text-[13px] text-[var(--mg-ink-muted)]">{subtitle}</p> : null}
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ Alerte inline (sans bordure épaisse à gauche) */
-export function InlineAlert({
-  tone = 'warning',
-  title,
-  children,
-  action,
+export function SsidCapacityRow({
+  ssid,
+  onClick,
 }: {
-  tone?: 'danger' | 'warning' | 'info';
-  title?: string;
-  children: React.ReactNode;
-  action?: React.ReactNode;
+  ssid: SsidOccupation;
+  onClick?: () => void;
 }) {
-  const styles = {
-    danger: 'bg-[var(--mg-danger-soft)] border-[var(--mg-danger-border)] text-[var(--mg-danger)]',
-    warning: 'bg-[var(--mg-warning-soft)] border-[var(--mg-warning-border)] text-[var(--mg-warning)]',
-    info: 'bg-[var(--mg-info-soft)] border-[var(--mg-info-border)] text-[var(--mg-info)]',
-  };
-  const IconComp = tone === 'info' ? Info : AlertTriangle;
+  const ratio = Math.min(1, ssid.used / Math.max(1, ssid.max));
+  const isFull = ssid.used >= ssid.max;
+  const isNear = ssid.used >= ssid.max - 1;
+  const segments = Array.from({ length: ssid.max }, (_, idx) => idx < ssid.used);
+
+  const Wrapper = onClick ? 'button' : 'div';
 
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-[10px] border ${styles[tone]}`}>
-      <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <IconComp className="w-4 h-4 shrink-0 mt-0.5" />
-        <div className="text-[13px] leading-snug text-[var(--mg-ink)]">
-          {title && <span className="font-semibold mr-1.5">{title}</span>}
-          <span className="text-[var(--mg-ink-secondary)]">{children}</span>
+    <Wrapper
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={cn(
+        'w-full text-left py-3 first:pt-0 last:pb-0 transition-colors',
+        onClick && 'cursor-pointer hover:opacity-85',
+      )}
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="min-w-0">
+          <span className="font-mono text-[13.5px] font-semibold text-[var(--mg-ink)]">{ssid.ssidName}</span>
+          <span className="mx-2 text-[var(--mg-ink-muted)]">·</span>
+          <span className="text-[12.5px] text-[var(--mg-ink-muted)]">
+            {ssid.band === '5G' ? '5 GHz' : '2,4 GHz'} · Canal {ssid.channel}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={cn(
+              'font-mono text-[13px] font-semibold tabular-nums',
+              isFull ? 'text-[var(--mg-danger)]' : isNear ? 'text-[var(--mg-warn)]' : 'text-[var(--mg-ink)]',
+            )}
+          >
+            {ssid.used}/{ssid.max}
+          </span>
+          {onClick ? <ChevronRight className="h-4 w-4 text-[var(--mg-ink-muted)]" aria-hidden="true" /> : null}
         </div>
       </div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
+
+      <div className="mt-2.5 grid grid-cols-8 gap-1.5" role="meter" aria-valuenow={ssid.used} aria-valuemin={0} aria-valuemax={ssid.max}>
+        {segments.map((filled, i) => (
+          <div
+            key={i}
+            className={cn(
+              'h-2 rounded-[3px] transition-colors duration-200',
+              filled
+                ? isFull
+                  ? 'bg-[var(--mg-danger)]'
+                  : isNear
+                    ? 'bg-[var(--mg-warn)]'
+                    : 'bg-[var(--mg-primary)]'
+                : 'bg-[var(--mg-surface-muted)] border border-[var(--mg-border)]',
+            )}
+          />
+        ))}
+      </div>
+
+      <div className="mt-1.5 flex items-center justify-between text-[12px] text-[var(--mg-ink-muted)]">
+        <span className="tabular-nums">
+          {ssid.connectedCount} connecté{ssid.connectedCount > 1 ? 's' : ''} actuellement
+        </span>
+        <span className="tabular-nums">
+          {ratio >= 1 ? 'Plafond box atteint' : `${ssid.max - ssid.used} place${ssid.max - ssid.used > 1 ? 's' : ''} libre${ssid.max - ssid.used > 1 ? 's' : ''}`}
+        </span>
+      </div>
+    </Wrapper>
   );
 }
 
-/* ------------------------------------------------------------------ Menu contextuel d'actions */
-export interface ActionMenuItem {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  onClick: () => void;
-  tone?: 'default' | 'warning' | 'danger';
-  dividerBefore?: boolean;
-}
-
-export function ActionMenu({ label, items }: { label: string; items: ActionMenuItem[] }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative inline-block">
-      <button
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:opacity-45 disabled:cursor-not-allowed ${
-          open
-            ? 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border-strong)] text-[var(--mg-ink)]'
-            : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'
-        }`}
-      >
-        <MoreHorizontal className="w-5 h-5" />
-      </button>
-
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-[calc(100%+6px)] z-50 min-w-[208px] max-w-[min(18rem,calc(100vw-2rem))] p-1.5 rounded-[12px] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
-          style={{ boxShadow: 'var(--mg-shadow-popover)' }}
-        >
-          {items.map((item) => {
-            const IconComp = item.icon;
-            const toneClass =
-              item.tone === 'danger'
-                ? 'text-[var(--mg-danger)] hover:bg-[var(--mg-danger-soft)]'
-                : item.tone === 'warning'
-                  ? 'text-[var(--mg-warning)] hover:bg-[var(--mg-warning-soft)]'
-                  : 'text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)]';
-            return (
-              <React.Fragment key={item.label}>
-                {item.dividerBefore && <hr className="my-1 border-[var(--mg-border)]" />}
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false);
-                    item.onClick();
-                  }}
-                  className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-[13px] font-medium rounded-[var(--radius-sm)] text-left cursor-pointer transition-colors ${toneClass}`}
-                >
-                  <IconComp className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              </React.Fragment>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ Modale générique */
 export function Modal({
   open,
   onClose,
   title,
   subtitle,
   children,
-  size = 'md',
+  footer,
+  maxWidth = 'max-w-lg',
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
   children: React.ReactNode;
-  size?: 'sm' | 'md';
+  footer?: React.ReactNode;
+  maxWidth?: string;
 }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] mg-animate-fade"
     >
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <div
-        className={`w-full ${size === 'sm' ? 'max-w-[420px]' : 'max-w-[500px]'} max-h-[calc(100vh-2rem)] flex flex-col bg-[var(--mg-surface)] border border-[var(--mg-border)] rounded-[var(--radius-card)] overflow-hidden mg-animate-modal`}
-        style={{ boxShadow: 'var(--mg-shadow-modal)' }}
+        className={cn(
+          'relative z-10 flex w-full flex-col max-h-[90dvh] rounded-t-[20px] sm:rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-xl animate-mg-sheet',
+          maxWidth,
+        )}
       >
-        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 sm:py-5 border-b border-[var(--mg-border)]">
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+          <span className="h-1 w-10 rounded-full bg-[var(--mg-border-strong)]" aria-hidden="true" />
+        </div>
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--mg-border)] px-5 py-4">
           <div className="min-w-0">
-            <h2 className="mg-heading-md text-[16px]">{title}</h2>
-            {subtitle && <p className="mg-body-secondary mt-1">{subtitle}</p>}
+            <h3 className="text-[16px] font-semibold text-[var(--mg-ink)]">{title}</h3>
+            {subtitle ? <p className="mt-0.5 text-[13px] text-[var(--mg-ink-muted)] truncate">{subtitle}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="w-9 h-9 -mr-1 -mt-1 inline-flex items-center justify-center rounded-[8px] border border-transparent text-[var(--mg-ink-secondary)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] hover:border-[var(--mg-border)] cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-[var(--mg-ink-muted)] hover:bg-[var(--mg-surface-muted)] hover:text-[var(--mg-ink)] cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
-        <div className="overflow-y-auto mg-scroll">{children}</div>
+        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        {footer ? (
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--mg-border)] px-5 py-3.5">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ Notifications Toast */
-export function ToastRegion({
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--mg-border-strong)] px-6 py-10 text-center">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[12px] bg-[var(--mg-surface-muted)] text-[var(--mg-ink-muted)]">
+        {icon}
+      </div>
+      <h3 className="text-[15px] font-semibold text-[var(--mg-ink)]">{title}</h3>
+      <p className="mt-1 max-w-sm text-[13.5px] text-[var(--mg-ink-muted)] leading-relaxed">{description}</p>
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  tone: 'ok' | 'warn' | 'danger' | 'info';
+}
+
+export function ToastContainer({
   toasts,
   onDismiss,
 }: {
-  toasts: ToastMessage[];
+  toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }) {
-  if (!toasts.length) return null;
+  if (toasts.length === 0) return null;
 
   return (
     <div
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex flex-col gap-2 sm:w-full sm:max-w-sm pointer-events-none"
       aria-live="polite"
-      className="fixed right-5 bottom-5 z-50 flex flex-col gap-2 w-[min(360px,calc(100vw-2.5rem))]"
     >
       {toasts.map((t) => {
-        const iconMap = {
-          success: <CheckCircle2 className="w-4 h-4 text-[var(--mg-success)] shrink-0 mt-0.5" />,
-          error: <XCircle className="w-4 h-4 text-[var(--mg-danger)] shrink-0 mt-0.5" />,
-          warning: <AlertTriangle className="w-4 h-4 text-[var(--mg-warning)] shrink-0 mt-0.5" />,
-          info: <Info className="w-4 h-4 text-[var(--mg-info)] shrink-0 mt-0.5" />,
-        };
+        const Icon =
+          t.tone === 'ok'
+            ? CheckCircle2
+            : t.tone === 'warn'
+              ? AlertTriangle
+              : t.tone === 'danger'
+                ? XCircle
+                : Info;
+        const color =
+          t.tone === 'ok'
+            ? 'text-[var(--mg-ok)]'
+            : t.tone === 'warn'
+              ? 'text-[var(--mg-warn)]'
+              : t.tone === 'danger'
+                ? 'text-[var(--mg-danger)]'
+                : 'text-[var(--mg-info)]';
+
         return (
           <div
             key={t.id}
-            role={t.variant === 'error' ? 'alert' : 'status'}
-            className="flex items-start gap-2.5 px-3.5 py-3 rounded-[12px] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
-            style={{ boxShadow: 'var(--mg-shadow-popover)' }}
+            className="pointer-events-auto flex items-center gap-3 rounded-[12px] border border-[var(--mg-border-strong)] bg-[var(--mg-surface)] px-4 py-3 shadow-lg animate-mg-sheet"
           >
-            {iconMap[t.variant]}
-            <span className="flex-1 text-[13px] leading-snug text-[var(--mg-ink)] font-medium">
-              {t.message}
-            </span>
+            <Icon className={cn('h-4.5 w-4.5 shrink-0', color)} aria-hidden="true" />
+            <span className="flex-1 text-[13.5px] font-medium text-[var(--mg-ink)] leading-snug">{t.message}</span>
             <button
               type="button"
               onClick={() => onDismiss(t.id)}
               aria-label="Fermer la notification"
-              className="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--mg-ink-muted)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[var(--mg-ink-muted)] hover:bg-[var(--mg-surface-muted)] cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         );
       })}
+    </div>
+  );
+}
+
+export function Input({
+  className,
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className={cn(
+        'h-10 w-full rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3 text-[14px] text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] transition-colors focus:border-[var(--mg-primary)] focus:outline-none',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function Select({
+  className,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      className={cn(
+        'h-10 w-full rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3 text-[14px] text-[var(--mg-ink)] transition-colors focus:border-[var(--mg-primary)] focus:outline-none cursor-pointer',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: React.ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-[var(--mg-ink-secondary)]">
+      {children}
+    </label>
+  );
+}
+
+export function VerticalOptionRow({
+  icon,
+  title,
+  subtitle,
+  meta,
+  tone = 'neutral',
+  onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  meta?: string | number;
+  tone?: 'neutral' | 'primary' | 'ok' | 'warn' | 'danger';
+  onClick: () => void;
+}) {
+  const iconStyles = {
+    neutral: 'bg-[var(--mg-surface-muted)] text-[var(--mg-ink-secondary)]',
+    primary: 'bg-[var(--mg-primary-soft)] text-[var(--mg-primary-text)]',
+    ok: 'bg-[var(--mg-ok-soft)] text-[var(--mg-ok)]',
+    warn: 'bg-[var(--mg-warn-soft)] text-[var(--mg-warn)]',
+    danger: 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]',
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3.5 px-4 sm:px-5 py-4 min-h-[64px] text-left transition-colors duration-150 hover:bg-[var(--mg-surface-muted)]/70 active:bg-[var(--mg-surface-hover)] cursor-pointer"
+    >
+      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]', iconStyles[tone])}>
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[14.5px] font-semibold text-[var(--mg-ink)] leading-snug">{title}</div>
+        {subtitle ? (
+          <div className="mt-0.5 text-[12.5px] text-[var(--mg-ink-muted)] leading-snug">{subtitle}</div>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {meta !== undefined ? (
+          <span
+            className={cn(
+              'font-mono text-[13px] font-semibold tabular-nums',
+              tone === 'warn'
+                ? 'text-[var(--mg-warn)]'
+                : tone === 'danger'
+                  ? 'text-[var(--mg-danger)]'
+                  : 'text-[var(--mg-ink-secondary)]',
+            )}
+          >
+            {meta}
+          </span>
+        ) : null}
+        <ChevronRight className="h-4.5 w-4.5 text-[var(--mg-ink-muted)]" aria-hidden="true" />
+      </div>
+    </button>
+  );
+}
+
+export function BackHeader({
+  label,
+  title,
+  subtitle,
+  onBack,
+  action,
+}: {
+  label: string;
+  title: string;
+  subtitle?: string;
+  onBack: () => void;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-3 pb-1">
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex items-center gap-1.5 -ml-1.5 px-2 py-1.5 min-h-[40px] rounded-[8px] text-[13.5px] font-medium text-[var(--mg-primary-text)] hover:bg-[var(--mg-primary-soft)] transition-colors cursor-pointer"
+      >
+        <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </button>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[19px] sm:text-[21px] font-bold tracking-tight text-[var(--mg-ink)]">{title}</h2>
+          {subtitle ? <p className="mt-0.5 text-[13.5px] text-[var(--mg-ink-muted)]">{subtitle}</p> : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
     </div>
   );
 }
