@@ -130,7 +130,7 @@ const VIEW_META: Record<ViewId, { title: string; group: string }> = {
   historique: { title: 'Historique', group: 'Sécurité & réseau' },
   routeur: { title: 'Infos routeur', group: 'Sécurité & réseau' },
   parametres: { title: 'Paramètres', group: 'Système' },
-  securite: { title: 'Utilisateurs & sécurité', group: 'Système' },
+  securite: { title: 'Sécurité', group: 'Système' },
   diagnostic: { title: 'Diagnostic', group: 'Système' },
   guide: { title: 'Guide d’utilisation', group: 'Système' },
 };

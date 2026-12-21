@@ -16,6 +16,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Stethoscope,
+  User,
 } from 'lucide-react';
 import type { MacGuardState, TetheringSettings, ThemeMode } from '../types';
 import { DEFAULT_TETHERING_SETTINGS, resolveTetheringSettings } from '../utils/tethering';
@@ -158,6 +159,10 @@ export function SecurityView({
   const [credentials, setCredentials] = useState<RawCredentials | null>(null);
   const [loadingCreds, setLoadingCreds] = useState(false);
   const [credsError, setCredsError] = useState('');
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [confirmReveal, setConfirmReveal] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
 
   useEffect(() => {
     if (!revealed) return;
@@ -173,13 +178,27 @@ export function SecurityView({
     setCredentials(null);
   }, [revealed, secondsLeft]);
 
-  const toggleReveal = async () => {
-    if (revealed) {
+  // Masquer les valeurs sensibles à la sortie de l'écran / de la page.
+  useEffect(() => {
+    const hide = () => {
       setRevealed(false);
       setCredentials(null);
-      return;
-    }
-    if (loadingCreds) return;
+      setSecondsLeft(0);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') hide();
+    };
+    window.addEventListener('pagehide', hide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', hide);
+      document.removeEventListener('visibilitychange', onVisibility);
+      hide();
+    };
+  }, []);
+
+  const doReveal = async () => {
+    if (loadingCreds || revealed) return;
     setLoadingCreds(true);
     setCredsError('');
     try {
@@ -198,6 +217,21 @@ export function SecurityView({
     }
   };
 
+  const hideNow = () => {
+    setRevealed(false);
+    setCredentials(null);
+    setSecondsLeft(0);
+  };
+
+  const copyValue = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      notify(`${label} copié.`, 'success');
+    } catch {
+      notify('Copie impossible sur cet appareil.', 'error');
+    }
+  };
+
   const webPassword = credentials
     ? credentials.web_password ||
       (credentials.web_password_hidden
@@ -212,117 +246,267 @@ export function SecurityView({
     : '';
   const serverOrigin = getApiBaseUrl() || window.location.host || '127.0.0.1:8080';
 
+  const credentialRows = [
+    { label: 'Mot de passe MacGuard', value: webPassword },
+    { label: 'Utilisateur de la box', value: credentials?.router_username || '—' },
+    { label: 'Mot de passe de la box', value: routerPassword },
+  ];
+
   return (
-    <div className="space-y-6">
-      <ViewHead
-        title="Utilisateurs & sécurité"
-        subtitle="Vérifiez la posture de sécurité de MacGuard et gérez l'accès à la session d'administration."
-      />
+    <div className="space-y-4 pb-24 lg:pb-8 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+      <p className="text-[13px] leading-snug text-[#4b5563] break-words">
+        Vérifiez la posture de sécurité de MacGuard et gérez l'accès à la session d'administration.
+      </p>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-        <div className="xl:col-span-2 space-y-6">
-          <Card title="Compte administrateur" subtitle="Session locale protégée">
-            <KeyValueGrid
-              rows={[
-                { label: 'Profil', value: 'Administrateur local' },
-                { label: 'Authentification', value: 'Mot de passe défini dans .env' },
-                { label: 'Session', value: 'Cookie HttpOnly ou jeton Bearer' },
-                { label: 'Serveur', value: serverOrigin, mono: true },
-              ]}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-[var(--mg-border)]">
-              <p className="text-[12.5px] text-[var(--mg-ink-muted)]">
-                Modifiez <code className="mg-mono text-[var(--mg-ink-secondary)]">WEB_PASSWORD</code> dans{' '}
-                <code className="mg-mono text-[var(--mg-ink-secondary)]">.env</code> puis redémarrez MacGuard pour changer le mot de passe.
-              </p>
-              <Button variant="danger-soft" size="sm" onClick={onLogout}>
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Fermer ma session</span>
-              </Button>
-            </div>
-          </Card>
-
-          <Card title="Posture de sécurité" subtitle="Contrôles actifs sur ce poste">
-            <ul className="divide-y divide-[var(--mg-border)]">
-              <li className="py-3 first:pt-0 flex items-start gap-3">
-                <ShieldCheck className="w-4 h-4 text-[var(--mg-success)] shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[13.5px] font-medium text-[var(--mg-ink)]">Accès limité à ce poste</div>
-                  <p className="text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5">
-                    {data.loopback_only
-                      ? 'Le serveur écoute uniquement sur la boucle locale (127.0.0.1).'
-                      : 'Interface accessible sur le réseau local — utilisez un mot de passe robuste.'}
-                  </p>
-                </div>
-              </li>
-              <li className="py-3 flex items-start gap-3">
-                <Lock className="w-4 h-4 text-[var(--mg-success)] shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[13.5px] font-medium text-[var(--mg-ink)]">Protection CSRF et cookies stricts</div>
-                  <p className="text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5">
-                    Les requêtes POST vérifient l'origine et la session expire automatiquement après 12 h.
-                  </p>
-                </div>
-              </li>
-              <li className="py-3 last:pb-0 flex items-start gap-3">
-                <AlertTriangle className="w-4 h-4 text-[var(--mg-warning)] shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[13.5px] font-medium text-[var(--mg-ink)]">Session unique sur la box</div>
-                  <p className="text-[12.5px] text-[var(--mg-ink-secondary)] mt-0.5">
-                    Évitez d'ouvrir simultanément l'interface d'administration sur le PC et un téléphone.
-                  </p>
-                </div>
-              </li>
-            </ul>
-          </Card>
+      {/* 1. Compte administrateur */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Compte administrateur</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Session locale protégée</p>
         </div>
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-12 h-12 rounded-full bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
+              <User className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[16px] leading-tight font-extrabold text-[#111827]">Administrateur local</p>
+              <div className="mt-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] text-[11px] font-extrabold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" aria-hidden="true" />
+                  Session protégée
+                </span>
+              </div>
+            </div>
+          </div>
 
-        <Card title="Mots de passe configurés" subtitle="Affichage temporaire (30 s)">
-          <p className="mg-body-secondary">
+          <div className="rounded-[14px] border border-[#e5e7eb] overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={detailsOpen}
+              aria-controls="mg-security-details"
+              onClick={() => setDetailsOpen((v) => !v)}
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2.5 text-left cursor-pointer hover:bg-[#f9fafb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4338ca]"
+            >
+              <span className="text-[14px] font-bold text-[#111827]">Détails techniques</span>
+              <ChevronDown className={`w-4 h-4 text-[#4b5563] shrink-0 transition-transform ${detailsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {detailsOpen && (
+              <div id="mg-security-details" className="border-t border-[#eef0f5] px-3.5">
+                {[
+                  { label: 'Profil', value: 'Administrateur local', mono: false },
+                  { label: 'Authentification', value: 'Mot de passe défini dans .env', mono: false },
+                  { label: 'Session', value: 'Cookie HttpOnly ou jeton Bearer', mono: false },
+                  { label: 'Serveur', value: serverOrigin, mono: true },
+                ].map((row, idx, arr) => (
+                  <div
+                    key={row.label}
+                    className={`flex items-start justify-between gap-4 min-h-[44px] py-2.5 ${idx < arr.length - 1 ? 'border-b border-[#eef0f5]' : ''}`}
+                  >
+                    <span className="text-[14px] text-[#4b5563] shrink-0">{row.label}</span>
+                    <span className={`text-[14px] font-semibold text-[#111827] text-right break-words min-w-0 ${row.mono ? 'font-mono text-[12.5px]' : ''}`}>
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <p className="text-[12.5px] leading-snug text-[#4b5563] break-words">
+            Modifiez <code className="px-1.5 py-0.5 rounded-[6px] bg-[#f3f4f6] text-[#111827] font-mono text-[11.5px]">WEB_PASSWORD</code> dans{' '}
+            <code className="px-1.5 py-0.5 rounded-[6px] bg-[#f3f4f6] text-[#111827] font-mono text-[11.5px]">.env</code> puis redémarrez MacGuard pour changer le mot de passe.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setConfirmLogout(true)}
+            disabled={logoutBusy}
+            className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[#fecaca] bg-[#fef2f2] text-[#b91c1c] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+            <span>Fermer ma session</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 2. Posture de sécurité */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Posture de sécurité</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Contrôles actifs sur ce poste</p>
+        </div>
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <span className="w-9 h-9 rounded-[10px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-extrabold text-[#111827]">Accès limité à ce poste</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-[#4b5563] break-words">Interface accessible sur le réseau local — utilisez un mot de passe robuste.</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="w-9 h-9 rounded-[10px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-extrabold text-[#111827]">Protection CSRF et cookies stricts</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-[#4b5563] break-words">Les requêtes POST vérifient l'origine et la session expire automatiquement après 12 h.</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="w-9 h-9 rounded-[10px] bg-[#fff7ed] text-[#b45309] flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-extrabold text-[#111827]">Session unique sur la box</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-[#4b5563] break-words">Évitez d'ouvrir simultanément l'interface d'administration sur le PC et un téléphone.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Mots de passe configurés */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Mots de passe configurés</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Affichage temporaire (30 s)</p>
+        </div>
+        <div className="p-4 sm:p-5 space-y-4">
+          <p className="text-[13px] leading-snug text-[#4b5563] break-words">
             Réservé aux accès directs depuis ce PC. Les valeurs se masquent automatiquement à la fin du compte à rebours.
           </p>
-          <div className="mt-4">
-            <Button
-              variant="warning-soft"
-              size="sm"
+
+          {!revealed ? (
+            <button
+              type="button"
+              onClick={() => setConfirmReveal(true)}
               disabled={loadingCreds}
-              onClick={() => {
-                void toggleReveal();
-              }}
+              className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[#fde68a] bg-[#fffbeb] text-[#92400e] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d97706] focus-visible:ring-offset-2"
             >
-              {revealed ? (
-                <>
-                  <EyeOff className="w-3.5 h-4" />
-                  <span>Masquer ({secondsLeft} s)</span>
-                </>
-              ) : (
-                <>
-                  <KeyRound className="w-3.5 h-4" />
-                  <span>{loadingCreds ? 'Lecture…' : 'Afficher les mots de passe'}</span>
-                </>
-              )}
-            </Button>
-          </div>
-          {revealed && credentials && (
-            <pre className="mt-4 p-3.5 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] mg-mono text-[12px] text-[var(--mg-ink)] leading-relaxed whitespace-pre-wrap break-words">
-              {[
-                `Mot de passe MacGuard : ${webPassword}`,
-                `Utilisateur de la box : ${credentials.router_username || '—'}`,
-                `Mot de passe de la box : ${routerPassword}`,
-              ].join('\n')}
-            </pre>
+              <KeyRound className="w-4 h-4" aria-hidden="true" />
+              <span>{loadingCreds ? 'Lecture…' : 'Afficher les mots de passe'}</span>
+            </button>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[13px] font-semibold text-[#92400e]">Masquage automatique dans {secondsLeft} s</p>
+                <button
+                  type="button"
+                  onClick={hideNow}
+                  className="text-[13px] font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer"
+                >
+                  Masquer maintenant
+                </button>
+              </div>
+              <div className="h-2 rounded-full bg-[#e5e7eb] overflow-hidden" aria-hidden="true">
+                <div className="h-full rounded-full bg-[#d97706] transition-[width] duration-1000 linear" style={{ width: `${(secondsLeft / 30) * 100}%` }} />
+              </div>
+
+              <div className="space-y-3">
+                {credentialRows.map((row) => (
+                  <div key={row.label} className="min-w-0">
+                    <p className="text-[12.5px] font-semibold text-[#4b5563] mb-1.5">{row.label}</p>
+                    <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1 rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2.5">
+                        <p className="font-mono text-[12.5px] text-[#111827] break-words">{row.value}</p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Copier ${row.label.toLowerCase()}`}
+                        onClick={() => { void copyValue(row.value, row.label); }}
+                        className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-[12px] border border-[#e5e7eb] bg-white text-[#4b5563] hover:bg-[#f9fafb] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2"
+                      >
+                        <Copy className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
-          {credsError && (
-            <p role="alert" className="mt-3 text-[12.5px] font-medium text-[var(--mg-danger)]">
-              {credsError}
+
+          {credsError && !revealed && (
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e]" role="alert">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-[13px] leading-snug break-words">{credsError}</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Confirmation affichage mots de passe */}
+      {confirmReveal && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B1120]/55 px-0 sm:px-4" onClick={() => setConfirmReveal(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mg-creds-title"
+            aria-describedby="mg-creds-desc"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+            <h3 id="mg-creds-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">Afficher les mots de passe ?</h3>
+            <p id="mg-creds-desc" className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] break-words">
+              Les mots de passe configurés vont s'afficher pendant 30 secondes sur cet écran. Assurez-vous que personne ne regarde votre écran.
             </p>
-          )}
-        </Card>
-      </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button variant="secondary" size="lg" onClick={() => setConfirmReveal(false)} className="w-full" style={{ height: 48, borderRadius: 14 }}>Annuler</Button>
+              <button
+                type="button"
+                onClick={() => { setConfirmReveal(false); void doReveal(); }}
+                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#b45309] text-white text-[14px] font-bold cursor-pointer hover:bg-[#92400e] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b45309] focus-visible:ring-offset-2"
+              >
+                Afficher
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation déconnexion */}
+      {confirmLogout && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B1120]/55 px-0 sm:px-4" onClick={() => setConfirmLogout(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mg-seclogout-title"
+            aria-describedby="mg-seclogout-desc"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-[12px] bg-[#fef2f2] text-[#b91c1c] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 id="mg-seclogout-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">Fermer la session ?</h3>
+                <p id="mg-seclogout-desc" className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] break-words">
+                  Vous devrez vous reconnecter pour accéder à MacGuard.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button variant="secondary" size="lg" onClick={() => setConfirmLogout(false)} className="w-full" style={{ height: 48, borderRadius: 14 }}>Annuler</Button>
+              <button
+                type="button"
+                onClick={() => { setConfirmLogout(false); setLogoutBusy(true); void Promise.resolve(onLogout()).finally(() => setLogoutBusy(false)); }}
+                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#b91c1c] text-white text-[14px] font-bold cursor-pointer hover:bg-[#991b1b] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+              >
+                Fermer ma session
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
 
 /* ------------------------------------------------------------------ 11. Paramètres */
 type SettingsActionResult = { ok: boolean; error?: string };
