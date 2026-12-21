@@ -771,50 +771,28 @@ export default function App() {
     [runAction],
   );
 
-  const handleToggleFilter = useCallback(() => {
-    if (!data) return;
-    const currentlyEnabled = data.router.filter.enabled;
-    const execute = () => {
-      void runAction(
-        () => api('/api/filter', { action: currentlyEnabled ? 'disable' : 'enable' }),
-        currentlyEnabled ? 'Filtrage désactivé.' : 'Filtrage activé.',
-        currentlyEnabled ? 'warning' : 'success',
+  const handleSetFilterEnabled = useCallback(
+    async (enabled: boolean): Promise<{ ok: boolean; error?: string }> => {
+      return runAction(
+        () => api('/api/filter', { action: enabled ? 'enable' : 'disable' }),
+        enabled ? 'Filtrage activé.' : 'Filtrage désactivé.',
+        enabled ? 'success' : 'warning',
       );
-    };
+    },
+    [runAction],
+  );
 
-    if (currentlyEnabled) {
-      setConfirmOptions({
-        title: 'Désactiver le filtrage ?',
-        message:
-          "Tous les appareils connaissant la clé Wi-Fi pourront se connecter, même s'ils ne sont pas autorisés.",
-        confirmText: 'Désactiver',
-        tone: 'danger',
-        onConfirm: execute,
-      });
-    } else {
-      execute();
-    }
-  }, [data, runAction]);
-
-  const handleTogglePolicy = useCallback(() => {
-    if (!data) return;
-    const toBlacklist = data.router.filter.policy === 'whitelist';
-    setConfirmOptions({
-      title: toBlacklist ? 'Passer en liste noire ?' : 'Passer en liste blanche ?',
-      message: toBlacklist
-        ? 'La box bloquera uniquement les appareils de la liste noire. La liste blanche reste le mode recommandé.'
-        : "La box n'autorisera que les appareils présents dans la liste blanche.",
-      confirmText: 'Changer',
-      tone: toBlacklist ? 'danger' : 'primary',
-      onConfirm: () => {
-        void runAction(
-          () => api('/api/filter', { action: toBlacklist ? 'blacklist' : 'whitelist' }),
-          toBlacklist ? 'Mode liste noire activé.' : 'Mode liste blanche activé.',
-          toBlacklist ? 'warning' : 'success',
-        );
-      },
-    });
-  }, [data, runAction]);
+  const handleSetPolicy = useCallback(
+    async (policy: 'whitelist' | 'blacklist'): Promise<{ ok: boolean; error?: string }> => {
+      const toBlacklist = policy === 'blacklist';
+      return runAction(
+        () => api('/api/filter', { action: toBlacklist ? 'blacklist' : 'whitelist' }),
+        toBlacklist ? 'Mode liste noire activé.' : 'Mode liste blanche activé.',
+        toBlacklist ? 'warning' : 'success',
+      );
+    },
+    [runAction],
+  );
 
   const handleStartDiscovery = useCallback(
     (duration: number) => {
@@ -1390,8 +1368,9 @@ export default function App() {
           {view === 'filtrage' && (
             <FilteringView
               {...sharedViewProps}
-              onToggleFilter={handleToggleFilter}
-              onTogglePolicy={handleTogglePolicy}
+              onRefresh={handleRefresh}
+              onSetFilterEnabled={handleSetFilterEnabled}
+              onSetPolicy={handleSetPolicy}
             />
           )}
           {view === 'decouverte' && (

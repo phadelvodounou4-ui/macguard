@@ -654,177 +654,399 @@ export function AuthorizedView({ data, onCopyMac, deviceHandlers, navigate }: Vi
 /* ------------------------------------------------------------------ 4. Filtrage MAC */
 export function FilteringView({
   data,
-  navigate,
-  onToggleFilter,
-  onTogglePolicy,
+  onRefresh,
+  onSetFilterEnabled,
+  onSetPolicy,
 }: ViewProps & {
-  onToggleFilter: () => void;
-  onTogglePolicy: () => void;
+  onRefresh: () => void;
+  onSetFilterEnabled: (enabled: boolean) => Promise<{ ok: boolean; error?: string }>;
+  onSetPolicy: (policy: 'whitelist' | 'blacklist') => Promise<{ ok: boolean; error?: string }>;
 }) {
   const { router, limit } = data;
   const enabled = router.filter.enabled;
   const policy = router.filter.policy;
   const stats = getDeviceStats(data);
-  const maxPerSsid = limit.router_max_per_ssid;
+  const maxPerSsid = Math.max(1, Number(limit.router_max_per_ssid) || 8);
+
+  const [pendingFilter, setPendingFilter] = useState(false);
+  const [pendingPolicy, setPendingPolicy] = useState(false);
+  const [optimisticEnabled, setOptimisticEnabled] = useState<boolean | null>(null);
+  const [optimisticPolicy, setOptimisticPolicy] = useState<'whitelist' | 'blacklist' | null>(null);
+  const [confirmDisable, setConfirmDisable] = useState(false);
+  const [confirmBlacklist, setConfirmBlacklist] = useState(false);
+
+  const shownEnabled = optimisticEnabled ?? enabled;
+  const shownPolicy = optimisticPolicy ?? policy;
+
+  const requestToggleFilter = () => {
+    if (!router.connected || pendingFilter) return;
+    if (shownEnabled) {
+      setConfirmDisable(true);
+      return;
+    }
+    void applyFilter(true);
+  };
+
+  const applyFilter = async (next: boolean) => {
+    if (!router.connected || pendingFilter) return;
+    setPendingFilter(true);
+    setOptimisticEnabled(next);
+    try {
+      const res = await onSetFilterEnabled(next);
+      if (!res.ok) setOptimisticEnabled(null);
+    } catch {
+      setOptimisticEnabled(null);
+    } finally {
+      setPendingFilter(false);
+      setOptimisticEnabled(null);
+    }
+  };
+
+  const requestPolicy = (next: 'whitelist' | 'blacklist') => {
+    if (!router.connected || pendingPolicy || next === shownPolicy) return;
+    if (next === 'blacklist') {
+      setConfirmBlacklist(true);
+      return;
+    }
+    void applyPolicy('whitelist');
+  };
+
+  const applyPolicy = async (next: 'whitelist' | 'blacklist') => {
+    if (!router.connected || pendingPolicy) return;
+    setPendingPolicy(true);
+    setOptimisticPolicy(next);
+    try {
+      const res = await onSetPolicy(next);
+      if (!res.ok) setOptimisticPolicy(null);
+    } catch {
+      setOptimisticPolicy(null);
+    } finally {
+      setPendingPolicy(false);
+      setOptimisticPolicy(null);
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-center">
-          <h2 className="mg-heading-lg">Filtrage MAC</h2>
-          <p className="mg-body-secondary mt-1.5 max-w-xl">
-            Activez la protection par adresse matérielle et vérifiez les places disponibles sur chacune des bandes Wi-Fi de votre box Celtis.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 mt-4 text-[13px]">
-            {enabled ? (
-              <SemanticText tone="success">Filtrage actif</SemanticText>
-            ) : (
-              <SemanticText tone="warning">Filtrage désactivé</SemanticText>
-            )}
-            <span className="text-[var(--mg-ink-muted)]" aria-hidden="true">·</span>
-            <span className="text-[var(--mg-ink-secondary)]">
-              {policy === 'whitelist' ? 'Liste blanche (recommandé)' : 'Liste noire'}
-            </span>
-          </div>
-        </div>
-        <div className="lg:col-span-5 h-44 lg:h-auto bg-[var(--mg-surface-subtle)] overflow-hidden">
-          <img
-            src="/src/assets/images/card_shield_3d_1797724086887.jpg"
-            alt="Bouclier hexagonal de sécurité réseau en verre dépoli et aluminium brossé"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center lg:h-full mg-studio-img"
-          />
-        </div>
-      </div>
-
+    <div className="space-y-4 pb-24 lg:pb-8 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
       {!router.connected && (
-        <InlineAlert
-          tone="danger"
-          title="Box non connectée."
-          action={
-            <Button variant="secondary" size="sm" onClick={() => navigate('parametres')}>
-              Se connecter
-            </Button>
-          }
+        <div
+          className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-[16px] border border-[#fecaca] bg-[#fef2f2] p-4 text-[#991b1b]"
+          role="alert"
         >
-          La session d'administration est fermée. Reconnectez la box pour appliquer des modifications.
-        </InlineAlert>
-      )}
-
-      <Card
-        title="Contrôles de filtrage"
-        subtitle="Activez la protection et choisissez le mode de gestion au même endroit"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 divide-y md:divide-y-0 md:divide-x divide-[var(--mg-border)]">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 md:pb-0 md:pr-6">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-[14.5px] font-bold">
-                {enabled ? (
-                  <>
-                    <ShieldCheck className="w-4 h-4 text-[var(--mg-success)]" />
-                    <span className="text-[var(--mg-success)]">Filtrage actif</span>
-                  </>
-                ) : (
-                  <>
-                    <ShieldOff className="w-4 h-4 text-[var(--mg-warning)]" />
-                    <span className="text-[var(--mg-warning)]">Filtrage désactivé</span>
-                  </>
-                )}
-              </div>
-              <p className="mg-body-secondary mt-1.5">
-                {enabled
-                  ? 'Seuls les appareils autorisés peuvent rejoindre votre réseau Wi-Fi.'
-                  : 'Tout appareil disposant du mot de passe Wi-Fi peut se connecter.'}
-              </p>
-            </div>
-            <Button
-              variant={enabled ? 'danger-soft' : 'primary'}
-              size="sm"
-              disabled={!router.connected}
-              onClick={onToggleFilter}
-            >
-              {enabled ? 'Désactiver' : 'Activer'}
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap items-start justify-between gap-4 pt-5 md:pt-0 md:pl-6">
-            <div className="min-w-0 flex-1">
-              <div className="text-[14.5px] font-bold text-[var(--mg-ink)]">
-                {policy === 'whitelist' ? 'Liste blanche (recommandé)' : 'Liste noire'}
-              </div>
-              <p className="mg-body-secondary mt-1.5">
-                {policy === 'whitelist'
-                  ? 'Seuls vos appareils enregistrés sont autorisés à se connecter.'
-                  : 'Seuls les appareils listés sont bloqués ; tous les autres passent.'}
-              </p>
-            </div>
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-extrabold text-[#b91c1c]">Connexion à la box indisponible</p>
+            <p className="mt-1 text-[13px] leading-snug break-words">
+              {router.error
+                ? `Impossible de joindre la box : ${router.error}`
+                : "MacGuard n'arrive pas à joindre la box pour le moment. Vérifiez la connexion, puis réessayez."}
+            </p>
             <Button
               variant="secondary"
               size="sm"
-              disabled={!router.connected}
-              onClick={onTogglePolicy}
+              onClick={onRefresh}
+              className="mt-3 bg-white border-[#fecaca] text-[#b91c1c] hover:bg-[#fff7f7]"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{policy === 'whitelist' ? 'Passer en liste noire' : 'Passer en liste blanche'}</span>
+              Réessayer
             </Button>
           </div>
         </div>
-      </Card>
+      )}
 
-      <Card
-        title="Places utilisées par réseau Wi-Fi"
-        subtitle="Capacité maximale imposée par la box sur chaque bande"
-        noPadding
-      >
-        <div className="mg-table-scroll overflow-x-auto">
-          <table className="mg-table w-full border-collapse">
-            <thead>
-              <tr>
-                <th>Réseau</th>
-                <th>Identifiant</th>
-                <th>Bande</th>
-                <th>État</th>
-                <th className="text-right">Occupation</th>
-              </tr>
-            </thead>
-            <tbody>
-              {router.ssids.map((ssid) => {
-                const used = stats.entriesBySsid[ssid.internal] || 0;
-                const pct = maxPerSsid ? Math.min(100, Math.round((used / maxPerSsid) * 100)) : 0;
-                return (
-                  <tr key={ssid.internal}>
-                    <td className="font-semibold text-[var(--mg-ink)]">{ssid.name}</td>
-                    <td className="mg-mono text-[var(--mg-ink-muted)]">{ssid.internal}</td>
-                    <td className="text-[var(--mg-ink-secondary)]">{bandLabel(ssid.band)}</td>
-                    <td>
-                      {ssid.enabled ? (
-                        <SemanticText tone="success">Actif</SemanticText>
-                      ) : (
-                        <SemanticText tone="muted">Désactivé</SemanticText>
-                      )}
-                    </td>
-                    <td className="min-w-[200px]">
-                      <div className="flex items-center justify-end gap-3">
-                        <div className="w-28 h-1.5 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              used >= maxPerSsid ? 'bg-[var(--mg-warning)]' : 'bg-[var(--mg-accent)]'
-                            }`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <span className="text-[13px] font-medium text-[var(--mg-ink)] mg-tabular w-10 text-right">
-                          {used} / {maxPerSsid}
-                        </span>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {/* 1. Carte d'état */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {shownEnabled ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] text-[12.5px] font-extrabold">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              Filtrage actif
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#fef2f2] text-[#b91c1c] border border-[#fecaca] text-[12.5px] font-extrabold">
+              <ShieldOff className="w-3.5 h-3.5" aria-hidden="true" />
+              Filtrage désactivé
+            </span>
+          )}
+          {shownPolicy === 'whitelist' ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#eef2ff] text-[#4338ca] border border-[#c7d2fe] text-[12.5px] font-extrabold">
+              Liste blanche
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#fff7ed] text-[#c2410c] border border-[#fed7aa] text-[12.5px] font-extrabold">
+              Liste noire
+            </span>
+          )}
         </div>
-      </Card>
+        <p className="mt-3 text-[13px] leading-snug text-[#4b5563] break-words">
+          {shownPolicy === 'blacklist'
+            ? (shownEnabled
+                ? 'Les appareils de la liste noire sont bloqués ; les autres peuvent se connecter.'
+                : 'Le filtrage est désactivé : tous les appareils qui ont la clé Wi-Fi peuvent se connecter.')
+            : (shownEnabled
+                ? 'Seuls les appareils autorisés peuvent rejoindre votre réseau Wi-Fi.'
+                : 'Le filtrage est désactivé : tous les appareils qui ont la clé Wi-Fi peuvent se connecter.')}
+        </p>
+      </section>
+
+      {/* 2. Contrôles de filtrage */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Contrôles de filtrage</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563] break-words">
+            Activez la protection et choisissez le mode de gestion au même endroit.
+          </p>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-5">
+          {/* Filtrage MAC */}
+          <div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-extrabold text-[#111827]">Filtrage MAC</h3>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <span className={`text-[13px] font-bold ${shownEnabled ? 'text-[#047857]' : 'text-[#4b5563]'}`}>
+                  {pendingFilter ? '…' : (shownEnabled ? 'Activé' : 'Désactivé')}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={shownEnabled}
+                  aria-label="Activer le filtrage MAC"
+                  disabled={!router.connected || pendingFilter}
+                  onClick={requestToggleFilter}
+                  className={`relative inline-flex h-11 w-[68px] shrink-0 items-center rounded-full border px-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    shownEnabled ? 'bg-[#4338ca] border-[#4338ca]' : 'bg-[#d1d5db] border-[#9ca3af]'
+                  }`}
+                >
+                  <span
+                    className={`block h-8 w-8 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ${shownEnabled ? 'translate-x-[26px]' : 'translate-x-0'}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+            </div>
+            <p className="mt-2 text-[13px] leading-snug text-[#4b5563] break-words">
+              {shownEnabled
+                ? 'Seuls les appareils autorisés peuvent rejoindre votre réseau Wi-Fi.'
+                : 'Tout appareil disposant du mot de passe Wi-Fi peut se connecter.'}
+            </p>
+          </div>
+
+          <div className="h-px bg-[#e5e7eb]" aria-hidden="true" />
+
+          {/* Mode de gestion */}
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-[15px] font-extrabold text-[#111827]">Mode de gestion</h3>
+              {pendingPolicy ? <span className="text-[12px] font-semibold text-[#4b5563]">Application…</span> : null}
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-[16px] bg-[#f3f4f6] p-1" role="group" aria-label="Mode de gestion du filtrage">
+              <button
+                type="button"
+                aria-pressed={shownPolicy === 'whitelist'}
+                disabled={!router.connected || pendingPolicy}
+                onClick={() => requestPolicy('whitelist')}
+                className={`min-h-[44px] rounded-[12px] px-2 py-2 text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  shownPolicy === 'whitelist'
+                    ? 'bg-[#4338ca] text-white shadow-[0_2px_8px_rgba(67,56,202,0.25)]'
+                    : 'bg-transparent text-[#4b5563] hover:bg-white/70'
+                }`}
+              >
+                <span className="flex flex-col items-center justify-center leading-tight">
+                  <span>Liste blanche</span>
+                  <span className={`text-[10px] font-bold ${shownPolicy === 'whitelist' ? 'text-[#c7d2fe]' : 'text-[#6b7280]'}`}>Recommandé</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={shownPolicy === 'blacklist'}
+                disabled={!router.connected || pendingPolicy}
+                onClick={() => requestPolicy('blacklist')}
+                className={`min-h-[44px] rounded-[12px] px-2 py-2 text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  shownPolicy === 'blacklist'
+                    ? 'bg-[#4338ca] text-white shadow-[0_2px_8px_rgba(67,56,202,0.25)]'
+                    : 'bg-transparent text-[#4b5563] hover:bg-white/70'
+                }`}
+              >
+                Liste noire
+              </button>
+            </div>
+
+            <p className="mt-3 text-[13px] leading-snug text-[#4b5563] break-words">
+              {shownPolicy === 'whitelist'
+                ? 'Seuls vos appareils enregistrés sont autorisés à se connecter.'
+                : 'Tous les appareils peuvent se connecter, sauf ceux que vous bloquez.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Places utilisées par réseau Wi-Fi */}
+      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Places utilisées par réseau Wi-Fi</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[#4b5563] break-words">
+            Capacité maximale imposée par la box sur chaque bande
+          </p>
+        </div>
+        <div className="p-4 sm:p-5 space-y-3">
+          {router.ssids.length === 0 ? (
+            <div className="rounded-[16px] border border-dashed border-[#d1d5db] bg-[#f9fafb] p-5 text-center">
+              <p className="text-[14px] font-bold text-[#111827]">Aucun réseau Wi-Fi disponible</p>
+              <p className="mt-1 text-[13px] text-[#4b5563]">Les informations réseau apparaîtront quand la box sera connectée.</p>
+            </div>
+          ) : (
+            router.ssids.map((ssid) => {
+              const used = stats.entriesBySsid[ssid.internal] || 0;
+              const pct = maxPerSsid ? Math.min(100, Math.round((used / maxPerSsid) * 100)) : 0;
+              const free = Math.max(0, maxPerSsid - used);
+              const isFull = used >= maxPerSsid;
+              const isWarn = !isFull && maxPerSsid > 0 && used / maxPerSsid >= 0.75;
+              const barColor = isFull ? 'bg-[#b91c1c]' : isWarn ? 'bg-[#d97706]' : 'bg-[#4338ca]';
+              const countColor = isFull ? 'text-[#b91c1c]' : isWarn ? 'text-[#b45309]' : 'text-[#111827]';
+              return (
+                <article
+                  key={ssid.internal}
+                  className="rounded-[16px] border border-[#e5e7eb] bg-[#f8f9ff] p-[14px] flex flex-col gap-2 min-w-0"
+                >
+                  <div className="flex items-start justify-between gap-3 min-w-0">
+                    <h3 className="text-[15px] leading-snug font-extrabold text-[#111827] break-words min-w-0">
+                      {ssid.name || ssid.internal || 'Réseau Wi-Fi'}
+                    </h3>
+                    {ssid.enabled ? (
+                      <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] text-[11px] font-extrabold">
+                        Actif
+                      </span>
+                    ) : (
+                      <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full bg-[#f3f4f6] text-[#4b5563] border border-[#e5e7eb] text-[11px] font-extrabold">
+                        Inactif
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-[8px] bg-[#eef2f7] text-[#4b5563] text-[12px] font-semibold font-mono">
+                      {ssid.internal}
+                    </span>
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-[8px] bg-[#eef2f7] text-[#4b5563] text-[12px] font-semibold">
+                      {bandLabel(ssid.band) || 'Bande inconnue'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-3 text-[14px] mb-1.5">
+                      <span className="font-medium text-[#4b5563]">Occupation</span>
+                      <span className={`font-extrabold mg-tabular ${countColor}`}>{used} / {maxPerSsid}</span>
+                    </div>
+                    <div
+                      className="h-2.5 w-full rounded-full bg-[#e5e7eb] overflow-hidden"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={maxPerSsid}
+                      aria-valuenow={used}
+                      aria-label={`Occupation ${ssid.name || ssid.internal}`}
+                    >
+                      <div className={`h-full rounded-full transition-all duration-300 ${barColor}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+
+                  {isFull ? (
+                    <p className="text-[13px] leading-snug font-semibold text-[#b91c1c] break-words">
+                      Complet : aucun nouvel appareil ne pourra se connecter sur cette bande
+                    </p>
+                  ) : (
+                    <p className="text-[13px] leading-snug text-[#4b5563]">
+                      {free} place{free > 1 ? 's' : ''} libre{free > 1 ? 's' : ''}
+                    </p>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* Confirmation désactivation (bas d'écran) */}
+      {confirmDisable && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B1120]/55 px-0 sm:px-4" onClick={() => setConfirmDisable(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mg-filter-disable-title"
+            aria-describedby="mg-filter-disable-desc"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-[12px] bg-[#fef2f2] text-[#b91c1c] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 id="mg-filter-disable-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">
+                  Désactiver le filtrage ?
+                </h3>
+                <p id="mg-filter-disable-desc" className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] break-words">
+                  Désactiver le filtrage ouvre le Wi-Fi à tous les appareils qui ont la clé. Continuer ?
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button variant="secondary" size="lg" onClick={() => setConfirmDisable(false)} className="w-full" style={{ height: 48, borderRadius: 14 }}>
+                Annuler
+              </Button>
+              <button
+                type="button"
+                onClick={() => { setConfirmDisable(false); void applyFilter(false); }}
+                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#b91c1c] text-white text-[14px] font-bold cursor-pointer hover:bg-[#991b1b] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+              >
+                Désactiver
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation passage en liste noire (bas d'écran) */}
+      {confirmBlacklist && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B1120]/55 px-0 sm:px-4" onClick={() => setConfirmBlacklist(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mg-filter-blacklist-title"
+            aria-describedby="mg-filter-blacklist-desc"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+            <h3 id="mg-filter-blacklist-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">
+              Passer en liste noire ?
+            </h3>
+            <div className="mt-3 flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e]">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p id="mg-filter-blacklist-desc" className="text-[13px] leading-snug break-words">
+                En liste noire, tout appareil inconnu pourra se connecter. Ce mode est déconseillé.
+              </p>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button variant="secondary" size="lg" onClick={() => setConfirmBlacklist(false)} className="w-full" style={{ height: 48, borderRadius: 14 }}>
+                Annuler
+              </Button>
+              <button
+                type="button"
+                onClick={() => { setConfirmBlacklist(false); void applyPolicy('blacklist'); }}
+                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#c2410c] text-white text-[14px] font-bold cursor-pointer hover:bg-[#9a3412] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2410c] focus-visible:ring-offset-2"
+              >
+                Passer en liste noire
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
