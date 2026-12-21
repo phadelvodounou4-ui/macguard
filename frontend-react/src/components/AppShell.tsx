@@ -135,7 +135,10 @@ export function AppShell({
   const renderNavContent = (isDrawer: boolean) => (
     <div className="flex h-full flex-col justify-between bg-[var(--mg-surface)]">
       <div>
-        <div className="flex h-[60px] items-center justify-between px-5 border-b border-[var(--mg-border)]">
+        <div
+          className="flex min-h-[60px] items-center justify-between px-5 py-2 border-b border-[var(--mg-border)]"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
           <button
             type="button"
             onClick={() => handleSelect('dashboard')}
@@ -283,8 +286,11 @@ export function AppShell({
 
       {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-[56px] sm:h-[60px] bg-[var(--mg-surface)]/95 backdrop-blur-md border-b border-[var(--mg-border)]">
-          <div className="h-full max-w-6xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-4">
+        <header
+          className="sticky top-0 z-30 min-h-[56px] sm:min-h-[60px] bg-[var(--mg-surface)]/95 backdrop-blur-md border-b border-[var(--mg-border)]"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
+          <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"

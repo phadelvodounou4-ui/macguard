@@ -53,13 +53,13 @@ export function DashboardView({
   );
 
   return (
-    <div className="space-y-6">
-      {/* Hero réseau sombre (inspiré de Fing) */}
-      <section className="mg-hero-panel rounded-[20px] p-5 sm:p-7">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+    <div className="space-y-4 sm:space-y-6">
+      {/* Hero réseau sombre — compact sur mobile : jauge + statut côte à côte */}
+      <section className="mg-hero-panel rounded-[20px] p-4 sm:p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:items-center">
           {/* Left: Gauge + core network status */}
-          <div className="lg:col-span-7 flex flex-col sm:flex-row items-center sm:items-start gap-6">
-            <div className="relative flex h-[150px] w-[150px] shrink-0 items-center justify-center">
+          <div className="lg:col-span-7 flex items-center gap-4 sm:gap-5 min-w-0">
+            <div className="relative flex h-[92px] w-[92px] sm:h-[110px] sm:w-[110px] shrink-0 items-center justify-center">
               <svg className="h-full w-full -rotate-90" viewBox="0 0 150 150" aria-hidden="true">
                 <circle
                   cx="75"
@@ -83,40 +83,40 @@ export function DashboardView({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="font-display text-[32px] font-bold leading-none tracking-tight text-white tabular-nums">
+                <span className="font-display text-[24px] sm:text-[28px] font-bold leading-none tracking-tight text-white tabular-nums">
                   {limit.authorizedCount}
-                  <span className="text-[18px] font-medium text-[#9eb0cd]">/{limit.globalMax}</span>
+                  <span className="text-[14px] sm:text-[16px] font-medium text-[#9eb0cd]">/{limit.globalMax}</span>
                 </span>
-                <span className="mt-1.5 text-[12px] font-medium text-[#b9c8e0]">autorisés</span>
+                <span className="mt-1 text-[10px] sm:text-[11px] font-medium text-[#b9c8e0]">autorisés</span>
               </div>
             </div>
 
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <div className="text-[13px] font-medium text-[#9eb0cd]">
+            <div className="min-w-0 flex-1">
+              <div className="text-[12px] font-medium text-[#9eb0cd] truncate">
                 {router.model} · {router.provider}
               </div>
-              <h2 className="mt-1 font-display text-[22px] sm:text-[26px] font-bold tracking-tight text-white">
+              <h2 className="mt-1 font-display text-[18px] sm:text-[23px] font-bold tracking-tight leading-tight text-white">
                 {isTempOpen
                   ? 'Ouverture temporaire en cours'
                   : macFilter.enabled
                     ? 'Réseau protégé par liste blanche'
                     : 'Filtrage MAC actuellement désactivé'}
               </h2>
-              <p className="mt-2 text-[14px] text-[#b9c8e0] leading-relaxed max-w-lg">
+              <p className="mt-1.5 text-[13px] text-[#b9c8e0] leading-snug">
                 {isTempOpen
                   ? 'Les nouveaux appareils peuvent se présenter pour validation dans l’écran Connecter.'
-                  : `${connectedDevices.length} appareil${connectedDevices.length > 1 ? 's' : ''} actif${connectedDevices.length > 1 ? 's' : ''} sur ${ssids.length} bandes Wi-Fi. Dernière synchronisation ${formatRelativeTime(router.lastSync).toLowerCase()}.`}
+                  : `${connectedDevices.length} appareil${connectedDevices.length > 1 ? 's' : ''} actif${connectedDevices.length > 1 ? 's' : ''} sur ${ssids.length} bandes Wi-Fi · sync. ${formatRelativeTime(router.lastSync).toLowerCase()}`}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              <div className="mt-3 flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
                 <Button variant="hero" size="sm" onClick={() => onNavigate('connect')}>
                   Connecter un appareil
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </Button>
                 <button
                   type="button"
                   onClick={() => onNavigate('mac-filter')}
-                  className="inline-flex h-9 items-center px-3 rounded-[8px] text-[13px] font-medium text-[#d8e3f4] hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-9 items-center justify-center px-3 rounded-[8px] text-[13px] font-medium text-[#d8e3f4] border border-white/15 hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Réglages du filtrage
                 </button>
@@ -125,36 +125,163 @@ export function DashboardView({
           </div>
 
           {/* Right: Compact SSID & session readout inside hero */}
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-white/10 lg:pl-6">
-            {ssids.map((s) => (
-              <button
-                key={s.band}
-                type="button"
-                onClick={() => onNavigate('devices')}
-                className="rounded-[12px] bg-[#17233a] border border-[#253452] p-3.5 text-left hover:border-[#3d5584] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium text-[#9eb0cd]">{s.band === '5G' ? '5 GHz' : '2,4 GHz'}</span>
-                  <Wifi className="h-3.5 w-3.5 text-[#60a5fa]" aria-hidden="true" />
-                </div>
-                <div className="mt-1.5 font-mono text-[13px] font-semibold text-white truncate">{s.ssidName}</div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="font-mono text-[18px] font-bold text-white tabular-nums">
-                    {s.used}
-                    <span className="text-[13px] font-normal text-[#9eb0cd]">/{s.max}</span>
-                  </span>
-                  <span className="text-[12px] text-[#9eb0cd] tabular-nums">{s.connectedCount} actifs</span>
-                </div>
-              </button>
-            ))}
-            <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded-[12px] bg-[#17233a] border border-[#253452] px-3.5 py-2.5 text-[12.5px]">
-              <span className="text-[#9eb0cd]">Passerelle {router.gateway}</span>
-              <span className="font-mono text-[#d8e3f4] tabular-nums">
-                1 session admin · {router.latencyMs} ms
+          <div className="lg:col-span-5 flex flex-col gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-white/10 lg:pl-6">
+            <div className="grid grid-cols-2 gap-2">
+              {ssids.map((s) => (
+                <button
+                  key={s.band}
+                  type="button"
+                  onClick={() => onNavigate('devices')}
+                  className="rounded-[12px] bg-[#17233a] border border-[#253452] p-3 text-left hover:border-[#3d5584] transition-colors cursor-pointer min-w-0"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-[#9eb0cd]">{s.band === '5G' ? '5 GHz' : '2,4 GHz'}</span>
+                    <Wifi className="h-3.5 w-3.5 shrink-0 text-[#60a5fa]" aria-hidden="true" />
+                  </div>
+                  <div className="mt-1 font-mono text-[12.5px] font-semibold text-white truncate">{s.ssidName}</div>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-[17px] font-bold text-white tabular-nums leading-none">
+                      {s.used}
+                      <span className="text-[12px] font-normal text-[#9eb0cd]">/{s.max}</span>
+                    </span>
+                    <span className="text-[11px] text-[#9eb0cd] tabular-nums whitespace-nowrap">{s.connectedCount} actifs</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-[10px] px-1 pt-1 text-[11.5px]">
+              <span className="text-[#9eb0cd] truncate">Passerelle {router.gateway}</span>
+              <span className="font-mono text-[#d8e3f4] tabular-nums whitespace-nowrap">
+                1 session · {router.latencyMs} ms
               </span>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Alertes « À traiter » — juste sous le héros : l'utile d'abord */}
+      <section>
+        <SectionHeader
+          title="À traiter"
+          subtitle={
+            actionCount > 0
+              ? `${actionCount} point${actionCount > 1 ? 's' : ''} demandant votre attention`
+              : 'Tout est en ordre sur votre réseau Wi-Fi'
+          }
+          action={
+            actionCount > 0 ? (
+              <Button variant="ghost" size="sm" onClick={() => onNavigate('devices')}>
+                Voir tout
+              </Button>
+            ) : null
+          }
+        />
+
+        {actionCount === 0 ? (
+          <Card className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-ok-soft)] text-[var(--mg-ok)]">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14px] font-semibold text-[var(--mg-ink)]">Aucune action en attente</div>
+              <div className="text-[13px] text-[var(--mg-ink-muted)]">
+                Aucun appareil inconnu, aucune alerte de partage ni expiration imminente.
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <Card padded={false} className="divide-y divide-[var(--mg-border)]">
+            {pendingDevices.map((d) => (
+              <div key={`pending-${d.mac}`} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-warn-soft)] text-[var(--mg-warn)]">
+                    <DeviceIcon category={d.category} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span className="text-[14px] font-semibold text-[var(--mg-ink)] truncate">{d.name}</span>
+                      <StatusText tone="warn">En attente</StatusText>
+                    </div>
+                    <div className="mt-0.5 text-[12.5px] text-[var(--mg-ink-muted)] font-mono truncate">
+                      {d.mac} · {d.ssidName}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button size="sm" variant="primary" onClick={() => onAuthorize(d.mac, '24h', d.ssid)}>
+                    Autoriser 24 h
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => onAuthorize(d.mac, 'permanent', d.ssid)}>
+                    Permanent
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => onBlock(d.mac)}>
+                    Refuser
+                  </Button>
+                </div>
+              </div>
+            ))}
+
+            {hotspotDevices.map((d) => (
+              <div key={`hotspot-${d.mac}`} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => onSelectDevice(d)}
+                  className="flex items-start gap-3 min-w-0 text-left cursor-pointer"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-warn-soft)] text-[var(--mg-warn)]">
+                    <ShieldAlert className="h-4.5 w-4.5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span className="text-[14px] font-semibold text-[var(--mg-ink)] truncate">{d.name}</span>
+                      <StatusText tone="warn">Partage suspect</StatusText>
+                    </div>
+                    <div className="mt-0.5 text-[12.5px] text-[var(--mg-ink-muted)]">{d.hotspotReason}</div>
+                  </div>
+                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button size="sm" variant="secondary" onClick={() => onDismissHotspot(d.mac)}>
+                    Ignorer
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => onNavigate('monitoring')}>
+                    Analyser
+                  </Button>
+                </div>
+              </div>
+            ))}
+
+            {expiringSoonDevices.map((d) => (
+              <div key={`exp-${d.mac}`} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => onSelectDevice(d)}
+                  className="flex items-start gap-3 min-w-0 text-left cursor-pointer"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-surface-muted)] text-[var(--mg-ink-secondary)]">
+                    <Clock className="h-4.5 w-4.5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span className="text-[14px] font-semibold text-[var(--mg-ink)] truncate">{d.name}</span>
+                      <StatusText tone="neutral">Expire dans {formatDurationRemaining(d.expiresAt)}</StatusText>
+                    </div>
+                    <div className="mt-0.5 text-[12.5px] text-[var(--mg-ink-muted)] truncate">
+                      {d.owner} · {d.ssidName} · Forfait {d.plan}
+                    </div>
+                  </div>
+                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button size="sm" variant="secondary" onClick={() => onAuthorize(d.mac, '24h', d.ssid)}>
+                    +24 h
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => onAuthorize(d.mac, '48h', d.ssid)}>
+                    +48 h
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </Card>
+        )}
       </section>
 
       {/* 4-column status tiles row */}
@@ -231,133 +358,8 @@ export function DashboardView({
         </button>
       </section>
 
-      {/* Alertes « À traiter » */}
-      <section>
-        <SectionHeader
-          title="À traiter"
-          subtitle={
-            actionCount > 0
-              ? `${actionCount} point${actionCount > 1 ? 's' : ''} demandant votre attention`
-              : 'Tout est en ordre sur votre réseau Wi-Fi'
-          }
-          action={
-            actionCount > 0 ? (
-              <Button variant="ghost" size="sm" onClick={() => onNavigate('devices')}>
-                Voir tout
-              </Button>
-            ) : null
-          }
-        />
-
-        {actionCount === 0 ? (
-          <Card className="flex items-center gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-ok-soft)] text-[var(--mg-ok)]">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="text-[14px] font-semibold text-[var(--mg-ink)]">Aucune action en attente</div>
-              <div className="text-[13px] text-[var(--mg-ink-muted)]">
-                Aucun appareil inconnu, aucune alerte de partage ni expiration imminente.
-              </div>
-            </div>
-          </Card>
-        ) : (
-          <Card padded={false} className="divide-y divide-[var(--mg-border)]">
-            {pendingDevices.map((d) => (
-              <div key={`pending-${d.mac}`} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-warn-soft)] text-[var(--mg-warn)]">
-                    <DeviceIcon category={d.category} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="text-[14px] font-semibold text-[var(--mg-ink)] truncate">{d.name}</span>
-                      <StatusText tone="warn">En attente</StatusText>
-                    </div>
-                    <div className="mt-0.5 text-[12.5px] text-[var(--mg-ink-muted)] font-mono">
-                      {d.mac} · {d.ssidName}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <Button size="sm" variant="primary" onClick={() => onAuthorize(d.mac, '24h', d.ssid)}>
-                    Autoriser 24 h
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => onAuthorize(d.mac, 'permanent', d.ssid)}>
-                    Permanent
-                  </Button>
-                  <Button size="sm" variant="danger" onClick={() => onBlock(d.mac)}>
-                    Refuser
-                  </Button>
-                </div>
-              </div>
-            ))}
-
-            {hotspotDevices.map((d) => (
-              <div key={`hotspot-${d.mac}`} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => onSelectDevice(d)}
-                  className="flex items-start gap-3 min-w-0 text-left cursor-pointer"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-warn-soft)] text-[var(--mg-warn)]">
-                    <ShieldAlert className="h-4.5 w-4.5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="text-[14px] font-semibold text-[var(--mg-ink)] truncate">{d.name}</span>
-                      <StatusText tone="warn">Partage suspect</StatusText>
-                    </div>
-                    <div className="mt-0.5 text-[12.5px] text-[var(--mg-ink-muted)]">{d.hotspotReason}</div>
-                  </div>
-                </button>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <Button size="sm" variant="secondary" onClick={() => onDismissHotspot(d.mac)}>
-                    Ignorer
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => onNavigate('monitoring')}>
-                    Analyser
-                  </Button>
-                </div>
-              </div>
-            ))}
-
-            {expiringSoonDevices.map((d) => (
-              <div key={`exp-${d.mac}`} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => onSelectDevice(d)}
-                  className="flex items-start gap-3 min-w-0 text-left cursor-pointer"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--mg-surface-muted)] text-[var(--mg-ink-secondary)]">
-                    <Clock className="h-4.5 w-4.5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="text-[14px] font-semibold text-[var(--mg-ink)] truncate">{d.name}</span>
-                      <StatusText tone="neutral">Expire dans {formatDurationRemaining(d.expiresAt)}</StatusText>
-                    </div>
-                    <div className="mt-0.5 text-[12.5px] text-[var(--mg-ink-muted)]">
-                      {d.owner} · {d.ssidName} · Forfait {d.plan}
-                    </div>
-                  </div>
-                </button>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button size="sm" variant="secondary" onClick={() => onAuthorize(d.mac, '24h', d.ssid)}>
-                    +24 h
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => onAuthorize(d.mac, '48h', d.ssid)}>
-                    +48 h
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </Card>
-        )}
-      </section>
-
       {/* Bottom 2-column split: SSID occupancy + Recent activity */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <div>
           <SectionHeader
             title="Occupation par réseau"

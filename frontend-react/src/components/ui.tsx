@@ -222,7 +222,8 @@ export function SsidCapacityRow({
           <span className="font-mono text-[13.5px] font-semibold text-[var(--mg-ink)]">{ssid.ssidName}</span>
           <span className="mx-2 text-[var(--mg-ink-muted)]">·</span>
           <span className="text-[12.5px] text-[var(--mg-ink-muted)]">
-            {ssid.band === '5G' ? '5 GHz' : '2,4 GHz'} · Canal {ssid.channel}
+            {ssid.band === '5G' ? '5 GHz' : '2,4 GHz'}
+            {ssid.channel > 0 ? ` · Canal ${ssid.channel}` : ''}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
