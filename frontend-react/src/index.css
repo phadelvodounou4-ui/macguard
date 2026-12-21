@@ -41,7 +41,7 @@
   color-scheme: light;
 
   /* Surfaces studio lumineuses */
-  --mg-canvas: #EEF2F8;
+  --mg-canvas: #F4F5FB;
   --mg-canvas-glow-1: rgba(99, 102, 241, 0.10);
   --mg-canvas-glow-2: rgba(56, 189, 248, 0.10);
   --mg-surface: #FFFFFF;

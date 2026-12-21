@@ -414,10 +414,11 @@ export default function App() {
       action: () => Promise<unknown>,
       successMsg: string,
       tone: ToastMessage['variant'] = 'success',
-    ) => {
+    ): Promise<{ ok: boolean; error?: string }> => {
       try {
         await action();
         notify(successMsg, tone);
+        return { ok: true };
       } catch (err) {
         if (err instanceof ApiError && err.auth) {
           const message =
@@ -425,9 +426,11 @@ export default function App() {
               ? err.message
               : 'Session expirée. Reconnectez-vous.';
           requireLogin(message);
-          return;
+          return { ok: false, error: message };
         }
-        notify(err instanceof Error && err.message ? err.message : 'Action impossible.', 'error');
+        const message = err instanceof Error && err.message ? err.message : 'Action impossible.';
+        notify(message, 'error');
+        return { ok: false, error: message };
       } finally {
         if (authActiveRef.current) await refreshState(true);
       }
@@ -498,6 +501,10 @@ export default function App() {
   const expirationTargetRef = useRef(expirationTarget);
   const confirmRef = useRef(confirmOptions);
   const promptRef = useRef(promptOptions);
+  const settingsDirtyRef = useRef(false);
+  const handleSettingsDirtyChange = useCallback((dirty: boolean) => {
+    settingsDirtyRef.current = dirty;
+  }, []);
   useEffect(() => { navOpenRef.current = navOpen; }, [navOpen]);
   useEffect(() => { addOpenRef.current = addOpen; }, [addOpen]);
   useEffect(() => { expirationTargetRef.current = expirationTarget; }, [expirationTarget]);
@@ -505,14 +512,31 @@ export default function App() {
   useEffect(() => { promptRef.current = promptOptions; }, [promptOptions]);
 
   const navigate = useCallback((next: ViewId) => {
-    setView((prev) => {
-      if (prev !== next) {
-        try { window.history.pushState({ mgView: next }, ''); } catch {}
-      }
-      return next;
-    });
-    setNavOpen(false);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    const go = () => {
+      setView((prev) => {
+        if (prev !== next) {
+          try { window.history.pushState({ mgView: next }, ''); } catch {}
+        }
+        return next;
+      });
+      setNavOpen(false);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    if (viewRef.current === 'parametres' && next !== 'parametres' && settingsDirtyRef.current) {
+      setConfirmOptions({
+        title: 'Quitter les paramètres ?',
+        message: 'Des modifications ne sont pas enregistrées. Elles seront perdues si vous quittez cet écran.',
+        confirmText: 'Quitter sans enregistrer',
+        cancelText: 'Rester',
+        tone: 'danger',
+        onConfirm: () => {
+          settingsDirtyRef.current = false;
+          go();
+        },
+      });
+      return;
+    }
+    go();
   }, []);
 
   const allowExitRef = useRef(false);
@@ -529,6 +553,20 @@ export default function App() {
 
     const goBack = () => {
       if (closeTopOverlay()) return;
+      if (viewRef.current === 'parametres' && settingsDirtyRef.current) {
+        setConfirmOptions({
+          title: 'Quitter les paramètres ?',
+          message: 'Des modifications ne sont pas enregistrées. Elles seront perdues si vous quittez cet écran.',
+          confirmText: 'Quitter sans enregistrer',
+          cancelText: 'Rester',
+          tone: 'danger',
+          onConfirm: () => {
+            settingsDirtyRef.current = false;
+            goBack();
+          },
+        });
+        return;
+      }
       if (viewRef.current !== 'tableau-de-bord') {
         setNavOpen(false);
         setView('tableau-de-bord');
@@ -814,12 +852,13 @@ export default function App() {
   }, [runAction]);
 
   const handleSaveLimit = useCallback(
-    (limit: number) => {
+    async (limit: number): Promise<{ ok: boolean; error?: string }> => {
       if (!Number.isFinite(limit) || limit < 1 || limit > 64) {
-        notify('Choisissez une limite comprise entre 1 et 64.', 'error');
-        return;
+        const error = 'Choisissez une limite comprise entre 1 et 64.';
+        notify(error, 'error');
+        return { ok: false, error };
       }
-      void runAction(
+      return runAction(
         () => api('/api/limit', { limit }),
         `Limite fixée à ${limit} appareil${limit > 1 ? 's' : ''}.`,
       );
@@ -834,7 +873,7 @@ export default function App() {
   }, [notify]);
 
   const handleSaveTetheringSettings = useCallback(
-    (next: TetheringSettings) => {
+    async (next: TetheringSettings): Promise<{ ok: boolean; error?: string }> => {
       const cleaned = resolveTetheringSettings(next);
       setData((prev) => {
         if (!prev) return prev;
@@ -844,6 +883,7 @@ export default function App() {
         });
       });
       notify('Réglages de détection de partage enregistrés.', 'success');
+      return { ok: true };
     },
     [notify],
   );
@@ -1043,12 +1083,13 @@ export default function App() {
     [handleRunTetheringScan, notify],
   );
   const handleSaveThreshold = useCallback(
-    (thresholdMb: number) => {
+    async (thresholdMb: number): Promise<{ ok: boolean; error?: string }> => {
       if (!Number.isFinite(thresholdMb) || thresholdMb < 1 || thresholdMb > 10000) {
-        notify('Choisissez un seuil compris entre 1 et 10 000 Mo.', 'error');
-        return;
+        const error = 'Choisissez un seuil compris entre 1 et 10 000 Mo.';
+        notify(error, 'error');
+        return { ok: false, error };
       }
-      void runAction(
+      return runAction(
         () => api('/api/heavy-usage-threshold', { threshold_mb: thresholdMb }),
         `Seuil d'alerte fixé à ${thresholdMb} Mo.`,
       );
@@ -1056,8 +1097,8 @@ export default function App() {
     [notify, runAction],
   );
 
-  const handleRouterLogin = useCallback(() => {
-    void runAction(() => api('/api/router/login', {}), 'Connexion à la box rétablie.');
+  const handleRouterLogin = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    return runAction(() => api('/api/router/login', {}), 'Connexion à la box rétablie.');
   }, [runAction]);
 
   const handleRouterLogout = useCallback(() => {
@@ -1248,8 +1289,16 @@ export default function App() {
       {/* Espace de travail principal */}
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 bg-white dark:bg-[var(--mg-surface)] border-b border-[#e5e7eb] dark:border-[var(--mg-border)] px-4 py-3 flex items-center gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
-          {/* Correctif 5 : pas de bouton hamburger redondant sur mobile (la barre du bas a déjà "Menu"). */}
+        <header className="sticky top-0 z-30 bg-white dark:bg-[var(--mg-surface)] border-b border-[#e5e7eb] dark:border-[var(--mg-border)] px-4 py-3 flex items-center gap-2 sm:gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
+          <button
+            type="button"
+            onClick={() => setNavOpen(true)}
+            aria-label="Ouvrir le menu"
+            title="Menu"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)] hover:bg-[#f4f5fb] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
           <div className="min-w-0 flex-1">
             <p className="hidden sm:block text-[12px] font-semibold text-[#6b7280] dark:text-[var(--mg-ink-muted)] leading-none mb-1">{meta.group}</p>
             <h1 className="text-[20px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate leading-tight">{meta.title}</h1>
@@ -1389,6 +1438,8 @@ export default function App() {
               onSaveTetheringSettings={handleSaveTetheringSettings}
               onRouterLogin={handleRouterLogin}
               onRouterLogout={handleRouterLogout}
+              notify={notify}
+              onDirtyChange={handleSettingsDirtyChange}
             />
           )}
           {view === 'diagnostic' && (

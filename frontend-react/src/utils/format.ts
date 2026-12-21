@@ -221,19 +221,45 @@ export function filterItems<T extends { name?: string; mac?: string; vendor?: st
   });
 }
 
+/**
+ * Source unique du compteur d'occupation de la limite (accueil, paramètres,
+ * filtrage MAC). Seuls les appareils actuellement `allowed` comptent : un
+ * appareil expiré est déconnecté et ne consomme plus de place.
+ */
 export function getDeviceStats(data: MacGuardState) {
-  const allowedMacs = new Set(
-    data.devices.filter((d) => d.status === 'allowed').map((d) => d.mac.toUpperCase()),
-  );
+  const allowedDevices = data.devices.filter((d) => d.status === 'allowed');
+  const allowedMacs = new Set(allowedDevices.map((d) => d.mac.toUpperCase()));
   const entriesBySsid: Record<string, number> = {};
-  for (const d of data.devices) {
-    if (d.status === 'allowed') {
-      entriesBySsid[d.ssid] = (entriesBySsid[d.ssid] || 0) + 1;
+  for (const d of allowedDevices) {
+    entriesBySsid[d.ssid] = (entriesBySsid[d.ssid] || 0) + 1;
+  }
+
+  // Occupation par bande : uniquement si les SSID exposent réellement leur bande.
+  const bandBySsid = new Map<string, '2,4 GHz' | '5 GHz'>();
+  const availableBands = new Set<'2,4 GHz' | '5 GHz'>();
+  for (const ssid of data.router.ssids) {
+    const label = bandLabel(ssid.band);
+    if (label === '2,4 GHz' || label === '5 GHz') {
+      bandBySsid.set(ssid.internal, label);
+      availableBands.add(label);
     }
   }
+  const bandMacs: Record<'2,4 GHz' | '5 GHz', Set<string>> = {
+    '2,4 GHz': new Set<string>(),
+    '5 GHz': new Set<string>(),
+  };
+  for (const d of allowedDevices) {
+    const band = bandBySsid.get(d.ssid);
+    if (band) bandMacs[band].add(d.mac.toUpperCase());
+  }
+  const byBand = (['2,4 GHz', '5 GHz'] as const)
+    .filter((band) => availableBands.has(band))
+    .map((band) => ({ band, used: bandMacs[band].size }));
+
   return {
     used: allowedMacs.size,
     entriesBySsid,
+    byBand,
   };
 }
 
