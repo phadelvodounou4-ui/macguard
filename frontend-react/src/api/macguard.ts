@@ -371,6 +371,13 @@ export function adaptState(raw: RawState): MacGuardState {
     limit: {
       value: Math.max(1, Number(raw.limit?.value) || 1),
       router_max_per_ssid: Number(raw.limit?.router_max_per_ssid) || 0,
+      used: raw.limit?.used !== undefined ? Number(raw.limit.used) : undefined,
+      entries_by_ssid:
+        raw.limit?.entries_by_ssid && typeof raw.limit.entries_by_ssid === 'object'
+          ? Object.fromEntries(
+              Object.entries(raw.limit.entries_by_ssid).map(([k, v]) => [String(k), Number(v) || 0]),
+            )
+          : undefined,
     },
     devices,
     expirations,

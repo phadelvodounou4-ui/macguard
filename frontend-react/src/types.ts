@@ -20,7 +20,7 @@ export type ViewId =
   | 'diagnostic'
   | 'guide';
 
-export type DevicesTab = 'connectes' | 'autorises' | 'expires' | 'bloques';
+export type DevicesTab = 'tous' | 'connectes' | 'autorises' | 'expires' | 'bloques' | 'retires';
 
 export interface SsidInfo {
   internal: string;
@@ -187,6 +187,8 @@ export interface MacGuardState {
   limit: {
     value: number;
     router_max_per_ssid: number;
+    used?: number;
+    entries_by_ssid?: Record<string, number>;
   };
   devices: DeviceRecord[];
   expirations: ExpirationInfo[];

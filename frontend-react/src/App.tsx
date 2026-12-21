@@ -214,8 +214,8 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
   const viewRef = useRef<ViewId>(getInitialView());
-  const [devicesTab, setDevicesTab] = useState<DevicesTab>('connectes');
-  const devicesTabRef = useRef<DevicesTab>('connectes');
+  const [devicesTab, setDevicesTab] = useState<DevicesTab>('tous');
+  const devicesTabRef = useRef<DevicesTab>('tous');
   const [authenticated, setAuthenticated] = useState(false);
   const savedLogin = loadSavedLogin();
   const [serverUrl, setServerUrl] = useState<string>(() => savedLogin.url);
@@ -694,13 +694,13 @@ export default function App() {
       onRemove: (item: DeviceItem) =>
         setConfirmOptions({
           title: 'Retirer cet appareil ?',
-          message: `${item.name || item.mac} ne sera plus autorisé à se connecter. Vous pourrez le réautoriser plus tard.`,
+          message: `${item.name || item.mac} sera retiré de la liste blanche de la box et ne pourra plus se connecter. Il restera visible dans « Appareils › Retirés » pour être réautorisé si besoin.`,
           confirmText: 'Retirer',
           tone: 'danger',
           onConfirm: () => {
             void runAction(
               () => api('/api/remove', { mac: item.mac, ssid: item.ssid }),
-              'Appareil retiré.',
+              'Appareil retiré de la box. Retrouvez-le dans « Retirés ».',
             );
           },
         }),

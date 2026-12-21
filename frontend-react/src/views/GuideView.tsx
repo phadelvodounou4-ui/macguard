@@ -104,7 +104,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Comment réautoriser un appareil bloqué, expiré ou retiré ?',
     answer:
-      'Rendez-vous dans « Appareils », ouvrez l’onglet « Expirés » ou « Bloqués », puis cliquez sur « Réautoriser » sous l’appareil concerné.',
+      'Rendez-vous dans « Appareils », ouvrez l’onglet « Expirés », « Bloqués » ou « Retirés », puis cliquez sur « Réautoriser » sous l’appareil concerné. L’onglet « Tous » affiche l’ensemble des appareils connus.',
   },
   {
     question: 'Que faire si la box Celtis est affichée « Hors ligne » ?',

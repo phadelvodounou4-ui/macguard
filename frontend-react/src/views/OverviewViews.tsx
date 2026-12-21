@@ -257,26 +257,31 @@ export function DevicesView({
   const online = all.filter((d) => d.status === 'allowed' && d.online);
   const allowedList = all.filter((d) => d.status === 'allowed');
   const expired = all.filter((d) => d.status === 'expired');
-  const blocked = data.devices.filter((d) => d.status === 'blocked' || d.status === 'denied');
+  const blocked = all.filter((d) => d.status === 'blocked' || d.status === 'denied');
+  const removed = all.filter((d) => d.status === 'removed');
 
   const counts = {
+    tous: all.length,
     connectes: online.length,
     autorises: allowedList.length,
     expires: expired.length,
     bloques: blocked.length,
+    retires: removed.length,
   } as const;
 
   const tabs: Array<{ id: import('../types').DevicesTab; label: string; count: number }> = [
+    { id: 'tous', label: 'Tous', count: counts.tous },
     { id: 'connectes', label: 'Connectés', count: counts.connectes },
     { id: 'autorises', label: 'Autorisés', count: counts.autorises },
     { id: 'expires', label: 'Expirés', count: counts.expires },
     { id: 'bloques', label: 'Bloqués', count: counts.bloques },
+    { id: 'retires', label: 'Retirés', count: counts.retires },
   ];
 
   const normalized = query.trim().toLowerCase();
-  const match = (name?: string, mac?: string, ip?: string) => {
+  const match = (name?: string, mac?: string, ip?: string, extra?: string) => {
     if (!normalized) return true;
-    return `${name || ''} ${mac || ''} ${ip || ''}`.toLowerCase().includes(normalized);
+    return `${name || ''} ${mac || ''} ${ip || ''} ${extra || ''}`.toLowerCase().includes(normalized);
   };
 
   const suspicionMap = getSuspicionMap(data.tethering_suspicions);
@@ -286,16 +291,178 @@ export function DevicesView({
     macCounts.set(mac, (macCounts.get(mac) || 0) + 1);
   }
 
+  // Occupation réelle par SSID (entrées autorisées sur la box / liste blanche).
+  // On préfère le comptage serveur (state.limit.entries_by_ssid) quand disponible,
+  // car il reflète exactement ce que la box compte pour la limite des 8 par SSID.
+  const maxPerSsid = Math.max(1, Number(data.limit.router_max_per_ssid) || 8);
+  const ssidUsage: Array<{ ssid: string; name: string; band: string; used: number }> = [];
+  const seenSsid = new Set<string>();
+  const entriesBySsid = data.limit.entries_by_ssid || {};
+  const allowedBySsid = new Map<string, number>();
+  for (const d of allowedList) {
+    allowedBySsid.set(d.ssid, (allowedBySsid.get(d.ssid) || 0) + 1);
+  }
+  for (const s of data.router.ssids) {
+    seenSsid.add(s.internal);
+    const used = entriesBySsid[s.internal] ?? allowedBySsid.get(s.internal) ?? 0;
+    ssidUsage.push({ ssid: s.internal, name: s.name || s.internal, band: bandLabel(s.band), used });
+  }
+  for (const [ssid, used] of Object.entries(entriesBySsid)) {
+    if (seenSsid.has(ssid)) continue;
+    ssidUsage.push({ ssid, name: ssid, band: '', used: Number(used) || 0 });
+  }
+  for (const [ssid, used] of allowedBySsid.entries()) {
+    if (seenSsid.has(ssid)) continue;
+    if (ssidUsage.some((x) => x.ssid === ssid)) continue;
+    ssidUsage.push({ ssid, name: ssidName(data.router.ssids, ssid), band: '', used });
+  }
+
+  const statusLabel = (status: string) => {
+    switch (status) {
+      case 'allowed': return { text: 'Autorisé', cls: 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]' };
+      case 'pending': return { text: 'En attente', cls: 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]' };
+      case 'expired': return { text: 'Expiré', cls: 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]' };
+      case 'blocked':
+      case 'denied': return { text: 'Bloqué', cls: 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]' };
+      case 'removed': return { text: 'Retiré', cls: 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]' };
+      default: return { text: status, cls: 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]' };
+    }
+  };
+
+  const renderCard = (item: DeviceItem, keyPrefix: string) => {
+    const mac = (item.mac || '').toUpperCase();
+    const isDuplicate = (macCounts.get(mac) || 0) > 1;
+    const isPhone = /phone|android|iphone|samsung|huawei|xiaomi|oppo|redmi|pixel|mobile/i.test(`${item.name || ''} ${item.vendor || ''}`);
+    const DeviceIcon = isPhone ? Smartphone : Laptop;
+    const ip = item.ip || '—';
+    const network = (item as any).ssidText || item.ssid || '—';
+    const last = item.lastSeen || null;
+    const susp = suspicionMap.get(mac.toLowerCase());
+    const st = statusLabel(item.status);
+    const showOnline = item.status === 'allowed';
+    return (
+      <article key={`${keyPrefix}-${mac}-${item.ssid || ''}-${item.status}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="w-11 h-11 rounded-full bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">
+              <DeviceIcon className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] break-words">{item.name || 'Appareil'}</p>
+              <p className="mt-0.5 text-[12px] font-mono text-[var(--mg-ink-secondary)] break-all">{mac}</p>
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1 shrink-0 pt-0.5">
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold ${st.cls}`}>{st.text}</span>
+            {showOnline && (
+              <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${item.online ? 'text-[var(--mg-success)]' : 'text-[var(--mg-ink-muted)]'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${item.online ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-ink-muted)]'}`} aria-hidden="true" />
+                {item.online ? 'En ligne' : 'Hors ligne'}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
+          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Réseau :</span> {network}</p>
+          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">IP :</span> <span className="font-mono">{ip}</span></p>
+          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Date d'ajout :</span> {item.firstSeen ? ago(String(item.firstSeen)) : '—'}</p>
+          <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">{item.status === 'expired' ? "Fin d'accès :" : "Dernière activité :"}</span> {item.status === 'expired' ? ((item as any).expiration?.expires_at ? String((item as any).expiration.expires_at) : '—') : (last ? ago(String(last)) : '—')}</p>
+        </div>
+        {isDuplicate && <p className="mt-2 text-[12px] font-semibold text-[var(--mg-warning)]">Adresse MAC en double détectée.</p>}
+        {susp && <p className="mt-1 text-[12px] font-semibold text-[var(--mg-warning)]">Partage de connexion suspect ({susp.level === 'high' ? 'élevé' : susp.level === 'medium' ? 'moyen' : 'faible'}).</p>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => onCopyMac(mac)} className="min-h-[36px] px-3 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[12px] font-bold text-[var(--mg-ink)]">Copier MAC</button>
+          <DeviceActionControls item={item} handlers={deviceHandlers} />
+        </div>
+      </article>
+    );
+  };
+
+  const listForTab = (t: typeof tab): DeviceItem[] => {
+    switch (t) {
+      case 'tous': return all;
+      case 'connectes': return online;
+      case 'autorises': return allowedList;
+      case 'expires': return expired;
+      case 'bloques': return blocked;
+      case 'retires': return removed;
+      default: return all;
+    }
+  };
+
+  const emptyText = (t: typeof tab): string => {
+    const base: Record<string, string> = {
+      tous: 'Aucun appareil enregistré pour le moment.',
+      connectes: "Aucun appareil n'est connecté pour le moment.",
+      autorises: 'Aucun appareil autorisé.',
+      expires: 'Aucun appareil expiré.',
+      bloques: 'Aucun appareil bloqué.',
+      retires: 'Aucun appareil retiré.',
+    };
+    return base[t] || 'Aucun appareil.';
+  };
+
+  const current = listForTab(tab).filter((d) => match(d.name, d.mac, d.ip, (d as any).ssidText || d.ssid));
+
   return (
     <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[20px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Appareils</p>
-          <p className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Gérez les appareils connectés et autorisés.</p>
+          <p className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Gérez les appareils connectés, autorisés et retirés.</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {ssidUsage.length > 0 && (
+        <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Occupation par réseau Wi-Fi</p>
+              <p className="mt-0.5 text-[12px] text-[var(--mg-ink-secondary)]">La box accepte au maximum {maxPerSsid} appareils autorisés par réseau (SSID). Retirez une entrée pour libérer une place.</p>
+            </div>
+            <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]">{getDeviceStats(data).used}/{Math.max(1, data.limit.value)} global</span>
+          </div>
+          <div className="mt-3 space-y-3">
+            {ssidUsage.map((s) => {
+              const full = s.used >= maxPerSsid;
+              const pct = Math.max(0, Math.min(100, (s.used / maxPerSsid) * 100));
+              const ssidDevices = allowedList.filter((d) => d.ssid === s.ssid);
+              return (
+                <div key={s.ssid} className="min-w-0">
+                  <div className="flex items-center justify-between gap-3 text-[12px]">
+                    <p className="min-w-0 truncate font-semibold text-[var(--mg-ink)]">
+                      {s.name}{s.band ? <span className="text-[var(--mg-ink-muted)] font-medium"> · {s.band}</span> : null}
+                    </p>
+                    <span className={`shrink-0 font-extrabold ${full ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink-secondary)]'}`}>{s.used}/{maxPerSsid}</span>
+                  </div>
+                  <div className="mt-1 h-2 rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden" aria-hidden="true">
+                    <div className={`h-full rounded-full ${full ? 'bg-[var(--mg-danger)]' : 'bg-[var(--mg-accent)]'}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  {full && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-[var(--mg-danger)]">Limite atteinte sur ce réseau : retirez une entrée pour libérer une place.</p>
+                  )}
+                  {(ssidDevices.length > 0 || s.used > ssidDevices.length) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {ssidDevices.map((d) => (
+                        <span key={`${s.ssid}-${d.mac}`} className="inline-flex items-center max-w-full min-h-[24px] px-2 rounded-full bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)] text-[11px] text-[var(--mg-ink-secondary)]">
+                          <span className="truncate">{d.name || d.mac}</span>
+                        </span>
+                      ))}
+                      {s.used > ssidDevices.length && (
+                        <span className="inline-flex items-center min-h-[24px] px-2 rounded-full bg-[var(--mg-warning-soft)] border border-[rgba(245,158,11,0.25)] text-[11px] font-semibold text-[var(--mg-warning)]">
+                          +{s.used - ssidDevices.length} autre{s.used - ssidDevices.length > 1 ? 's' : ''} entrée{s.used - ssidDevices.length > 1 ? 's' : ''} sur la box
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {tabs.map((t) => {
           const active = tab === t.id;
           return (
@@ -331,164 +498,13 @@ export function DevicesView({
         />
       </div>
 
-      {tab === 'connectes' && (() => {
-        const filtered = online.filter((d) => match(d.name, d.mac, d.ip));
-        if (filtered.length === 0) {
-          return <EmptyCard text={query ? 'Aucun appareil connecté ne correspond.' : 'Aucun appareil n’est connecté pour le moment.'} onClear={query ? () => setQuery('') : undefined} />;
-        }
-        return (
-          <div className="space-y-3">
-            {filtered.map((item) => {
-              const mac = (item.mac || '').toUpperCase();
-              const isDuplicate = (macCounts.get(mac) || 0) > 1;
-              const isPhone = /phone|android|iphone|samsung|huawei|xiaomi|oppo|redmi|pixel|mobile/i.test(`${item.name || ''} ${item.vendor || ''}`);
-              const DeviceIcon = isPhone ? Smartphone : Laptop;
-              const ip = item.ip || '—';
-              const network = (item as any).ssidText || item.ssid || '—';
-              const last = item.lastSeen || null;
-              const susp = suspicionMap.get(mac.toLowerCase());
-              return (
-                <article key={`c-${mac}-${item.ip || ''}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span className="w-11 h-11 rounded-full bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">
-                        <DeviceIcon className="w-5 h-5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] break-words">{item.name || 'Appareil'}</p>
-                        <p className="mt-0.5 text-[12px] font-mono text-[var(--mg-ink-secondary)] break-all">{mac}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0 pt-1">
-                      <span className="w-2 h-2 rounded-full bg-[var(--mg-success)]" aria-hidden="true" />
-                      <span className="text-[12px] font-extrabold text-[var(--mg-success)]">En ligne</span>
-                    </div>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">IP :</span> <span className="font-mono">{ip}</span></p>
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Réseau :</span> {network}</p>
-                    <p className="text-[var(--mg-ink-secondary)] col-span-2"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Dernière activité :</span> {last ? ago(String(last)) : '—'}</p>
-                  </div>
-                  {isDuplicate && <p className="mt-2 text-[12px] font-semibold text-[var(--mg-warning)]">Adresse MAC en double détectée.</p>}
-                  {susp && <p className="mt-1 text-[12px] font-semibold text-[var(--mg-warning)]">Partage de connexion suspect ({susp.level === 'high' ? 'élevé' : susp.level === 'medium' ? 'moyen' : 'faible'}).</p>}
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => onCopyMac(mac)} className="min-h-[36px] px-3 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[12px] font-bold text-[var(--mg-ink)]">Copier MAC</button>
-                    <DeviceActionControls item={item} handlers={deviceHandlers} />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        );
-      })()}
-
-      {tab === 'autorises' && (() => {
-        const filtered = allowedList.filter((d) => match(d.name, d.mac, d.ip));
-        if (filtered.length === 0) return <EmptyCard text={query ? 'Aucun appareil autorisé ne correspond.' : 'Aucun appareil autorisé.'} onClear={query ? () => setQuery('') : undefined} />;
-        return (
-          <div className="space-y-3">
-            {filtered.map((item) => {
-              const mac = (item.mac || '').toUpperCase();
-              return (
-                <article key={`a-${mac}-${item.ssid || ''}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] break-words">{item.name || 'Appareil'}</p>
-                      <p className="mt-0.5 text-[12px] font-mono text-[var(--mg-ink-secondary)] break-all">{mac}</p>
-                    </div>
-                    <span className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold ${item.online ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]'}`}>
-                      {item.online ? 'En ligne' : 'Hors ligne'}
-                    </span>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Réseau :</span> {(item as any).ssidText || item.ssid || '—'}</p>
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">IP :</span> <span className="font-mono">{item.ip || '—'}</span></p>
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Date d'ajout :</span> {item.firstSeen ? ago(String(item.firstSeen)) : '—'}</p>
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Fin d'accès :</span> {(item as any).expiration?.expires_at ? String((item as any).expiration.expires_at) : 'Aucune'}</p>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => onCopyMac(mac)} className="min-h-[36px] px-3 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[12px] font-bold text-[var(--mg-ink)]">Copier MAC</button>
-                    <DeviceActionControls item={item} handlers={deviceHandlers} />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        );
-      })()}
-
-      {tab === 'expires' && (() => {
-        const filtered = expired.filter((d) => match(d.name, d.mac, d.ip));
-        if (filtered.length === 0) return <EmptyCard text={query ? 'Aucun appareil expiré ne correspond.' : 'Aucun appareil expiré.'} onClear={query ? () => setQuery('') : undefined} />;
-        return (
-          <div className="space-y-3">
-            {filtered.map((item) => {
-              const mac = (item.mac || '').toUpperCase();
-              return (
-                <article key={`e-${mac}-${item.ssid || ''}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] break-words">{item.name || 'Appareil'}</p>
-                      <p className="mt-0.5 text-[12px] font-mono text-[var(--mg-ink-secondary)] break-all">{mac}</p>
-                    </div>
-                    <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]">Expiré</span>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Réseau :</span> {(item as any).ssidText || item.ssid || '—'}</p>
-                    <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Fin d'accès :</span> {(item as any).expiration?.expires_at ? String((item as any).expiration.expires_at) : '—'}</p>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => onCopyMac(mac)} className="min-h-[36px] px-3 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[12px] font-bold text-[var(--mg-ink)]">Copier MAC</button>
-                    <DeviceActionControls item={item} handlers={deviceHandlers} />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        );
-      })()}
-
-      {tab === 'bloques' && (() => {
-        const items = blocked
-          .map((d) => ({
-            name: d.name || 'Appareil',
-            mac: (d.mac || '').toUpperCase(),
-            ip: d.ip_address || '',
-            ssidName: d.ssid ? (data.router.ssids.find((s) => s.internal === d.ssid)?.name || d.ssid) : '—',
-            ssid: d.ssid || '',
-            status: d.status,
-            raw: d,
-          }))
-          .filter((d) => match(d.name, d.mac, d.ip));
-        if (items.length === 0) return <EmptyCard text={query ? 'Aucun appareil bloqué ne correspond.' : 'Aucun appareil bloqué.'} onClear={query ? () => setQuery('') : undefined} />;
-        return (
-          <div className="space-y-3">
-            {items.map((item) => (
-              <article key={`b-${item.mac}-${item.ssidName}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] break-words">{item.name}</p>
-                    <p className="mt-0.5 text-[12px] font-mono text-[var(--mg-ink-secondary)] break-all">{item.mac}</p>
-                  </div>
-                  <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]">Bloqué</span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                  <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Réseau :</span> {item.ssidName}</p>
-                  <p className="text-[var(--mg-ink-secondary)]"><span className="font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">IP :</span> <span className="font-mono">{item.ip || '—'}</span></p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => onCopyMac(item.mac)} className="min-h-[36px] px-3 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[12px] font-bold text-[var(--mg-ink)]">Copier MAC</button>
-                  {/* ActionControls attend un DeviceItem; on fournit un fallback minimal */}
-                  <DeviceActionControls
-                    item={{ name: item.name, mac: item.mac, ip: item.ip, status: item.status as any, ssid: item.ssid || '', ssidName: item.ssidName, online: false } as any}
-                    handlers={deviceHandlers}
-                  />
-                </div>
-              </article>
-            ))}
-          </div>
-        );
-      })()}
+      {current.length === 0 ? (
+        <EmptyCard text={query ? 'Aucun appareil ne correspond à cette recherche.' : emptyText(tab)} onClear={query ? () => setQuery('') : undefined} />
+      ) : (
+        <div className="space-y-3">
+          {current.map((item) => renderCard(item, tab))}
+        </div>
+      )}
     </div>
   );
 }
