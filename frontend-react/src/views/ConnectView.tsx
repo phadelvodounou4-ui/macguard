@@ -13,6 +13,7 @@ import {
   StatusText,
   VerticalOptionRow,
 } from '../components/ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 type ConnectMode = 'detect' | 'manual';
 
@@ -47,6 +48,12 @@ export function ConnectView({
   onNavigate,
 }: ConnectViewProps) {
   const [mode, setMode] = useState<ConnectMode | null>(null);
+
+  // Retour Android : revenir au choix initial (même action que le bouton retour de l'en-tête).
+  useBackHandler(mode !== null, BACK_PRIORITY.subview, () => {
+    setMode(null);
+    return true;
+  });
   const [openDuration, setOpenDuration] = useState(10);
   const [nowMs, setNowMs] = useState(Date.now());
 

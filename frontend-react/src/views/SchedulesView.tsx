@@ -17,6 +17,7 @@ import {
   VerticalOptionRow,
   cn,
 } from '../components/ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 type ScheduleSection = 'soon' | 'passes' | 'permanent' | 'rules';
 
@@ -42,6 +43,12 @@ export function SchedulesView({
   onDeleteRule,
 }: SchedulesViewProps) {
   const [section, setSection] = useState<ScheduleSection | null>(null);
+
+  // Retour Android : revenir au menu des programmations.
+  useBackHandler(section !== null, BACK_PRIORITY.subview, () => {
+    setSection(null);
+    return true;
+  });
   const [ruleModalOpen, setRuleModalOpen] = useState(false);
 
   const [label, setLabel] = useState('');

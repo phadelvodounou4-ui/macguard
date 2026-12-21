@@ -3,6 +3,7 @@ import { Ban, Check, Clock, RotateCcw, ShieldAlert, Trash2, UserMinus } from 'lu
 import type { AccessPlan, DeviceCategory, MacDevice, SsidBand, SsidOccupation } from '../types/macguard';
 import { formatBytes, formatDateTimeFr, formatDurationRemaining, formatRelativeTime } from '../utils/format';
 import { Button, DeviceIcon, FieldLabel, Input, Modal, Select, StatusText } from './ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 interface DeviceDetailModalProps {
   device: MacDevice | null;
@@ -67,6 +68,13 @@ export function DeviceDetailModal({
       }
     }
   }, [device]);
+
+  // Retour Android : pendant la confirmation de suppression, annuler d'abord
+  // la confirmation (la modale elle-même est gérée par le composant Modal).
+  useBackHandler(confirmDelete, BACK_PRIORITY.confirm, () => {
+    setConfirmDelete(false);
+    return true;
+  });
 
   if (!device) return null;
 

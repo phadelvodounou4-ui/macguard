@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { DeviceCategory, SsidOccupation } from '../types/macguard';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
@@ -292,6 +293,12 @@ export function Modal({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  // Retour Android : une modale ouverte se ferme avant toute autre navigation.
+  useBackHandler(open, BACK_PRIORITY.modal, () => {
+    onClose();
+    return true;
+  });
 
   if (!open) return null;
 

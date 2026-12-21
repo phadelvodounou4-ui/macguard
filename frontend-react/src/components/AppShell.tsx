@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { NavRoute, RouterInfo } from '../types/macguard';
 import { cn } from './ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 interface NavItem {
   id: NavRoute;
@@ -81,6 +82,12 @@ export function AppShell({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen, onDrawerOpenChange]);
+
+  // Retour Android : le tiroir ouvert se referme avant de changer de page.
+  useBackHandler(drawerOpen, BACK_PRIORITY.drawer, () => {
+    onDrawerOpenChange(false);
+    return true;
+  });
 
   const groups: NavGroup[] = [
     {

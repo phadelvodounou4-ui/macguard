@@ -24,6 +24,7 @@ import {
   StatusText,
   VerticalOptionRow,
 } from '../components/ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 type FilterType = 'all' | HistoryCategory;
 
@@ -44,6 +45,12 @@ const CATEGORY_LABELS: Record<FilterType, string> = {
 
 export function HistoryView({ state, onClearHistory }: HistoryViewProps) {
   const [selectedFilter, setSelectedFilter] = useState<FilterType | null>(null);
+
+  // Retour Android : revenir au menu des catégories de l'historique.
+  useBackHandler(selectedFilter !== null, BACK_PRIORITY.subview, () => {
+    setSelectedFilter(null);
+    return true;
+  });
   const [query, setQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
 

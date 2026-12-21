@@ -11,6 +11,7 @@ import {
   VerticalOptionRow,
   cn,
 } from '../components/ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 type MonitoringSection = 'hotspot' | 'traffic' | 'technical';
 
@@ -30,6 +31,12 @@ export function MonitoringView({
   onOpenDiagnostic,
 }: MonitoringViewProps) {
   const [section, setSection] = useState<MonitoringSection | null>(null);
+
+  // Retour Android : revenir au menu de surveillance.
+  useBackHandler(section !== null, BACK_PRIORITY.subview, () => {
+    setSection(null);
+    return true;
+  });
   const { tethering, devices } = state;
 
   const suspects = devices.filter((d) => d.hotspotSuspect).sort((a, b) => b.hotspotScore - a.hotspotScore);

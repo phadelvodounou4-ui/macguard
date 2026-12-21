@@ -26,6 +26,7 @@ import {
   VerticalOptionRow,
   cn,
 } from '../components/ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 type DeviceTab = 'connected' | 'authorized' | 'expired' | 'blocked' | 'removed';
 
@@ -57,6 +58,13 @@ export function DevicesView({
   const [selectedTab, setSelectedTab] = useState<DeviceTab | null>(null);
   const [query, setQuery] = useState('');
   const [bandFilter, setBandFilter] = useState<'all' | SsidBand>('all');
+
+  // Retour Android : revenir au menu des catégories (même action que « Catégories d'appareils »).
+  useBackHandler(Boolean(selectedTab), BACK_PRIORITY.subview, () => {
+    setSelectedTab(null);
+    setBandFilter('all');
+    return true;
+  });
 
   const counts = useMemo(
     () => ({

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 import { getSavedLogin, IS_NATIVE_PLATFORM, macguardApi, storedTheme } from './api/macguard';
+import { BACK_PRIORITY, dispatchBack, useBackHandler } from './nav/backStack';
 import { AppShell } from './components/AppShell';
 import { DeviceDetailModal } from './components/DeviceDetailModal';
 import { LoginScreen } from './components/LoginScreen';
@@ -49,6 +51,9 @@ export default function App() {
   const [selectedMac, setSelectedMac] = useState<string | null>(null);
   const [quitModalOpen, setQuitModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  // Pile des routes visitées (pour le bouton Retour Android) : la route
+  // courante avant chaque navigation explicite y est empilée.
+  const routeHistoryRef = useRef<NavRoute[]>([]);
 
   const notify = useCallback((message: string, tone: ToastItem['tone'] = 'info') => {
     const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
@@ -88,6 +93,58 @@ export default function App() {
     }
   }, [resolvedTheme]);
 
+  // Retour Android, niveau route : revenir à la route précédente, sinon au
+  // tableau de bord, puis (à la racine) demander confirmation avant de quitter
+  // via la modale « Quitter » existante. Les couches supérieures (modales,
+  // tiroir, sous-écrans) sont prioritaires et ont déjà été essayées avant.
+  useBackHandler(authenticated === true && !quitModalOpen, BACK_PRIORITY.route, () => {
+    let target = routeHistoryRef.current.pop();
+    while (target === route) {
+      target = routeHistoryRef.current.pop();
+    }
+    if (!target) {
+      if (route === 'dashboard') {
+        setQuitModalOpen(true);
+        return true;
+      }
+      setRoute('dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
+    }
+    setRoute(target);
+    if (target === 'settings') {
+      setSettingsSection(null);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return true;
+  });
+
+  // Pont natif : sur Android, le bouton Retour nous est transmis (l'app ne se
+  // ferme plus toute seule). S'il n'est consommé par aucune couche (écran de
+  // connexion, par exemple), on quitte proprement par le comportement natif.
+  useEffect(() => {
+    if (!IS_NATIVE_PLATFORM) return;
+    let cancelled = false;
+    let registration: { remove: () => Promise<void> } | undefined;
+    CapacitorApp.addListener('backButton', () => {
+      if (!dispatchBack()) {
+        void CapacitorApp.exitApp();
+      }
+    })
+      .then((handle) => {
+        if (cancelled) {
+          void handle.remove();
+        } else {
+          registration = handle;
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      void registration?.remove();
+    };
+  }, []);
+
   const handleLogin = useCallback(
     async (password: string, serverUrl: string, username?: string, rememberPassword?: boolean) => {
       const loaded = await macguardApi.login(password, serverUrl, username, rememberPassword);
@@ -109,6 +166,9 @@ export default function App() {
   }, []);
 
   const handleNavigate = (nextRoute: NavRoute) => {
+    if (nextRoute !== route) {
+      routeHistoryRef.current = [...routeHistoryRef.current.slice(-49), route];
+    }
     setRoute(nextRoute);
     if (nextRoute === 'settings') {
       setSettingsSection(null);
@@ -117,6 +177,9 @@ export default function App() {
   };
 
   const handleOpenDiagnostic = () => {
+    if (route !== 'settings') {
+      routeHistoryRef.current = [...routeHistoryRef.current.slice(-49), route];
+    }
     setSettingsSection('diagnostic');
     setRoute('settings');
     window.scrollTo({ top: 0, behavior: 'smooth' });

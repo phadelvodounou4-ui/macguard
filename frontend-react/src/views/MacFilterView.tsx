@@ -12,6 +12,7 @@ import {
   VerticalOptionRow,
   cn,
 } from '../components/ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 type FilterSection = 'policy' | 'capacity' | 'box';
 
@@ -31,6 +32,12 @@ export function MacFilterView({
   onNavigate,
 }: MacFilterViewProps) {
   const [section, setSection] = useState<FilterSection | null>(null);
+
+  // Retour Android : revenir au menu du filtrage MAC.
+  useBackHandler(section !== null, BACK_PRIORITY.subview, () => {
+    setSection(null);
+    return true;
+  });
   const { macFilter, router, ssids } = state;
 
   const isTempOpen = Boolean(

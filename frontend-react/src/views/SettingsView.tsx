@@ -29,6 +29,7 @@ import {
   VerticalOptionRow,
   cn,
 } from '../components/ui';
+import { BACK_PRIORITY, useBackHandler } from '../nav/backStack';
 
 interface SettingsViewProps {
   state: MacGuardState;
@@ -52,6 +53,12 @@ export function SettingsView({
   onNotify,
 }: SettingsViewProps) {
   const [section, setSection] = useState<SettingsSection | null>(initialSection);
+
+  // Retour Android : revenir au menu des paramètres.
+  useBackHandler(section !== null, BACK_PRIORITY.subview, () => {
+    setSection(null);
+    return true;
+  });
 
   // Local editable drafts
   const [routerUrl, setRouterUrl] = useState(state.settings.routerUrl);
