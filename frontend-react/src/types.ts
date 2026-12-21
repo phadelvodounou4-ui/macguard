@@ -20,7 +20,7 @@ export type ViewId =
   | 'diagnostic'
   | 'guide';
 
-export type DevicesTab = 'tous' | 'connectes' | 'autorises' | 'expires' | 'bloques' | 'retires';
+export type DevicesTab = 'connectes' | 'autorises' | 'expires' | 'bloques' | 'retires';
 
 export interface SsidInfo {
   internal: string;

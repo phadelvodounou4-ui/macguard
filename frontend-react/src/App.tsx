@@ -214,8 +214,8 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
   const viewRef = useRef<ViewId>(getInitialView());
-  const [devicesTab, setDevicesTab] = useState<DevicesTab>('tous');
-  const devicesTabRef = useRef<DevicesTab>('tous');
+  const [devicesTab, setDevicesTab] = useState<DevicesTab>('connectes');
+  const devicesTabRef = useRef<DevicesTab>('connectes');
   const [authenticated, setAuthenticated] = useState(false);
   const savedLogin = loadSavedLogin();
   const [serverUrl, setServerUrl] = useState<string>(() => savedLogin.url);

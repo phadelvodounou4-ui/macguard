@@ -261,7 +261,6 @@ export function DevicesView({
   const removed = all.filter((d) => d.status === 'removed');
 
   const counts = {
-    tous: all.length,
     connectes: online.length,
     autorises: allowedList.length,
     expires: expired.length,
@@ -270,7 +269,6 @@ export function DevicesView({
   } as const;
 
   const tabs: Array<{ id: import('../types').DevicesTab; label: string; count: number }> = [
-    { id: 'tous', label: 'Tous', count: counts.tous },
     { id: 'connectes', label: 'Connectés', count: counts.connectes },
     { id: 'autorises', label: 'Autorisés', count: counts.autorises },
     { id: 'expires', label: 'Expirés', count: counts.expires },
@@ -380,19 +378,17 @@ export function DevicesView({
 
   const listForTab = (t: typeof tab): DeviceItem[] => {
     switch (t) {
-      case 'tous': return all;
       case 'connectes': return online;
       case 'autorises': return allowedList;
       case 'expires': return expired;
       case 'bloques': return blocked;
       case 'retires': return removed;
-      default: return all;
+      default: return online;
     }
   };
 
   const emptyText = (t: typeof tab): string => {
     const base: Record<string, string> = {
-      tous: 'Aucun appareil enregistré pour le moment.',
       connectes: "Aucun appareil n'est connecté pour le moment.",
       autorises: 'Aucun appareil autorisé.',
       expires: 'Aucun appareil expiré.',
@@ -614,14 +610,7 @@ export function FilteringView({
                 ? `Impossible de joindre la box : ${router.error}`
                 : "MacGuard n'arrive pas à joindre la box pour le moment. Vérifiez la connexion, puis réessayez."}
             </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onRefresh}
-              className="mt-3 bg-[var(--mg-surface)] border-[var(--mg-danger-border)] text-[var(--mg-danger)] hover:bg-[var(--mg-danger-soft)]"
-            >
-              Réessayer
-            </Button>
+            <p className="mt-2 text-[12px] text-[var(--mg-danger)]/90">Utilisez l’icône Actualiser en haut de l’écran pour réessayer.</p>
           </div>
         </div>
       )}

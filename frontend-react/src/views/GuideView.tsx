@@ -17,8 +17,8 @@ interface GuideStep {
   num: string;
   title: string;
   desc: string;
-  actionLabel: string;
-  target: ViewId;
+  actionLabel?: string;
+  target?: ViewId;
 }
 
 interface FaqItem {
@@ -44,9 +44,7 @@ const QUICK_STEPS: GuideStep[] = [
   {
     num: '03',
     title: 'Ajouter ou détecter un appareil',
-    desc: 'Ajoutez une adresse MAC manuellement, ou ouvrez temporairement le Wi-Fi pour approuver un nouvel équipement en un clic.',
-    actionLabel: 'Connecter un appareil',
-    target: 'decouverte',
+    desc: 'Utilisez le bouton « + » en haut de l’écran pour ouvrir le Wi-Fi temporairement ou ajouter une adresse MAC manuellement.',
   },
   {
     num: '04',
@@ -174,16 +172,18 @@ export function GuideView({ navigate }: ViewProps) {
                 </div>
                 <p className="mg-body-secondary">{step.desc}</p>
               </div>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => navigate(step.target)}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--mg-accent)] hover:underline cursor-pointer"
-                >
-                  <span>{step.actionLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              {step.target && step.actionLabel && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => navigate(step.target!)}
+                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--mg-accent)] hover:underline cursor-pointer"
+                  >
+                    <span>{step.actionLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </article>
           ))}
         </div>
