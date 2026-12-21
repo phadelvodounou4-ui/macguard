@@ -311,7 +311,7 @@ export function LoginScreen({
                 <div className="flex items-start gap-2 rounded-[12px] bg-[#fffbeb] border border-[#fde68a] px-3 py-2.5">
                   <AlertIcon className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="text-[11.5px] leading-snug text-[#92400e] break-words">
-                    <span className="font-bold">Une seule connexion admin à la fois :</span> déconnectez-vous du PC avant.
+                    <span className="font-bold">Une seule connexion admin à la fois.</span>
                   </p>
                 </div>
               )}
