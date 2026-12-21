@@ -233,36 +233,6 @@ export function DashboardView({ data, navigate }: ViewProps) {
         </div>
       </section>
 
-      {/* Tuiles d'état */}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => navigate('filtrage')}
-          className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4 text-left cursor-pointer transition-colors hover:border-[var(--mg-border-strong)] disabled:opacity-45 disabled:cursor-not-allowed"
-          aria-label={`Filtrage MAC ${data.router.filter.enabled ? 'actif' : 'inactif'}. Ouvrir le filtrage`}
-        >
-          <span className={`inline-flex w-11 h-11 items-center justify-center rounded-[13px] ${data.router.filter.enabled ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]' : 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]'}`} aria-hidden="true">
-            {data.router.filter.enabled ? <ShieldCheck className="w-5 h-5" /> : <ShieldOff className="w-5 h-5" />}
-          </span>
-          <span className="mt-3 block text-[20px] leading-none font-extrabold tracking-tight">{data.router.filter.enabled ? 'Actif' : 'Inactif'}</span>
-          <span className="mt-1.5 block text-[12px] font-semibold text-[var(--mg-ink-secondary)]">Filtrage MAC</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate('appareils', 'autorises')}
-          className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4 text-left cursor-pointer transition-colors hover:border-[var(--mg-border-strong)] disabled:opacity-45 disabled:cursor-not-allowed"
-          aria-label="Réseaux Wi-Fi de la box. Voir les appareils autorisés"
-        >
-          <span className="inline-flex w-11 h-11 items-center justify-center rounded-[13px] bg-[var(--mg-info-soft)] text-[var(--mg-info)]" aria-hidden="true">
-            <Router className="w-5 h-5" />
-          </span>
-          <span className="mt-3 block text-[20px] leading-none font-extrabold tracking-tight tabular-nums">{data.router.ssids.length}</span>
-          <span className="mt-1.5 block truncate text-[12px] font-semibold text-[var(--mg-ink-secondary)]">
-            {data.router.ssids.length > 0 ? data.router.ssids.map((x) => x.name || x.internal).join(' · ') : 'Réseaux Wi-Fi'}
-          </span>
-        </button>
-      </div>
-
       {/* À traiter */}
       <section className="space-y-3">
         <div className="flex items-center gap-2.5">
@@ -310,6 +280,36 @@ export function DashboardView({ data, navigate }: ViewProps) {
           </div>
         )}
       </section>
+      {/* Tuiles d'état */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('filtrage')}
+          className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4 text-left cursor-pointer transition-colors hover:border-[var(--mg-border-strong)] disabled:opacity-45 disabled:cursor-not-allowed"
+          aria-label={`Filtrage MAC ${data.router.filter.enabled ? 'actif' : 'inactif'}. Ouvrir le filtrage`}
+        >
+          <span className={`inline-flex w-11 h-11 items-center justify-center rounded-[13px] ${data.router.filter.enabled ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]' : 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]'}`} aria-hidden="true">
+            {data.router.filter.enabled ? <ShieldCheck className="w-5 h-5" /> : <ShieldOff className="w-5 h-5" />}
+          </span>
+          <span className="mt-3 block text-[20px] leading-none font-extrabold tracking-tight">{data.router.filter.enabled ? 'Actif' : 'Inactif'}</span>
+          <span className="mt-1.5 block text-[12px] font-semibold text-[var(--mg-ink-secondary)]">Filtrage MAC</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('appareils', 'autorises')}
+          className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-4 text-left cursor-pointer transition-colors hover:border-[var(--mg-border-strong)] disabled:opacity-45 disabled:cursor-not-allowed"
+          aria-label="Réseaux Wi-Fi de la box. Voir les appareils autorisés"
+        >
+          <span className="inline-flex w-11 h-11 items-center justify-center rounded-[13px] bg-[var(--mg-info-soft)] text-[var(--mg-info)]" aria-hidden="true">
+            <Router className="w-5 h-5" />
+          </span>
+          <span className="mt-3 block text-[20px] leading-none font-extrabold tracking-tight tabular-nums">{data.router.ssids.length}</span>
+          <span className="mt-1.5 block truncate text-[12px] font-semibold text-[var(--mg-ink-secondary)]">
+            {data.router.ssids.length > 0 ? data.router.ssids.map((x) => x.name || x.internal).join(' · ') : 'Réseaux Wi-Fi'}
+          </span>
+        </button>
+      </div>
+
     </div>
   );
 }
@@ -486,6 +486,51 @@ export function DevicesView({
   return (
     <div className="space-y-4">
 
+      <div className="relative">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--mg-ink-muted)] pointer-events-none" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Rechercher par nom, MAC ou IP"
+          aria-label="Rechercher un appareil"
+          className="w-full h-[52px] pl-12 pr-4 rounded-full bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]"
+        />
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 mg-scroll" role="tablist" aria-label="Filtrer les appareils">
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onTabChange(t.id)}
+              role="tab"
+              aria-selected={active}
+              className={`shrink-0 min-h-[42px] px-4 rounded-full border text-[13px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+                active
+                  ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-primary)]'
+                  : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)] hover:text-[var(--mg-ink)] hover:border-[var(--mg-border-strong)]'
+              }`}
+              aria-pressed={active}
+            >
+              <span>{t.label}</span>
+              <span className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]'}`}>
+                {t.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {current.length === 0 ? (
+        <EmptyCard text={query ? 'Aucun appareil ne correspond à cette recherche.' : emptyText(tab)} onClear={query ? () => setQuery('') : undefined} />
+      ) : (
+        <div className="space-y-3">
+          {current.map((item) => renderCard(item, tab))}
+        </div>
+      )}
       {ssidUsage.length > 0 && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -541,52 +586,6 @@ export function DevicesView({
             })}
           </div>
         </section>
-      )}
-
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 mg-scroll" role="tablist" aria-label="Filtrer les appareils">
-        {tabs.map((t) => {
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onTabChange(t.id)}
-              role="tab"
-              aria-selected={active}
-              className={`shrink-0 min-h-[42px] px-4 rounded-full border text-[13px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
-                active
-                  ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-primary)]'
-                  : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)] hover:text-[var(--mg-ink)] hover:border-[var(--mg-border-strong)]'
-              }`}
-              aria-pressed={active}
-            >
-              <span>{t.label}</span>
-              <span className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]'}`}>
-                {t.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--mg-ink-muted)] pointer-events-none" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher par nom, MAC ou IP"
-          aria-label="Rechercher un appareil"
-          className="w-full h-[52px] pl-12 pr-4 rounded-full bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]"
-        />
-      </div>
-
-      {current.length === 0 ? (
-        <EmptyCard text={query ? 'Aucun appareil ne correspond à cette recherche.' : emptyText(tab)} onClear={query ? () => setQuery('') : undefined} />
-      ) : (
-        <div className="space-y-3">
-          {current.map((item) => renderCard(item, tab))}
-        </div>
       )}
     </div>
   );
@@ -689,7 +688,7 @@ export function FilteringView({
     <div className="space-y-4 pb-4 max-w-[760px] mx-auto">
       {!router.connected && (
         <div
-          className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-[12px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] p-4 text-[var(--mg-danger)]"
+          className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-[18px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] p-4 text-[var(--mg-danger)]"
           role="alert"
         >
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
@@ -705,9 +704,17 @@ export function FilteringView({
         </div>
       )}
 
-      {/* 1. Carte d'état */}
-      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2.5">
+      {/* 1. Filtrage MAC : état et contrôles */}
+      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold tracking-tight text-[var(--mg-ink)]">Filtrage MAC</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
+            Activez la protection et choisissez le mode de gestion au même endroit.
+          </p>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-5">
+          <div className="flex flex-wrap items-center gap-2.5">
           {shownEnabled ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--mg-success-soft)] text-[var(--mg-success)] border border-[var(--mg-success-border)] text-[12.5px] font-extrabold">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -729,32 +736,14 @@ export function FilteringView({
             </span>
           )}
         </div>
-        <p className="mt-3 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
-          {shownPolicy === 'blacklist'
-            ? (shownEnabled
-                ? 'Les appareils de la liste noire sont bloqués ; les autres peuvent se connecter.'
-                : 'Le filtrage est désactivé : tous les appareils qui ont la clé Wi-Fi peuvent se connecter.')
-            : (shownEnabled
-                ? 'Seuls les appareils autorisés peuvent rejoindre votre réseau Wi-Fi.'
-                : 'Le filtrage est désactivé : tous les appareils qui ont la clé Wi-Fi peuvent se connecter.')}
-        </p>
-      </section>
 
-      {/* 2. Contrôles de filtrage */}
-      <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Contrôles de filtrage</h2>
-          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
-            Activez la protection et choisissez le mode de gestion au même endroit.
-          </p>
-        </div>
+          <div className="h-px bg-[var(--mg-border)]" aria-hidden="true" />
 
-        <div className="p-4 sm:p-5 space-y-5">
           {/* Filtrage MAC */}
           <div>
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">Filtrage MAC</h3>
+                <h3 className="text-[15px] font-extrabold tracking-tight text-[var(--mg-ink)]">Protection</h3>
               </div>
               <div className="flex items-center gap-2.5 shrink-0">
                 <span className={`text-[13px] font-bold ${shownEnabled ? 'text-[var(--mg-success)]' : 'text-[var(--mg-ink-secondary)]'}`}>
@@ -835,7 +824,7 @@ export function FilteringView({
         </div>
       </section>
 
-      {/* 3. Places utilisées par réseau Wi-Fi */}
+      {/* 2. Places utilisées par réseau Wi-Fi */}
       <section className="rounded-[18px] border border-[var(--mg-border)] bg-[var(--mg-surface)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Places utilisées par réseau Wi-Fi</h2>

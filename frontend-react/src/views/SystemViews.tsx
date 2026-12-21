@@ -1030,8 +1030,75 @@ export function SettingsView({
     <div
       className="space-y-4 pb-4 max-w-[760px] mx-auto"
     >
-      {/* 1. Résumé des limites */}
-      <SettingsCard title="Résumé des limites" subtitle="Capacité actuelle et repère matériel">
+      {/* 1. Connexion à la box */}
+      <SettingsCard title="Connexion à la box">
+        <div className="flex flex-col gap-4">
+          <div className="rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">
+                  Session d'administration
+                </h3>
+                <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
+                  {data.router.connected
+                    ? 'Ouverte : MacGuard peut lire et mettre à jour la liste blanche.'
+                    : 'Fermée : la surveillance automatique est actuellement en pause.'}
+                </p>
+              </div>
+              <span
+                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-extrabold border ${
+                  data.router.connected
+                    ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)] border-[var(--mg-success-border)]'
+                    : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)] dark:bg-[var(--mg-surface)] dark:text-[var(--mg-ink-secondary)] dark:border-[var(--mg-border)]'
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    data.router.connected ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-neutral-solid)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                {data.router.connected ? 'Connectée' : 'Déconnectée'}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="primary"
+              size="lg"
+              disabled={data.router.connected || routerBusy}
+              onClick={() => {
+                void connectRouter();
+              }}
+              className="w-full"
+              style={{ height: 44, borderRadius: 12 }}
+            >
+              {routerBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Power className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{routerBusy ? 'Connexion…' : 'Connecter'}</span>
+            </Button>
+            <button
+              type="button"
+              disabled={!data.router.connected}
+              onClick={onRouterLogout}
+              className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-[12px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
+              style={{ height: 44, borderRadius: 12 }}
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <span>Déconnecter</span>
+            </button>
+          </div>
+          <SettingsNoticeLine notice={routerMsg} />
+        </div>
+      </SettingsCard>
+
+      {/* 2. Limites et alertes */}
+      <SettingsCard title="Limites et alertes" subtitle="Capacité actuelle, limite globale et seuil d'alerte">
+        <div className="pb-5 mb-5 border-b border-[var(--mg-border)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[32px] leading-none font-extrabold tracking-[-0.02em] text-[var(--mg-ink)]">
@@ -1136,10 +1203,8 @@ export function SettingsView({
             })}
           </div>
         ) : null}
-      </SettingsCard>
+        </div>
 
-      {/* 2. Limites et alertes */}
-      <SettingsCard title="Limites et alertes" subtitle="Contrôlez la capacité et le seuil d'alerte">
         <div className="space-y-5">
           <SettingsNumberField
             id="mg-limit"
@@ -1196,177 +1261,7 @@ export function SettingsView({
         </div>
       </SettingsCard>
 
-      {/* 3. Détection de partage */}
-      <SettingsCollapsibleCard
-        id="tethering"
-        title="Détection de partage"
-        subtitle="Seuils du score comportemental local, sans lecture TTL"
-        summary={tethSummary}
-        open={tethOpen}
-        onToggle={() => setTethOpen((open) => !open)}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">
-              Analyse automatique dans l'app
-            </h3>
-            <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
-              Signale les appareils suspects selon le volume, l'écart à la médiane, le profil mobile
-              et les répétitions.
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span
-              className={`text-[13px] font-bold ${
-                tethEnabled
-                  ? 'text-[var(--mg-success)]'
-                  : 'text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]'
-              }`}
-            >
-              {tethEnabled ? 'Activée' : 'Désactivée'}
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={tethEnabled}
-              aria-label="Analyse automatique dans l'app"
-              onClick={() => {
-                setTethEnabled((value) => !value);
-                setTethMsg(null);
-              }}
-              className={`relative inline-flex h-11 w-[68px] shrink-0 items-center rounded-full border px-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
-                tethEnabled
-                  ? 'bg-[var(--mg-primary)] border-[var(--mg-accent)]'
-                  : 'bg-[var(--mg-border-strong)] border-[var(--mg-ink-muted)] dark:bg-[var(--mg-border-strong)] dark:border-[var(--mg-border-strong)]'
-              }`}
-            >
-              <span
-                className={`block h-8 w-8 rounded-full bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ${
-                  tethEnabled ? 'translate-x-[26px]' : 'translate-x-0'
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <SettingsNumberField
-            id="mg-teth-medium"
-            label="Seuil risque Moyen"
-            unit="/100"
-            value={tethMedium}
-            onChange={(value) => {
-              setTethMedium(value);
-              setTethMsg(null);
-            }}
-            min={20}
-            max={85}
-            step={1}
-            disabled={!tethEnabled}
-            error={tethErrors.medium || undefined}
-            reserveLabelSpace
-          />
-          <SettingsNumberField
-            id="mg-teth-high"
-            label="Seuil risque Fort"
-            unit="/100"
-            value={tethHigh}
-            onChange={(value) => {
-              setTethHigh(value);
-              setTethMsg(null);
-            }}
-            min={40}
-            max={100}
-            step={1}
-            disabled={!tethEnabled}
-            error={tethErrors.high || undefined}
-            reserveLabelSpace
-          />
-          <SettingsNumberField
-            id="mg-teth-heavy"
-            label="Volume élevé"
-            unit="Mo"
-            value={tethHeavyMb}
-            onChange={(value) => {
-              setTethHeavyMb(value);
-              setTethMsg(null);
-            }}
-            min={50}
-            max={50000}
-            step={1}
-            disabled={!tethEnabled}
-            error={tethErrors.heavy || undefined}
-            reserveLabelSpace
-          />
-          <SettingsNumberField
-            id="mg-teth-ratio"
-            label="Écart vs médiane"
-            unit="×"
-            type="text"
-            inputMode="decimal"
-            value={tethRatio}
-            onChange={(value) => {
-              setTethRatio(value.replace(/[^0-9.,]/g, ''));
-              setTethMsg(null);
-            }}
-            disabled={!tethEnabled}
-            error={tethErrors.ratio || undefined}
-            reserveLabelSpace
-          />
-          <SettingsNumberField
-            id="mg-teth-repeat"
-            label="Alertes répétées"
-            unit="min."
-            value={tethRepeat}
-            onChange={(value) => {
-              setTethRepeat(value);
-              setTethMsg(null);
-            }}
-            min={1}
-            max={20}
-            step={1}
-            disabled={!tethEnabled}
-            error={tethErrors.repeat || undefined}
-            reserveLabelSpace
-          />
-        </div>
-
-        {tethRangeError ? (
-          <p role="alert" className="text-[12.5px] leading-snug font-semibold text-[var(--mg-danger)] break-words">
-            {tethRangeError}
-          </p>
-        ) : null}
-
-        <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
-          Aucune action automatique : vous confirmez toujours avant d'avertir, limiter ou bloquer.
-        </p>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
-          <div className="min-w-0">
-            <SettingsNoticeLine notice={tethMsg} />
-          </div>
-          <Button
-            variant="primary"
-            size="lg"
-            disabled={!tethDirty || !tethValid || tethSaving}
-            onClick={() => {
-              void saveTethering();
-            }}
-            className="w-full sm:w-auto shrink-0"
-            style={{ height: 48, borderRadius: 14 }}
-          >
-            {tethSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Check className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>{tethSaving ? 'Enregistrement…' : 'Enregistrer les seuils'}</span>
-          </Button>
-        </div>
-      </SettingsCollapsibleCard>
-
-      {/* 4. Mot de passe Wi-Fi */}
+      {/* 3. Mot de passe Wi-Fi */}
       <SettingsCollapsibleCard
         id="wifi"
         title="Mot de passe Wi-Fi"
@@ -1577,73 +1472,177 @@ export function SettingsView({
         )}
       </SettingsCollapsibleCard>
 
-      {/* 5. Connexion à la box */}
-      <SettingsCard title="Connexion à la box">
-        <div className="flex flex-col gap-4">
-          <div className="rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">
-                  Session d'administration
-                </h3>
-                <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
-                  {data.router.connected
-                    ? 'Ouverte : MacGuard peut lire et mettre à jour la liste blanche.'
-                    : 'Fermée : la surveillance automatique est actuellement en pause.'}
-                </p>
-              </div>
-              <span
-                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-extrabold border ${
-                  data.router.connected
-                    ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)] border-[var(--mg-success-border)]'
-                    : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)] dark:bg-[var(--mg-surface)] dark:text-[var(--mg-ink-secondary)] dark:border-[var(--mg-border)]'
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    data.router.connected ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-neutral-solid)]'
-                  }`}
-                  aria-hidden="true"
-                />
-                {data.router.connected ? 'Connectée' : 'Déconnectée'}
-              </span>
-            </div>
+      {/* 4. Détection de partage */}
+      <SettingsCollapsibleCard
+        id="tethering"
+        title="Détection de partage"
+        subtitle="Seuils du score comportemental local, sans lecture TTL"
+        summary={tethSummary}
+        open={tethOpen}
+        onToggle={() => setTethOpen((open) => !open)}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">
+              Analyse automatique dans l'app
+            </h3>
+            <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
+              Signale les appareils suspects selon le volume, l'écart à la médiane, le profil mobile
+              et les répétitions.
+            </p>
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Button
-              variant="primary"
-              size="lg"
-              disabled={data.router.connected || routerBusy}
-              onClick={() => {
-                void connectRouter();
-              }}
-              className="w-full"
-              style={{ height: 44, borderRadius: 12 }}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span
+              className={`text-[13px] font-bold ${
+                tethEnabled
+                  ? 'text-[var(--mg-success)]'
+                  : 'text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]'
+              }`}
             >
-              {routerBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Power className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>{routerBusy ? 'Connexion…' : 'Connecter'}</span>
-            </Button>
+              {tethEnabled ? 'Activée' : 'Désactivée'}
+            </span>
             <button
               type="button"
-              disabled={!data.router.connected}
-              onClick={onRouterLogout}
-              className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-[12px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
-              style={{ height: 44, borderRadius: 12 }}
+              role="switch"
+              aria-checked={tethEnabled}
+              aria-label="Analyse automatique dans l'app"
+              onClick={() => {
+                setTethEnabled((value) => !value);
+                setTethMsg(null);
+              }}
+              className={`relative inline-flex h-11 w-[68px] shrink-0 items-center rounded-full border px-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
+                tethEnabled
+                  ? 'bg-[var(--mg-primary)] border-[var(--mg-accent)]'
+                  : 'bg-[var(--mg-border-strong)] border-[var(--mg-ink-muted)] dark:bg-[var(--mg-border-strong)] dark:border-[var(--mg-border-strong)]'
+              }`}
             >
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-              <span>Déconnecter</span>
+              <span
+                className={`block h-8 w-8 rounded-full bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ${
+                  tethEnabled ? 'translate-x-[26px]' : 'translate-x-0'
+                }`}
+                aria-hidden="true"
+              />
             </button>
           </div>
-          <SettingsNoticeLine notice={routerMsg} />
         </div>
-      </SettingsCard>
 
-      {/* 6. Apparence */}
+        <div className="grid grid-cols-2 gap-3">
+          <SettingsNumberField
+            id="mg-teth-medium"
+            label="Seuil risque Moyen"
+            unit="/100"
+            value={tethMedium}
+            onChange={(value) => {
+              setTethMedium(value);
+              setTethMsg(null);
+            }}
+            min={20}
+            max={85}
+            step={1}
+            disabled={!tethEnabled}
+            error={tethErrors.medium || undefined}
+            reserveLabelSpace
+          />
+          <SettingsNumberField
+            id="mg-teth-high"
+            label="Seuil risque Fort"
+            unit="/100"
+            value={tethHigh}
+            onChange={(value) => {
+              setTethHigh(value);
+              setTethMsg(null);
+            }}
+            min={40}
+            max={100}
+            step={1}
+            disabled={!tethEnabled}
+            error={tethErrors.high || undefined}
+            reserveLabelSpace
+          />
+          <SettingsNumberField
+            id="mg-teth-heavy"
+            label="Volume élevé"
+            unit="Mo"
+            value={tethHeavyMb}
+            onChange={(value) => {
+              setTethHeavyMb(value);
+              setTethMsg(null);
+            }}
+            min={50}
+            max={50000}
+            step={1}
+            disabled={!tethEnabled}
+            error={tethErrors.heavy || undefined}
+            reserveLabelSpace
+          />
+          <SettingsNumberField
+            id="mg-teth-ratio"
+            label="Écart vs médiane"
+            unit="×"
+            type="text"
+            inputMode="decimal"
+            value={tethRatio}
+            onChange={(value) => {
+              setTethRatio(value.replace(/[^0-9.,]/g, ''));
+              setTethMsg(null);
+            }}
+            disabled={!tethEnabled}
+            error={tethErrors.ratio || undefined}
+            reserveLabelSpace
+          />
+          <SettingsNumberField
+            id="mg-teth-repeat"
+            label="Alertes répétées"
+            unit="min."
+            value={tethRepeat}
+            onChange={(value) => {
+              setTethRepeat(value);
+              setTethMsg(null);
+            }}
+            min={1}
+            max={20}
+            step={1}
+            disabled={!tethEnabled}
+            error={tethErrors.repeat || undefined}
+            reserveLabelSpace
+          />
+        </div>
+
+        {tethRangeError ? (
+          <p role="alert" className="text-[12.5px] leading-snug font-semibold text-[var(--mg-danger)] break-words">
+            {tethRangeError}
+          </p>
+        ) : null}
+
+        <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
+          Aucune action automatique : vous confirmez toujours avant d'avertir, limiter ou bloquer.
+        </p>
+
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+          <div className="min-w-0">
+            <SettingsNoticeLine notice={tethMsg} />
+          </div>
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={!tethDirty || !tethValid || tethSaving}
+            onClick={() => {
+              void saveTethering();
+            }}
+            className="w-full sm:w-auto shrink-0"
+            style={{ height: 48, borderRadius: 14 }}
+          >
+            {tethSaving ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Check className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>{tethSaving ? 'Enregistrement…' : 'Enregistrer les seuils'}</span>
+          </Button>
+        </div>
+      </SettingsCollapsibleCard>
+
+      {/* 5. Apparence */}
       <SettingsCard title="Apparence">
         <div className="space-y-3">
           <div className="min-w-0">
@@ -1655,7 +1654,7 @@ export function SettingsView({
           <div
             role="group"
             aria-label="Thème visuel"
-            className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-1"
+            className="grid grid-cols-3 gap-1 rounded-[11px] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-1"
           >
             {(
               [
@@ -1671,7 +1670,7 @@ export function SettingsView({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onThemeChange(option.value)}
-                  className={`h-11 min-h-[44px] rounded-[12px] text-[13.5px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
+                  className={`h-11 min-h-[44px] rounded-[9px] text-[13.5px] font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
                     active
                       ? 'bg-[var(--mg-primary)] text-white '
                       : 'bg-transparent text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-hover)] dark:hover:bg-[var(--mg-surface)]'
@@ -1685,7 +1684,7 @@ export function SettingsView({
         </div>
       </SettingsCard>
 
-      {/* 7. Plus d'options */}
+      {/* 6. Plus d'options */}
       <SettingsCard title="Plus d'options" subtitle="Sécurité, aide et diagnostic">
         <div className="space-y-2">
           {[
@@ -1715,10 +1714,10 @@ export function SettingsView({
               key={id}
               type="button"
               onClick={() => navigate(id)}
-              className="w-full min-h-[64px] flex items-center gap-3 p-3 rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] hover:border-[var(--mg-accent-border)] text-left transition-all cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
+              className="w-full min-h-[64px] flex items-center gap-3 p-3 rounded-[14px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] hover:border-[var(--mg-accent-border)] text-left transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
             >
               <span
-                className={`w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0 ${tint}`}
+                className={`w-11 h-11 rounded-[12px] flex items-center justify-center shrink-0 ${tint}`}
               >
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </span>

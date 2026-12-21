@@ -122,8 +122,8 @@ export function GuideView({ navigate }: ViewProps) {
   return (
     <div className="space-y-6">
       {/* Bannière d'introduction 3D */}
-      <section className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-4">
+      <section className="mg-card overflow-hidden">
+        <div className="p-6 sm:p-8 flex flex-col justify-center gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--mg-accent)]">
               <BookOpen className="w-4 h-4 shrink-0" />
@@ -137,18 +137,6 @@ export function GuideView({ navigate }: ViewProps) {
             </p>
           </div>
 
-        </div>
-        <div className="relative lg:col-span-5 min-h-[190px] lg:min-h-[240px] bg-[var(--mg-surface-subtle)] overflow-hidden">
-          <img
-            src="/src/assets/images/hero_router_3d_1797724086972.jpg"
-            alt="Routeur Wi-Fi blanc et aluminium brossé protégé par un bouclier en verre indigo"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center mg-studio-img"
-          />
-          <div
-            aria-hidden="true"
-            className="hidden lg:block absolute inset-y-0 left-0 w-14 bg-gradient-to-r from-[var(--mg-surface)] to-transparent"
-          />
         </div>
       </section>
 

@@ -100,9 +100,9 @@ export function EventRow({
   return (
     <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0 border-b border-[var(--mg-border)] last:border-b-0">
       <span
-        className={`inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-control)] shrink-0 mt-0.5 ${meta.bgClass} ${meta.colorClass}`}
+        className={`inline-flex items-center justify-center w-10 h-10 rounded-[12px] shrink-0 mt-0.5 ${meta.bgClass} ${meta.colorClass}`}
       >
-        <IconComp className="w-4 h-4" />
+        <IconComp className="w-[18px] h-[18px]" />
       </span>
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline justify-between gap-3">
