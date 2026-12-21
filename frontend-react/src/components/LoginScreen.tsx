@@ -137,7 +137,7 @@ export function LoginScreen({
     <div
       className="min-h-[100dvh] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink)] flex flex-col overflow-hidden"
       style={{
-        fontFamily: 'Manrope, sans-serif',
+        
         paddingTop: 'max(16px, env(safe-area-inset-top))',
         paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
       }}
@@ -145,7 +145,6 @@ export function LoginScreen({
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 h-[320px]"
-        style={{ background: 'radial-gradient(ellipse 70% 60% at 50% 0%, rgba(99,91,240,0.18) 0%, rgba(244,245,251,0) 100%)' }}
       />
 
       <div className="relative flex-1 flex flex-col justify-center px-5 py-4">
@@ -154,8 +153,8 @@ export function LoginScreen({
           <div className="text-center mb-4">
             <div className="flex justify-center mb-2.5">
               <span
-                className="inline-flex items-center justify-center w-14 h-14 rounded-[16px]"
-                style={{ background: 'linear-gradient(135deg, #5b4ff0 0%, #4338ca 100%)', boxShadow: '0 10px 24px rgba(67,56,202,0.30)' }}
+                className="inline-flex items-center justify-center w-14 h-14 rounded-[10px]"
+                style={{ background: 'var(--mg-primary)' }}
               >
                 <Shield className="w-7 h-7 text-white" aria-hidden="true" />
               </span>
@@ -172,8 +171,8 @@ export function LoginScreen({
           {/* 3. Carte */}
           <section
             key={shakeKey}
-            className={`mg-login-enter rounded-[28px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-6 ${error ? 'mg-shake' : ''}`}
-            style={{ boxShadow: '0 18px 50px rgba(17,24,39,0.08), 0 2px 8px rgba(17,24,39,0.04)' }}
+            className={`mg-login-enter rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-5 sm:p-6 ${error ? 'mg-shake' : ''}`}
+            
           >
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
               {standalone && (
@@ -215,7 +214,7 @@ export function LoginScreen({
                           autoCorrect="off"
                           spellCheck={false}
                           disabled={busy}
-                          className="w-full h-[56px] rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-4 text-[14px] font-mono text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
+                          className="w-full h-[56px] rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-4 text-[14px] font-mono text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
                         />
                       </div>
                     </div>
@@ -242,7 +241,7 @@ export function LoginScreen({
                     spellCheck={false}
                     autoFocus={standalone ? !routerUsername : false}
                     disabled={busy}
-                    className="w-full h-[56px] rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-4 text-[15px] text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
+                    className="w-full h-[56px] rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-4 text-[15px] text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
                   />
                 </div>
               </div>
@@ -263,7 +262,7 @@ export function LoginScreen({
                     autoComplete="current-password"
                     autoFocus={standalone ? (Boolean(routerUsername) && !routerPassword) : true}
                     disabled={busy}
-                    className="w-full h-[56px] rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-12 text-[15px] text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
+                    className="w-full h-[56px] rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-12 text-[15px] text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
                   />
                   <button
                     type="button"
@@ -317,7 +316,7 @@ export function LoginScreen({
               )}
 
               {error && (
-                <div role="alert" className="rounded-[14px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] px-3.5 py-3 text-[var(--mg-danger)]">
+                <div role="alert" className="rounded-[10px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] px-3.5 py-3 text-[var(--mg-danger)]">
                   <p className="text-[12.5px] leading-snug font-semibold break-words">{error}</p>
                   <p className="mt-1.5 text-[11.5px] leading-snug text-[var(--mg-danger)] break-words">{SINGLE_ADMIN_MSG}</p>
                 </div>
@@ -326,8 +325,8 @@ export function LoginScreen({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full min-h-[56px] inline-flex items-center justify-center gap-2.5 rounded-[16px] text-white text-[16px] font-extrabold px-4 py-3 transition-all duration-150 cursor-pointer active:scale-[0.985] disabled:opacity-75 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
-                style={{ background: 'linear-gradient(135deg, #5b4ff0 0%, #4338ca 100%)', boxShadow: '0 10px 24px rgba(67,56,202,0.30)' }}
+                className="w-full min-h-[56px] inline-flex items-center justify-center gap-2.5 rounded-[12px] text-white text-[16px] font-extrabold px-4 py-3 transition-all duration-150 cursor-pointer active:scale-[0.985] disabled:opacity-75 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
+                style={{ background: 'var(--mg-primary)' }}
               >
                 {busy ? (
                   <span className="w-5 h-5 border-2 border-white/35 border-t-white rounded-full animate-spin" aria-hidden="true" />

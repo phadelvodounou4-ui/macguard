@@ -17,6 +17,7 @@ import {
   X,
   CheckCircle2,
   XCircle,
+  Loader2,
 } from 'lucide-react';
 import type { DeviceItem, DeviceStatus, ToastMessage } from '../types';
 import { copyToClipboard, norm } from '../utils/format';
@@ -28,44 +29,53 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: 'sm' | 'md' | 'lg';
   block?: boolean;
+  loading?: boolean;
 }
 
 export function Button({
   variant = 'secondary',
   size = 'md',
   block = false,
+  loading = false,
+  disabled,
   className = '',
   type = 'button',
+  children,
   ...props
 }: ButtonProps) {
   const sizes = {
-    sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-[var(--radius-sm)]',
-    md: 'h-9 px-3.5 text-[13.5px] gap-2 rounded-[var(--radius-control)]',
-    lg: 'h-11 px-4 text-[14px] gap-2 rounded-[var(--radius-control)]',
+    sm: 'min-h-[36px] px-3.5 text-[13px] gap-1.5 rounded-[var(--radius-sm)]',
+    md: 'min-h-[40px] px-4 text-[13.5px] gap-2 rounded-[var(--radius-control)]',
+    lg: 'min-h-[48px] px-5 text-[14.5px] gap-2 rounded-[var(--radius-control)]',
   };
 
   const variants: Record<ButtonVariant, string> = {
     primary: 'mg-btn-3d-primary',
     secondary:
-      'bg-[var(--mg-surface)] text-[var(--mg-ink)] border border-[var(--mg-border-strong)] shadow-[0_1px_2px_rgba(32,41,56,0.05)] hover:bg-[var(--mg-surface-subtle)]',
+      'bg-[var(--mg-surface)] text-[var(--mg-ink)] border border-[var(--mg-border-strong)] hover:bg-[var(--mg-surface-hover)] hover:border-[var(--mg-ink-muted)]',
     ghost:
       'bg-transparent text-[var(--mg-ink-secondary)] border border-transparent hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]',
     danger:
-      'bg-[var(--mg-danger-solid)] text-white border border-transparent shadow-[0_4px_12px_-4px_rgba(185,28,28,0.45)] hover:bg-[var(--mg-danger-solid-hover)]',
+      'bg-[var(--mg-danger-solid)] text-white border border-transparent hover:bg-[var(--mg-danger-solid-hover)]',
     'danger-soft':
-      'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border border-[var(--mg-danger-border)] hover:opacity-90',
+      'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border border-[var(--mg-danger-border)] hover:brightness-[0.97]',
     'success-soft':
-      'bg-[var(--mg-success-soft)] text-[var(--mg-success)] border border-[var(--mg-success-border)] hover:opacity-90',
+      'bg-[var(--mg-success-soft)] text-[var(--mg-success)] border border-[var(--mg-success-border)] hover:brightness-[0.97]',
     'warning-soft':
-      'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border border-[var(--mg-warning-border)] hover:opacity-90',
+      'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border border-[var(--mg-warning-border)] hover:brightness-[0.97]',
   };
 
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center font-semibold leading-none whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.99] ${sizes[size]} ${variants[variant]} ${block ? 'w-full' : ''} ${className}`}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={`inline-flex items-center justify-center font-semibold tracking-[-0.01em] leading-none whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] disabled:opacity-45 disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${block ? 'w-full' : ''} ${className}`}
       {...props}
-    />
+    >
+      {loading && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
+      {children}
+    </button>
   );
 }
 
@@ -83,7 +93,7 @@ export function Card({ title, subtitle, actions, children, noPadding = false, cl
   return (
     <section className={`mg-card overflow-visible ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--mg-border)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-[var(--mg-border)]">
           <div className="min-w-0">
             {title && <h3 className="mg-heading-md">{title}</h3>}
             {subtitle && <p className="mg-body-secondary mt-0.5">{subtitle}</p>}
@@ -91,7 +101,7 @@ export function Card({ title, subtitle, actions, children, noPadding = false, cl
           {actions && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{actions}</div>}
         </div>
       )}
-      <div className={noPadding ? '' : 'p-4 sm:p-5'}>{children}</div>
+      <div className={noPadding ? '' : 'p-5'}>{children}</div>
     </section>
   );
 }
@@ -107,14 +117,10 @@ export function ViewHead({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
+    <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
       <div className="min-w-0 max-w-2xl">
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className="w-1.5 h-5 rounded-full bg-[var(--mg-accent)]" aria-hidden="true" />
-          <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--mg-accent)]">MacGuard</span>
-        </div>
         <h2 className="mg-heading-lg">{title}</h2>
-        <p className="mg-body-secondary mt-1">{subtitle}</p>
+        <p className="mg-body-secondary mt-1.5 max-w-xl">{subtitle}</p>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{actions}</div>}
     </div>
@@ -145,11 +151,11 @@ export function KpiCard({
     info: 'text-[var(--mg-info)]',
   };
   const toneBg: Record<string, string> = {
-    neutral: 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border)]',
-    success: 'bg-[var(--mg-success-soft)] border-[var(--mg-success-border)]',
-    warning: 'bg-[var(--mg-warning-soft)] border-[var(--mg-warning-border)]',
-    danger: 'bg-[var(--mg-danger-soft)] border-[var(--mg-danger-border)]',
-    info: 'bg-[var(--mg-info-soft)] border-[var(--mg-info-border)]',
+    neutral: 'border-[var(--mg-border)]',
+    success: 'border-[var(--mg-border)]',
+    warning: 'border-[var(--mg-border)]',
+    danger: 'border-[var(--mg-danger-border)]',
+    info: 'border-[var(--mg-border)]',
   };
   const dot: Record<string, string> = {
     neutral: 'bg-[var(--mg-ink-muted)]',
@@ -160,9 +166,9 @@ export function KpiCard({
   };
 
   return (
-    <article className={`mg-card-3d p-4 sm:p-5 flex flex-col justify-between gap-3 border ${toneBg[tone]}`}>
+    <article className={`mg-card p-5 flex flex-col justify-between gap-3 border ${toneBg[tone]}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[var(--mg-ink-secondary)] min-w-0">
+        <span className="inline-flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--mg-ink-secondary)] min-w-0">
           <span className={`w-2 h-2 rounded-full shrink-0 ${dot[tone]}`} aria-hidden="true" />
           <span className="truncate">{label}</span>
         </span>
@@ -177,7 +183,7 @@ export function KpiCard({
         )}
       </div>
       <div>
-        <div className={`mg-kpi ${toneColor[tone]}`}>{value}</div>
+        <div className="mg-kpi">{value}</div>
         {note && <p className="text-[13px] font-medium mt-1.5 text-[var(--mg-ink-secondary)]">{note}</p>}
       </div>
     </article>
@@ -209,7 +215,7 @@ export function StatusLabel({ status }: { status: DeviceStatus }) {
     removed: 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border)]',
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold whitespace-nowrap px-2 py-1 rounded-full border ${cfg.colorClass} ${bg[status] || bg.removed}`}>
+    <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-bold whitespace-nowrap px-2 py-1 rounded-[6px] border ${cfg.colorClass} ${bg[status] || bg.removed}`}>
       <IconComp className="w-3.5 h-3.5 shrink-0" />
       <span>{cfg.label}</span>
     </span>
@@ -248,7 +254,7 @@ export function DeviceAvatar({ item }: { item: Pick<DeviceItem, 'name' | 'vendor
   }
 
   return (
-    <span className="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] shrink-0">
+    <span className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] shrink-0">
       <IconComp className="w-[17px] h-[17px]" />
     </span>
   );
@@ -401,7 +407,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex flex-wrap items-center gap-1 p-1 max-w-full rounded-[14px] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)]"
+      className="inline-flex flex-wrap items-center gap-1 p-1 max-w-full rounded-[10px] bg-[var(--mg-surface-subtle)] border border-[var(--mg-border)]"
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -411,10 +417,10 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
-            className={`min-h-[36px] px-3 sm:px-3.5 py-2 text-[13px] leading-none rounded-[10px] whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 border ${
+            className={`min-h-[38px] px-3.5 py-2 text-[13px] leading-none rounded-[8px] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 border disabled:opacity-45 disabled:cursor-not-allowed ${
               active
-                ? 'bg-[var(--mg-primary)] text-white font-extrabold border-[var(--mg-accent)] shadow-sm'
-                : 'bg-transparent text-[var(--mg-ink-secondary)] font-semibold hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-hover)] dark:hover:bg-[var(--mg-surface)] border-transparent'
+                ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] font-bold border-[var(--mg-border-strong)] shadow-[0_1px_2px_rgba(20,24,29,0.08)]'
+                : 'bg-transparent text-[var(--mg-ink-secondary)] font-semibold hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-hover)] border-transparent'
             }`}
           >
             {opt.label}
@@ -437,7 +443,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-12 px-6">
-      <span className="inline-flex items-center justify-center w-11 h-11 rounded-[var(--radius-control)] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)] mb-3">
+      <span className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)] mb-3">
         <Inbox className="w-5 h-5" />
       </span>
       <h3 className="mg-heading-md">{title}</h3>
@@ -467,7 +473,7 @@ export function InlineAlert({
   const IconComp = tone === 'info' ? Info : AlertTriangle;
 
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[var(--radius-control)] border ${styles[tone]}`}>
+    <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-[10px] border ${styles[tone]}`}>
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
         <IconComp className="w-4 h-4 shrink-0 mt-0.5" />
         <div className="text-[13px] leading-snug text-[var(--mg-ink)]">
@@ -518,7 +524,7 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center justify-center w-11 h-11 rounded-[12px] border transition-colors cursor-pointer ${
+        className={`inline-flex items-center justify-center w-10 h-10 rounded-[10px] border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
           open
             ? 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border-strong)] text-[var(--mg-ink)]'
             : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'
@@ -530,7 +536,7 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+4px)] z-50 min-w-[208px] max-w-[min(18rem,calc(100vw-2rem))] p-1.5 rounded-[var(--radius-card)] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
+          className="absolute right-0 top-[calc(100%+6px)] z-50 min-w-[208px] max-w-[min(18rem,calc(100vw-2rem))] p-1.5 rounded-[12px] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
           style={{ boxShadow: 'var(--mg-shadow-popover)' }}
         >
           {items.map((item) => {
@@ -600,13 +606,13 @@ export function Modal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1120]/45 backdrop-blur-[2px] mg-animate-fade"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] mg-animate-fade"
     >
       <div
         className={`w-full ${size === 'sm' ? 'max-w-[420px]' : 'max-w-[500px]'} max-h-[calc(100vh-2rem)] flex flex-col bg-[var(--mg-surface)] border border-[var(--mg-border)] rounded-[var(--radius-card)] overflow-hidden mg-animate-modal`}
         style={{ boxShadow: 'var(--mg-shadow-modal)' }}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[var(--mg-border)]">
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 sm:py-5 border-b border-[var(--mg-border)]">
           <div className="min-w-0">
             <h2 className="mg-heading-md text-[16px]">{title}</h2>
             {subtitle && <p className="mg-body-secondary mt-1">{subtitle}</p>}
@@ -615,7 +621,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="w-8 h-8 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--mg-ink-muted)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+            className="w-9 h-9 -mr-1 -mt-1 inline-flex items-center justify-center rounded-[8px] border border-transparent text-[var(--mg-ink-secondary)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] hover:border-[var(--mg-border)] cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -652,7 +658,7 @@ export function ToastRegion({
           <div
             key={t.id}
             role={t.variant === 'error' ? 'alert' : 'status'}
-            className="flex items-start gap-2.5 pl-3.5 pr-2 py-3 rounded-[var(--radius-card)] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
+            className="flex items-start gap-2.5 px-3.5 py-3 rounded-[12px] bg-[var(--mg-surface)] border border-[var(--mg-border)] mg-animate-modal"
             style={{ boxShadow: 'var(--mg-shadow-popover)' }}
           >
             {iconMap[t.variant]}

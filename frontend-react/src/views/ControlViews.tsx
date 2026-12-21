@@ -162,33 +162,34 @@ export function DiscoveryView({
   };
 
   return (
-    <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button type="button" onClick={() => setMode('detecter')} className={`w-full min-h-[44px] px-3 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'detecter' ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-accent)]' : 'bg-[var(--mg-surface)] border-[var(--mg-border)] text-[var(--mg-ink)]'}`} aria-pressed={mode === 'detecter'}>Détecter (ouvrir le Wi-Fi)</button>
         <button type="button" onClick={() => setMode('manuel')} className={`w-full min-h-[44px] px-3 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'manuel' ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-accent)]' : 'bg-[var(--mg-surface)] border-[var(--mg-border)] text-[var(--mg-ink)]'}`} aria-pressed={mode === 'manuel'}>Ajouter par adresse MAC</button>
       </div>
 
       {mode === 'manuel' && (
-        <section className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] space-y-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+        <section className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[12px] p-5 border border-[var(--mg-border)] dark:border-[var(--mg-border)] space-y-4" >
           <p className="text-[14px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Saisissez l'adresse MAC et le nom de l'appareil.</p>
           <div className="space-y-1.5">
             <label htmlFor="manual-name" className="block text-[13px] font-bold text-[var(--mg-ink)]">Nom de l'appareil (optionnel)</label>
-            <input id="manual-name" value={manualName} onChange={(e) => setManualName(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15" placeholder="Ex. Téléphone de Paul" />
+            <input id="manual-name" value={manualName} onChange={(e) => setManualName(e.target.value)} className="w-full h-[48px] rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]" placeholder="Ex. Téléphone de Paul" />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="manual-mac" className="block text-[13px] font-bold text-[var(--mg-ink)]">Adresse MAC</label>
-            <input id="manual-mac" value={manualMac} onChange={(e) => setManualMac(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] font-mono text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15" placeholder="AA:BB:CC:DD:EE:FF" autoCapitalize="characters" />
+            <input id="manual-mac" value={manualMac} onChange={(e) => setManualMac(e.target.value)} className="w-full h-[48px] rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] font-mono text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]" placeholder="AA:BB:CC:DD:EE:FF" autoCapitalize="characters" />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="manual-ssid" className="block text-[13px] font-bold text-[var(--mg-ink)]">Réseau Wi-Fi</label>
-            <select id="manual-ssid" value={manualSsid} onChange={(e) => setManualSsid(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15">
+            <select id="manual-ssid" value={manualSsid} onChange={(e) => setManualSsid(e.target.value)} className="w-full h-[48px] rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]">
               {data.router.ssids.map((s) => (
                 <option key={s.internal} value={s.internal}>{s.name || s.internal}</option>
               ))}
             </select>
           </div>
           {manualMsg && <p className={`text-[13px] font-medium ${manualMsg.tone === 'ok' ? 'text-[var(--mg-success)]' : 'text-[var(--mg-danger)]'}`}>{manualMsg.text}</p>}
-          <button type="button" onClick={() => { void submitManual(); }} disabled={manualBusy} className="w-full min-h-[48px] rounded-[14px] bg-[var(--mg-primary)] text-white text-[15px] font-extrabold disabled:opacity-60 cursor-pointer">
+          <button type="button" onClick={() => { void submitManual(); }} disabled={manualBusy} aria-busy={manualBusy || undefined} className="w-full min-h-[48px] rounded-[10px] bg-[var(--mg-primary)] hover:bg-[var(--mg-primary-hover)] text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+            {manualBusy && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
             {manualBusy ? 'Ajout en cours…' : 'Ajouter cet appareil'}
           </button>
         </section>
@@ -197,8 +198,8 @@ export function DiscoveryView({
       {mode === 'detecter' && (<>
       {/* Carte principale */}
       <section
-        className={`bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border ${active ? 'border-[var(--mg-warning-border)]' : 'border-[var(--mg-border)] dark:border-[var(--mg-border)]'}`}
-        style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}
+        className={`bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[12px] p-5 border ${active ? 'border-[var(--mg-warning-border)]' : 'border-[var(--mg-border)] dark:border-[var(--mg-border)]'}`}
+        
       >
         <div className="flex flex-col gap-3">
           {!active ? (
@@ -251,7 +252,7 @@ export function DiscoveryView({
                 type="button"
                 onClick={() => { void handleStart(); }}
                 disabled={busy === 'open' || !data.router.connected}
-                className="mt-1 w-full min-h-[52px] rounded-[14px] bg-[var(--mg-primary)] text-white text-[16px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_18px_rgba(67,56,202,0.22)] disabled:opacity-60"
+                className="mt-1 w-full min-h-[52px] rounded-[10px] bg-[var(--mg-primary)] text-white text-[16px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_18px_rgba(67,56,202,0.22)] disabled:opacity-60"
               >
                 <Wifi className="w-5 h-5" aria-hidden="true" />
                 <span>{busy === 'open' ? 'Ouverture…' : 'Ouvrir le Wi-Fi'}</span>
@@ -281,7 +282,7 @@ export function DiscoveryView({
                 type="button"
                 onClick={() => { void handleClose(); }}
                 disabled={busy === 'close'}
-                className="w-full min-h-[52px] rounded-[14px] bg-[var(--mg-danger-soft)] border border-[var(--mg-danger-border)] text-[var(--mg-danger)] text-[16px] font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full min-h-[52px] rounded-[10px] bg-[var(--mg-danger-soft)] border border-[var(--mg-danger-border)] text-[var(--mg-danger)] text-[16px] font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
                 <span>{busy === 'close' ? 'Fermeture…' : 'Fermer le Wi-Fi maintenant'}</span>
@@ -292,7 +293,7 @@ export function DiscoveryView({
       </section>
 
       {/* Appareils en attente */}
-      <section className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[20px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+      <section className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[12px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)]" >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-[17px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Appareils en attente</h3>
@@ -304,7 +305,7 @@ export function DiscoveryView({
         </div>
 
         {items.filter((d) => d.status === 'pending').length === 0 ? (
-          <div className="mt-4 border-[1.5px] border-dashed border-[var(--mg-border-strong)] rounded-[16px] p-6 text-center">
+          <div className="mt-4 border-[1.5px] border-dashed border-[var(--mg-border-strong)] rounded-[12px] p-6 text-center">
             <div className="mx-auto w-12 h-12 rounded-[12px] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)] flex items-center justify-center">
               <Inbox className="w-6 h-6" aria-hidden="true" />
             </div>
@@ -321,14 +322,14 @@ export function DiscoveryView({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Rechercher par nom, MAC ou IP"
                 aria-label="Rechercher un appareil en attente"
-                className="w-full h-12 pl-11 pr-4 rounded-[14px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15"
+                className="w-full h-12 pl-11 pr-4 rounded-[10px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]"
               />
             </div>
 
             {pending.length === 0 ? (
               <p className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] py-2">Aucun appareil trouvé.</p>
             ) : pending.map((item) => (
-              <article key={item.key} className="bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] border-[1.5px] border-[var(--mg-accent-border)] dark:border-[var(--mg-accent-border)] rounded-[16px] p-[14px]">
+              <article key={item.key} className="bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] border-[1.5px] border-[var(--mg-accent-border)] dark:border-[var(--mg-accent-border)] rounded-[12px] p-[14px]">
                 <div className="flex flex-col gap-[10px]">
                   <div className="flex items-start gap-3">
                     <span className="w-11 h-11 rounded-[12px] bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">
@@ -677,10 +678,10 @@ export function MonitoringView({
 
 
   return (
-    <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4 pb-4 max-w-[760px] mx-auto">
       {/* 1. Vue d'ensemble */}
       <div className="grid grid-cols-2 gap-[10px]">
-        <div className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
+        <div className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-7 h-7 rounded-[8px] bg-[var(--mg-success-soft)] text-[var(--mg-success)] flex items-center justify-center shrink-0">
               <Activity className="w-3.5 h-3.5" aria-hidden="true" />
@@ -695,7 +696,7 @@ export function MonitoringView({
           </div>
         </div>
 
-        <div className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
+        <div className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${data.router.connected ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]' : 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]'}`}>
               <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
@@ -710,7 +711,7 @@ export function MonitoringView({
           </div>
         </div>
 
-        <div className={`rounded-[16px] border bg-[var(--mg-surface)] p-3 min-w-0 ${trafficAvailable ? 'border-[var(--mg-border)]' : 'border-[var(--mg-warning-border)]'}`}>
+        <div className={`rounded-[12px] border bg-[var(--mg-surface)] p-3 min-w-0 ${trafficAvailable ? 'border-[var(--mg-border)]' : 'border-[var(--mg-warning-border)]'}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${trafficAvailable ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]' : 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]'}`}>
               <Radio className="w-3.5 h-3.5" aria-hidden="true" />
@@ -725,7 +726,7 @@ export function MonitoringView({
           </div>
         </div>
 
-        <div className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
+        <div className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${alertCount > 0 ? 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]' : 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]'}`}>
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -742,7 +743,7 @@ export function MonitoringView({
       </div>
 
       {/* 2. Moteur de surveillance */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Moteur de surveillance</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Vérification périodique automatique</p>
@@ -768,7 +769,7 @@ export function MonitoringView({
       </section>
 
       {/* 3. Session avec la box */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Session avec la box</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Communication locale d'administration</p>
@@ -789,7 +790,7 @@ export function MonitoringView({
       </section>
 
       {/* 4. Source du trafic */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Source du trafic</h2>
           {!trafficAvailable && (
@@ -816,7 +817,7 @@ export function MonitoringView({
         </div>
         {!trafficAvailable && (
           <div className="px-4 sm:px-5 pb-4 sm:pb-5">
-            <div className="mt-1 flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]">
+            <div className="mt-1 flex items-start gap-2.5 rounded-[10px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-[13px] leading-snug break-words">
                 Aucune source de trafic : la consommation par appareil et la détection de partage ne peuvent pas être mesurées pour le moment.
@@ -827,13 +828,13 @@ export function MonitoringView({
       </section>
 
       {/* 5. Alerte de consommation élevée */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Alerte de consommation élevée</h2>
         </div>
         <div className="p-4 sm:p-5 space-y-3">
           {data.tethering.active ? (
-            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] p-3.5 text-[var(--mg-danger)]">
+            <div className="flex items-start gap-2.5 rounded-[10px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] p-3.5 text-[var(--mg-danger)]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-[14px] font-extrabold text-[var(--mg-danger)] break-words">{data.tethering.name || data.tethering.mac}</p>
@@ -841,7 +842,7 @@ export function MonitoringView({
               </div>
             </div>
           ) : (
-            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-success-border)] bg-[var(--mg-success-soft)] p-3.5 text-[var(--mg-success)]">
+            <div className="flex items-start gap-2.5 rounded-[10px] border border-[var(--mg-success-border)] bg-[var(--mg-success-soft)] p-3.5 text-[var(--mg-success)]">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-[13px] leading-snug font-semibold">Aucune alerte de consommation en cours.</p>
             </div>
@@ -860,7 +861,7 @@ export function MonitoringView({
       </section>
 
       {/* 6. Partage de connexion suspect */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -889,7 +890,7 @@ export function MonitoringView({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSuspFilter(tab.key)}
-                  className={`min-h-[56px] rounded-[14px] border px-2 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
+                  className={`min-h-[56px] rounded-[10px] border px-2 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
                     active
                       ? 'bg-[var(--mg-accent-soft)] border-[var(--mg-accent)] border-[1.5px] text-[var(--mg-accent)]'
                       : 'bg-[var(--mg-surface)] border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)]'
@@ -913,7 +914,7 @@ export function MonitoringView({
             <span>Analyser</span>
           </Button>
 
-          <div className="rounded-[14px] border border-[var(--mg-info-border)] bg-[var(--mg-info-soft)] overflow-hidden">
+          <div className="rounded-[10px] border border-[var(--mg-info-border)] bg-[var(--mg-info-soft)] overflow-hidden">
             <button
               type="button"
               aria-expanded={showTtlInfo}
@@ -938,7 +939,7 @@ export function MonitoringView({
               La détection de partage est actuellement désactivée dans les paramètres.
             </p>
           ) : !trafficAvailable ? (
-            <div className="rounded-[16px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
+            <div className="rounded-[12px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
               <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Analyse indisponible</p>
               <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">
                 Aucune source de trafic : impossible de détecter un partage pour le moment.
@@ -958,7 +959,7 @@ export function MonitoringView({
                       ? 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border-[var(--mg-warning-border)]'
                       : 'bg-[var(--mg-info-soft)] text-[var(--mg-info)] border-[var(--mg-info-border)]';
                 return (
-                  <article key={s.id} className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4 space-y-3 min-w-0">
+                  <article key={s.id} className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4 space-y-3 min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1036,7 +1037,7 @@ export function MonitoringView({
               })}
             </div>
           ) : (
-            <div className="rounded-[16px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
+            <div className="rounded-[12px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
               <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Aucun partage suspect détecté</p>
               <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">
                 {suspFilter === 'active'
@@ -1049,7 +1050,7 @@ export function MonitoringView({
       </section>
 
       {/* 7. Consommation par appareil */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Consommation par appareil</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Source : {trafficSourceLabel.toLowerCase()}</p>
@@ -1080,7 +1081,7 @@ export function MonitoringView({
               })}
             </div>
           ) : (
-            <div className="rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4">
+            <div className="rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4">
               <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Aucun compteur de trafic disponible pour le moment.</p>
             </div>
           )}

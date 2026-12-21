@@ -143,13 +143,13 @@ export function SecurityView({
   ];
 
   return (
-    <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4 pb-4 max-w-[760px] mx-auto">
       <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
         Vérifiez la posture de sécurité de MacGuard et gérez l'accès à la session d'administration.
       </p>
 
       {/* 1. Compte administrateur */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Compte administrateur</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Session locale protégée</p>
@@ -170,7 +170,7 @@ export function SecurityView({
             </div>
           </div>
 
-          <div className="rounded-[14px] border border-[var(--mg-border)] overflow-hidden">
+          <div className="rounded-[10px] border border-[var(--mg-border)] overflow-hidden">
             <button
               type="button"
               aria-expanded={detailsOpen}
@@ -212,7 +212,7 @@ export function SecurityView({
             type="button"
             onClick={() => setConfirmLogout(true)}
             disabled={logoutBusy}
-            className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
+            className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[10px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
             <span>Fermer ma session</span>
@@ -221,7 +221,7 @@ export function SecurityView({
       </section>
 
       {/* 2. Posture de sécurité */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Posture de sécurité</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Contrôles actifs sur ce poste</p>
@@ -258,7 +258,7 @@ export function SecurityView({
       </section>
 
       {/* 3. Mots de passe configurés */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Mots de passe configurés</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Affichage temporaire (30 s)</p>
@@ -273,7 +273,7 @@ export function SecurityView({
               type="button"
               onClick={() => setConfirmReveal(true)}
               disabled={loadingCreds}
-              className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[10px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
             >
               <KeyRound className="w-4 h-4" aria-hidden="true" />
               <span>{loadingCreds ? 'Lecture…' : 'Afficher les mots de passe'}</span>
@@ -318,7 +318,7 @@ export function SecurityView({
           )}
 
           {credsError && !revealed && (
-            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]" role="alert">
+            <div className="flex items-start gap-2.5 rounded-[10px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]" role="alert">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-[13px] leading-snug break-words">{credsError}</p>
             </div>
@@ -348,7 +348,7 @@ export function SecurityView({
               <button
                 type="button"
                 onClick={() => { setConfirmReveal(false); void doReveal(); }}
-                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[var(--mg-warning-strong)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-warning-strong-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center w-full h-12 rounded-[10px] bg-[var(--mg-warning-strong)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-warning-strong-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
               >
                 Afficher
               </button>
@@ -386,7 +386,7 @@ export function SecurityView({
               <button
                 type="button"
                 onClick={() => { setConfirmLogout(false); setLogoutBusy(true); void Promise.resolve(onLogout()).finally(() => setLogoutBusy(false)); }}
-                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[var(--mg-danger-solid)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-danger-solid-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center w-full h-12 rounded-[10px] bg-[var(--mg-danger-solid)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-danger-solid-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
               >
                 Fermer ma session
               </button>
@@ -403,7 +403,7 @@ type SettingsActionResult = { ok: boolean; error?: string };
 type SettingsNotice = { tone: 'success' | 'error' | 'info'; text: string };
 
 const SETTINGS_CARD_CLASS =
-  'rounded-[20px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden';
+  'rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden';
 
 function parseSettingNumber(value: string): number {
   const text = value.trim().replace(',', '.');
@@ -572,7 +572,7 @@ function SettingsNumberField({
         </p>
       ) : null}
       <div
-        className={`mt-2 flex h-12 items-center gap-2 rounded-[14px] border px-3.5 transition-colors ${
+        className={`mt-2 flex h-12 items-center gap-2 rounded-[10px] border px-3.5 transition-colors ${
           disabled
             ? 'bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] border-[var(--mg-border)] dark:border-[var(--mg-border)]'
             : error
@@ -1029,7 +1029,6 @@ export function SettingsView({
   return (
     <div
       className="space-y-4 pb-4 max-w-[760px] mx-auto"
-      style={{ fontFamily: 'Manrope, sans-serif' }}
     >
       {/* 1. Résumé des limites */}
       <SettingsCard title="Résumé des limites" subtitle="Capacité actuelle et repère matériel">
@@ -1094,7 +1093,7 @@ export function SettingsView({
         </div>
 
         {limitValue > routerMaxPerSsid ? (
-          <div className="mt-4 flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)] dark:border-[var(--mg-warning-border)] dark:bg-[var(--mg-warning-soft)] dark:text-[var(--mg-warning)]">
+          <div className="mt-4 flex items-start gap-2.5 rounded-[10px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)] dark:border-[var(--mg-warning-border)] dark:bg-[var(--mg-warning-soft)] dark:text-[var(--mg-warning)]">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[13px] leading-snug break-words">
               La box Celtis accepte au maximum <strong className="font-extrabold">{routerMaxPerSsid}</strong>{' '}
@@ -1113,7 +1112,7 @@ export function SettingsView({
               return (
                 <div
                   key={band}
-                  className="rounded-[14px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-3"
+                  className="rounded-[10px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-3"
                 >
                   <div className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="font-semibold text-[var(--mg-ink-secondary)]">{band} :</span>
@@ -1376,7 +1375,7 @@ export function SettingsView({
         open={wifiOpen}
         onToggle={() => setWifiOpen((open) => !open)}
       >
-        <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)] dark:border-[var(--mg-warning-border)] dark:bg-[var(--mg-warning-soft)] dark:text-[var(--mg-warning)]">
+        <div className="flex items-start gap-2.5 rounded-[10px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)] dark:border-[var(--mg-warning-border)] dark:bg-[var(--mg-warning-soft)] dark:text-[var(--mg-warning)]">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="text-[13px] leading-snug break-words">
             <strong className="font-extrabold">Attention :</strong> modifier le mot de passe
@@ -1393,7 +1392,7 @@ export function SettingsView({
               void loadWifiRadios();
             }}
             disabled={wifiLoading || !data.router.connected}
-            className="w-full sm:w-auto rounded-[14px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)]"
+            className="w-full sm:w-auto rounded-[10px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)]"
             style={{ height: 48 }}
           >
             <RefreshCw
@@ -1427,7 +1426,7 @@ export function SettingsView({
                   setWifiPass2('');
                   setWifiMsg(null);
                 }}
-                className="mt-2 w-full h-12 rounded-[14px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15"
+                className="mt-2 w-full h-12 rounded-[10px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]"
               >
                 {wifiRadios.map((radio) => (
                   <option key={radio.internal} value={radio.internal}>
@@ -1447,7 +1446,7 @@ export function SettingsView({
                   Nouveau mot de passe
                 </label>
                 <div
-                  className={`mt-2 flex h-12 items-center rounded-[14px] border bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] ${
+                  className={`mt-2 flex h-12 items-center rounded-[10px] border bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] ${
                     wifiPassError
                       ? 'border-[var(--mg-danger)]'
                       : 'border-[var(--mg-border)] dark:border-[var(--mg-border)] focus-within:border-[var(--mg-accent)] focus-within:ring-2 focus-within:ring-[var(--mg-accent)]/15'
@@ -1500,7 +1499,7 @@ export function SettingsView({
                   Confirmer le mot de passe
                 </label>
                 <div
-                  className={`mt-2 flex h-12 items-center rounded-[14px] border bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] ${
+                  className={`mt-2 flex h-12 items-center rounded-[10px] border bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] ${
                     wifiPass2Error
                       ? 'border-[var(--mg-danger)]'
                       : 'border-[var(--mg-border)] dark:border-[var(--mg-border)] focus-within:border-[var(--mg-accent)] focus-within:ring-2 focus-within:ring-[var(--mg-accent)]/15'
@@ -1581,7 +1580,7 @@ export function SettingsView({
       {/* 5. Connexion à la box */}
       <SettingsCard title="Connexion à la box">
         <div className="flex flex-col gap-4">
-          <div className="rounded-[16px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-4">
+          <div className="rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">
@@ -1656,7 +1655,7 @@ export function SettingsView({
           <div
             role="group"
             aria-label="Thème visuel"
-            className="grid grid-cols-3 gap-1 rounded-[16px] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-1"
+            className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-1"
           >
             {(
               [
@@ -1674,7 +1673,7 @@ export function SettingsView({
                   onClick={() => onThemeChange(option.value)}
                   className={`h-11 min-h-[44px] rounded-[12px] text-[13.5px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
                     active
-                      ? 'bg-[var(--mg-primary)] text-white shadow-[0_2px_8px_rgba(67,56,202,0.25)]'
+                      ? 'bg-[var(--mg-primary)] text-white '
                       : 'bg-transparent text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-hover)] dark:hover:bg-[var(--mg-surface)]'
                   }`}
                 >
@@ -1716,10 +1715,10 @@ export function SettingsView({
               key={id}
               type="button"
               onClick={() => navigate(id)}
-              className="w-full min-h-[64px] flex items-center gap-3 p-3 rounded-[16px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] hover:border-[var(--mg-accent-border)] text-left transition-all cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
+              className="w-full min-h-[64px] flex items-center gap-3 p-3 rounded-[12px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] hover:border-[var(--mg-accent-border)] text-left transition-all cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
             >
               <span
-                className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 ${tint}`}
+                className={`w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0 ${tint}`}
               >
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </span>

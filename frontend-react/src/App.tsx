@@ -1154,7 +1154,7 @@ export default function App() {
       {navOpen && (
         <div
           onClick={() => setNavOpen(false)}
-          className="fixed inset-0 z-40 bg-[#0B1120]/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/55 lg:hidden"
         />
       )}
 
@@ -1206,7 +1206,7 @@ export default function App() {
                       aria-current={active ? 'page' : undefined}
                       className={`flex items-center justify-between gap-2 w-full px-3 py-2.5 rounded-[var(--radius-control)] text-[14px] leading-none text-left whitespace-nowrap cursor-pointer transition-all duration-150 ${
                         active
-                          ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] font-bold shadow-[0_1px_0_rgba(255,255,255,0.8)_inset,0_2px_8px_-2px_rgba(79,70,229,0.2)] border border-[var(--mg-accent-border)]'
+                          ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] font-bold border border-[var(--mg-accent-border)]'
                           : 'text-[var(--mg-sidebar-ink)] font-medium border border-transparent hover:bg-[var(--mg-accent-soft)]/60 hover:text-[var(--mg-accent)]'
                       }`}
                     >
@@ -1235,7 +1235,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => navigate('parametres')}
-            className="w-full flex items-center justify-center gap-2 min-h-[40px] px-3 rounded-full border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[13px] font-semibold text-[var(--mg-ink)] cursor-pointer hover:bg-[var(--mg-accent-soft)]/60 transition-colors"
+            className="w-full flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-[10px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[13px] font-semibold text-[var(--mg-ink)] cursor-pointer hover:bg-[var(--mg-accent-soft)] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             aria-label={data.router.connected ? 'Box Celtis connectée. Ouvrir les paramètres' : 'Box Celtis hors ligne. Ouvrir les paramètres'}
             title="Ouvrir les paramètres"
           >
@@ -1248,7 +1248,7 @@ export default function App() {
               type="button"
               onClick={cycleTheme}
               title={`Thème : ${theme === 'light' ? 'clair' : theme === 'dark' ? 'sombre' : 'automatique'}`}
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] cursor-pointer transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-hover)] cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {theme === 'dark' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
               <span>{theme === 'light' ? 'Clair' : theme === 'dark' ? 'Sombre' : 'Auto'}</span>
@@ -1260,7 +1260,7 @@ export default function App() {
                 void handleLogout();
               }}
               title="Verrouiller / écran de connexion"
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] cursor-pointer transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-hover)] cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Quitter</span>
@@ -1272,7 +1272,7 @@ export default function App() {
       {/* Espace de travail principal */}
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* Topbar */}
-        <header className="mg-topbar-safe sticky top-0 z-30 bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-b border-[var(--mg-border)] dark:border-[var(--mg-border)] px-4 pb-3 flex items-center gap-2 sm:gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
+        <header className="mg-topbar-safe sticky top-0 z-30 bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-b border-[var(--mg-border)] dark:border-[var(--mg-border)] px-4 sm:px-6 pb-3 flex items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setNavOpen(true)}
@@ -1300,7 +1300,7 @@ export default function App() {
             onClick={() => navigate('decouverte')}
             aria-label="Ajouter un appareil"
             title="Ajouter un appareil"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[var(--mg-primary)] text-white cursor-pointer shrink-0 shadow-[0_6px_14px_rgba(67,56,202,0.25)] hover:bg-[#3730a3] active:scale-[0.99]"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-[10px] bg-[var(--mg-primary)] text-white cursor-pointer shrink-0 hover:bg-[var(--mg-primary-hover)] "
           >
             <Plus className="w-5 h-5" />
           </button>
@@ -1350,7 +1350,7 @@ export default function App() {
         )}
 
         {/* Contenu de la vue */}
-        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-5 sm:py-7 min-w-0" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>
+        <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-8 min-w-0" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>
           {view === 'tableau-de-bord' && <DashboardView {...sharedViewProps} />}
           {(view === 'appareils' || view === 'connectes' || view === 'autorises') && (
             <DevicesView

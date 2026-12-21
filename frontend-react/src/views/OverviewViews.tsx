@@ -136,12 +136,12 @@ export function DashboardView({ data, navigate }: ViewProps) {
   }
 
   return (
-    <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4">
       {/* Carte principale */}
       <button
         type="button"
         onClick={() => navigate('autorises')}
-        className={`w-full text-left rounded-[20px] p-4 border ${over ? 'border-[var(--mg-danger-border)] dark:border-[var(--mg-danger-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)]' : 'border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)]'} cursor-pointer`}
+        className={`w-full text-left rounded-[12px] p-4 border ${over ? 'border-[var(--mg-danger-border)] dark:border-[var(--mg-danger-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)]' : 'border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)]'} cursor-pointer`}
         style={{ boxShadow: over ? '0 1px 4px rgba(185,28,28,0.08)' : '0 1px 4px rgba(17,24,39,0.05)' }}
         aria-label="Appareils autorisés. Ouvrir la liste des appareils autorisés"
       >
@@ -182,8 +182,8 @@ export function DashboardView({ data, navigate }: ViewProps) {
       <button
         type="button"
         onClick={() => navigate('connectes')}
-        className="w-full text-left bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[20px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)] cursor-pointer"
-        style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}
+        className="w-full text-left bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[12px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)] cursor-pointer"
+        
         aria-label="Connectés maintenant. Ouvrir la liste des appareils connectés"
       >
         <div className="flex items-center justify-between gap-3">
@@ -203,7 +203,7 @@ export function DashboardView({ data, navigate }: ViewProps) {
       <section className="space-y-3">
         <h3 className="text-[16px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">À traiter</h3>
         {alerts.length === 0 ? (
-          <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[16px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)] flex items-center gap-3" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[12px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)] flex items-center gap-3" >
             <span className="w-9 h-9 rounded-full bg-[var(--mg-success-soft)] text-[var(--mg-success)] flex items-center justify-center shrink-0" aria-hidden="true">
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </span>
@@ -224,7 +224,7 @@ export function DashboardView({ data, navigate }: ViewProps) {
                 ? 'text-[var(--mg-danger)] border-[var(--mg-danger-border)] bg-[var(--mg-surface)]'
                 : 'text-[var(--mg-warning)] border-[var(--mg-warning-border)] bg-[var(--mg-surface)]';
               return (
-                <div key={a.id} className={`rounded-[16px] border p-3.5 flex items-start justify-between gap-3 ${toneCls}`}>
+                <div key={a.id} className={`rounded-[12px] border p-3.5 flex items-start justify-between gap-3 ${toneCls}`}>
                   <p className="text-[13px] leading-snug font-medium break-words pt-1 min-w-0">{a.text}</p>
                   <button
                     type="button"
@@ -339,7 +339,7 @@ export function DevicesView({
     const st = statusLabel(item.status);
     const showOnline = item.status === 'allowed';
     return (
-      <article key={`${keyPrefix}-${mac}-${item.ssid || ''}-${item.status}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+      <article key={`${keyPrefix}-${mac}-${item.ssid || ''}-${item.status}`} className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[12px] p-4" >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <span className="w-11 h-11 rounded-full bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">
@@ -401,7 +401,7 @@ export function DevicesView({
   const current = listForTab(tab).filter((d) => match(d.name, d.mac, d.ip, (d as any).ssidText || d.ssid));
 
   return (
-    <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[20px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Appareils</p>
@@ -410,7 +410,7 @@ export function DevicesView({
       </div>
 
       {ssidUsage.length > 0 && (
-        <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+        <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[12px] p-4" >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Occupation par réseau Wi-Fi</p>
@@ -466,7 +466,7 @@ export function DevicesView({
               key={t.id}
               type="button"
               onClick={() => onTabChange(t.id)}
-              className={`w-full min-w-0 min-h-[40px] px-3 rounded-full border text-[13px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+              className={`w-full min-w-0 min-h-[42px] px-3 rounded-[10px] border text-[13px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
                 active
                   ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-accent)]'
                   : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] border-[var(--mg-border)] dark:border-[var(--mg-border)]'
@@ -474,7 +474,7 @@ export function DevicesView({
               aria-pressed={active}
             >
               <span>{t.label}</span>
-              <span className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-extrabold ${active ? 'bg-white/20 text-white' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]'}`}>
+              <span className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-[6px] text-[11px] font-bold ${active ? 'bg-white/20 text-white' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)]'}`}>
                 {t.count}
               </span>
             </button>
@@ -490,7 +490,7 @@ export function DevicesView({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher par nom, MAC ou IP"
           aria-label="Rechercher un appareil"
-          className="w-full h-12 pl-11 pr-4 rounded-[14px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15"
+          className="w-full h-12 pl-11 pr-4 rounded-[10px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-focus-ring)]"
         />
       </div>
 
@@ -507,7 +507,7 @@ export function DevicesView({
 
 function EmptyCard({ text, onClear }: { text: string; onClear?: () => void }) {
   return (
-    <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[16px] p-6 text-center" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+    <div className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] rounded-[12px] p-6 text-center" >
       <p className="text-[15px] font-bold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Aucun appareil trouvé</p>
       <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">{text}</p>
       {onClear && (
@@ -596,10 +596,10 @@ export function FilteringView({
   };
 
   return (
-    <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
+    <div className="space-y-4 pb-4 max-w-[760px] mx-auto">
       {!router.connected && (
         <div
-          className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-[16px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] p-4 text-[var(--mg-danger)]"
+          className="flex flex-col sm:flex-row sm:items-start gap-3 rounded-[12px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] p-4 text-[var(--mg-danger)]"
           role="alert"
         >
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
@@ -616,7 +616,7 @@ export function FilteringView({
       )}
 
       {/* 1. Carte d'état */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] p-4 sm:p-5">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2.5">
           {shownEnabled ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--mg-success-soft)] text-[var(--mg-success)] border border-[var(--mg-success-border)] text-[12.5px] font-extrabold">
@@ -651,7 +651,7 @@ export function FilteringView({
       </section>
 
       {/* 2. Contrôles de filtrage */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Contrôles de filtrage</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
@@ -704,7 +704,7 @@ export function FilteringView({
               {pendingPolicy ? <span className="text-[12px] font-semibold text-[var(--mg-ink-secondary)]">Application…</span> : null}
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-1 rounded-[16px] bg-[var(--mg-surface-subtle)] p-1" role="group" aria-label="Mode de gestion du filtrage">
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--mg-surface-subtle)] p-1" role="group" aria-label="Mode de gestion du filtrage">
               <button
                 type="button"
                 aria-pressed={shownPolicy === 'whitelist'}
@@ -712,7 +712,7 @@ export function FilteringView({
                 onClick={() => requestPolicy('whitelist')}
                 className={`min-h-[44px] rounded-[12px] px-2 py-2 text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   shownPolicy === 'whitelist'
-                    ? 'bg-[var(--mg-primary)] text-white shadow-[0_2px_8px_rgba(67,56,202,0.25)]'
+                    ? 'bg-[var(--mg-primary)] text-white '
                     : 'bg-transparent text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-hover)]'
                 }`}
               >
@@ -728,7 +728,7 @@ export function FilteringView({
                 onClick={() => requestPolicy('blacklist')}
                 className={`min-h-[44px] rounded-[12px] px-2 py-2 text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   shownPolicy === 'blacklist'
-                    ? 'bg-[var(--mg-primary)] text-white shadow-[0_2px_8px_rgba(67,56,202,0.25)]'
+                    ? 'bg-[var(--mg-primary)] text-white '
                     : 'bg-transparent text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-hover)]'
                 }`}
               >
@@ -746,7 +746,7 @@ export function FilteringView({
       </section>
 
       {/* 3. Places utilisées par réseau Wi-Fi */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Places utilisées par réseau Wi-Fi</h2>
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
@@ -755,7 +755,7 @@ export function FilteringView({
         </div>
         <div className="p-4 sm:p-5 space-y-3">
           {router.ssids.length === 0 ? (
-            <div className="rounded-[16px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
+            <div className="rounded-[12px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
               <p className="text-[14px] font-bold text-[var(--mg-ink)]">Aucun réseau Wi-Fi disponible</p>
               <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)]">Les informations réseau apparaîtront quand la box sera connectée.</p>
             </div>
@@ -771,7 +771,7 @@ export function FilteringView({
               return (
                 <article
                   key={ssid.internal}
-                  className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-[14px] flex flex-col gap-2 min-w-0"
+                  className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-[14px] flex flex-col gap-2 min-w-0"
                 >
                   <div className="flex items-start justify-between gap-3 min-w-0">
                     <h3 className="text-[15px] leading-snug font-extrabold text-[var(--mg-ink)] break-words min-w-0">
@@ -831,7 +831,7 @@ export function FilteringView({
       </section>
 
       {/* Infos de la box (absorbées depuis Infos routeur) */}
-      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+      <section className="rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <button
           type="button"
           aria-expanded={showBoxInfo}
@@ -911,7 +911,7 @@ export function FilteringView({
               <button
                 type="button"
                 onClick={() => { setConfirmDisable(false); void applyFilter(false); }}
-                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[var(--mg-danger-solid)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-danger-solid-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center w-full h-12 rounded-[10px] bg-[var(--mg-danger-solid)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-danger-solid-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
               >
                 Désactiver
               </button>
@@ -936,7 +936,7 @@ export function FilteringView({
             <h3 id="mg-filter-blacklist-title" className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">
               Passer en liste noire ?
             </h3>
-            <div className="mt-3 flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]">
+            <div className="mt-3 flex items-start gap-2.5 rounded-[10px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p id="mg-filter-blacklist-desc" className="text-[13px] leading-snug break-words">
                 En liste noire, tout appareil inconnu pourra se connecter. Ce mode est déconseillé.
@@ -949,7 +949,7 @@ export function FilteringView({
               <button
                 type="button"
                 onClick={() => { setConfirmBlacklist(false); void applyPolicy('blacklist'); }}
-                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[var(--mg-warning-strong)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-warning-strong-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center w-full h-12 rounded-[10px] bg-[var(--mg-warning-strong)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-warning-strong-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
               >
                 Passer en liste noire
               </button>
