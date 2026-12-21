@@ -1970,16 +1970,10 @@ export function DiagnosticsView({
         title="Diagnostic"
         subtitle="Vérifiez la santé de MacGuard et exportez un rapport technique en un clic."
         actions={
-          <>
-            <Button variant="secondary" onClick={onRefresh}>
-              <RefreshCw className="w-4 h-4" />
-              <span>Actualiser</span>
-            </Button>
-            <Button variant="primary" onClick={handleCopyReport}>
-              <Copy className="w-4 h-4" />
-              <span>Copier le rapport</span>
-            </Button>
-          </>
+          <Button variant="primary" onClick={handleCopyReport}>
+            <Copy className="w-4 h-4" />
+            <span>Copier le rapport</span>
+          </Button>
         }
       />
 

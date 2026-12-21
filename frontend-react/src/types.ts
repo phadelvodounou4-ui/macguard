@@ -6,6 +6,7 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 
 export type ViewId =
   | 'tableau-de-bord'
+  | 'appareils'
   | 'connectes'
   | 'autorises'
   | 'filtrage'
@@ -18,6 +19,8 @@ export type ViewId =
   | 'parametres'
   | 'diagnostic'
   | 'guide';
+
+export type DevicesTab = 'connectes' | 'autorises' | 'expires' | 'bloques';
 
 export interface SsidInfo {
   internal: string;

@@ -35,6 +35,7 @@ import type {
   ThemeMode,
   ToastMessage,
   ViewId,
+  DevicesTab,
 } from './types';
 import {
   api,
@@ -60,9 +61,8 @@ import { AddDeviceModal, ConfirmModal, ExpirationModal, PromptModal } from './co
 import { LoginScreen, normalizeServerUrl } from './components/LoginScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
-  AuthorizedView,
-  ConnectedView,
   DashboardView,
+  DevicesView,
   FilteringView,
 } from './views/OverviewViews';
 import {
@@ -73,7 +73,6 @@ import {
 } from './views/ControlViews';
 import {
   DiagnosticsView,
-  RouterInfoView,
   SecurityView,
   SettingsView,
 } from './views/SystemViews';
@@ -94,47 +93,43 @@ const NAV_GROUPS: NavGroup[] = [
     items: [{ id: 'tableau-de-bord', label: 'Tableau de bord', Icon: LayoutDashboard }],
   },
   {
-    label: 'Appareils Wi-Fi',
+    label: 'Appareils',
     items: [
-      { id: 'connectes', label: 'Appareils connectés', Icon: Wifi },
-      { id: 'autorises', label: 'Appareils autorisés', Icon: CheckCircle2 },
-      { id: 'decouverte', label: 'Connecter un appareil', Icon: Search },
+      { id: 'appareils', label: 'Appareils', Icon: Wifi },
       { id: 'programmations', label: 'Programmations', Icon: Calendar },
     ],
   },
   {
-    label: 'Sécurité & réseau',
+    label: 'Réseau',
     items: [
       { id: 'filtrage', label: 'Filtrage MAC', Icon: Shield },
       { id: 'surveillance', label: 'Surveillance', Icon: Activity },
       { id: 'historique', label: 'Historique', Icon: Clock },
-      { id: 'routeur', label: 'Infos routeur', Icon: Router },
     ],
   },
   {
     label: 'Système',
     items: [
       { id: 'parametres', label: 'Paramètres', Icon: Settings },
-      { id: 'securite', label: 'Utilisateurs & sécurité', Icon: Shield },
-      { id: 'diagnostic', label: 'Diagnostic', Icon: Activity },
     ],
   },
 ];
 
 const VIEW_META: Record<ViewId, { title: string; group: string }> = {
   'tableau-de-bord': { title: 'Tableau de bord', group: 'Aperçu' },
-  connectes: { title: 'Connectés', group: 'Appareils Wi-Fi' },
-  autorises: { title: 'Autorisés', group: 'Appareils Wi-Fi' },
-  decouverte: { title: 'Connecter', group: 'Appareils Wi-Fi' },
-  programmations: { title: 'Programmations', group: 'Appareils Wi-Fi' },
-  filtrage: { title: 'Filtrage MAC', group: 'Sécurité & réseau' },
-  surveillance: { title: 'Surveillance', group: 'Sécurité & réseau' },
-  historique: { title: 'Historique', group: 'Sécurité & réseau' },
-  routeur: { title: 'Infos routeur', group: 'Sécurité & réseau' },
+  appareils: { title: 'Appareils', group: 'Appareils' },
+  connectes: { title: 'Appareils', group: 'Appareils' },
+  autorises: { title: 'Appareils', group: 'Appareils' },
+  decouverte: { title: 'Connecter un appareil', group: 'Appareils' },
+  programmations: { title: 'Programmations', group: 'Appareils' },
+  filtrage: { title: 'Filtrage MAC', group: 'Réseau' },
+  surveillance: { title: 'Surveillance', group: 'Réseau' },
+  historique: { title: 'Historique', group: 'Réseau' },
+  routeur: { title: 'Filtrage MAC', group: 'Réseau' },
   parametres: { title: 'Paramètres', group: 'Système' },
-  securite: { title: 'Sécurité', group: 'Système' },
+  securite: { title: 'Utilisateurs & sécurité', group: 'Système' },
   diagnostic: { title: 'Diagnostic', group: 'Système' },
-  guide: { title: 'Guide d’utilisation', group: 'Système' },
+  guide: { title: "Guide d'utilisation", group: 'Système' },
 };
 
 function loadSavedLogin() {
@@ -219,6 +214,8 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [view, setView] = useState<ViewId>(() => getInitialView());
   const viewRef = useRef<ViewId>(getInitialView());
+  const [devicesTab, setDevicesTab] = useState<DevicesTab>('connectes');
+  const devicesTabRef = useRef<DevicesTab>('connectes');
   const [authenticated, setAuthenticated] = useState(false);
   const savedLogin = loadSavedLogin();
   const [serverUrl, setServerUrl] = useState<string>(() => savedLogin.url);
@@ -229,6 +226,7 @@ export default function App() {
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   useEffect(() => { viewRef.current = view; }, [view]);
+  useEffect(() => { devicesTabRef.current = devicesTab; }, [devicesTab]);
   const [refreshing, setRefreshing] = useState(false);
 
   const [addOpen, setAddOpen] = useState(false);
@@ -513,13 +511,22 @@ export default function App() {
   useEffect(() => { confirmRef.current = confirmOptions; }, [confirmOptions]);
   useEffect(() => { promptRef.current = promptOptions; }, [promptOptions]);
 
-  const navigate = useCallback((next: ViewId) => {
+  const navigate = useCallback((next: ViewId, tab?: DevicesTab) => {
+    // Redirections (anciennes adresses -> nouvel écran/onglet)
+    let target: ViewId = next;
+    let nextTab: DevicesTab | undefined = tab;
+    if (next === 'connectes') { target = 'appareils'; nextTab = nextTab || 'connectes'; }
+    else if (next === 'autorises') { target = 'appareils'; nextTab = nextTab || 'autorises'; }
+    else if (next === 'routeur') { target = 'filtrage'; }
+    else if (next === 'appareils' && !nextTab) { nextTab = devicesTabRef.current; }
+    if (nextTab) setDevicesTab(nextTab);
+
     const go = () => {
       setView((prev) => {
-        if (prev !== next) {
-          try { window.history.pushState({ mgView: next }, ''); } catch {}
+        if (prev !== target) {
+          try { window.history.pushState({ mgView: target }, ''); } catch {}
         }
-        return next;
+        return target;
       });
       setNavOpen(false);
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1230,42 +1237,40 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-[var(--mg-sidebar-border)]">
-          <div className="rounded-[var(--radius-control)] bg-[linear-gradient(180deg,rgba(238,242,255,0.9),rgba(255,255,255,1))] border border-[var(--mg-accent-border)] p-3 space-y-2.5">
-            <div className="flex items-center justify-between text-[13px]">
-              <span className="font-medium text-[var(--mg-ink-secondary)]">Box Celtis</span>
-              <span
-                className={`font-bold ${
-                  data.router.connected ? 'text-[var(--mg-success)]' : 'text-[var(--mg-danger)]'
-                }`}
-              >
-                {data.router.connected ? 'Connectée' : 'Hors ligne'}
-              </span>
-            </div>
+        <div className="p-3 border-t border-[var(--mg-sidebar-border)] space-y-2">
+          <button
+            type="button"
+            onClick={() => navigate('parametres')}
+            className="w-full flex items-center justify-center gap-2 min-h-[40px] px-3 rounded-full border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[13px] font-semibold text-[var(--mg-ink)] cursor-pointer hover:bg-[var(--mg-accent-soft)]/60 transition-colors"
+            aria-label={data.router.connected ? 'Box Celtis connectée. Ouvrir les paramètres' : 'Box Celtis hors ligne. Ouvrir les paramètres'}
+            title="Ouvrir les paramètres"
+          >
+            <span className={`w-2 h-2 rounded-full shrink-0 ${data.router.connected ? 'bg-[#16a34a]' : 'bg-[#dc2626]'}`} aria-hidden="true" />
+            <span>Box Celtis · {data.router.connected ? 'Connectée' : 'Hors ligne'}</span>
+          </button>
 
-            <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[var(--mg-border)]">
-              <button
-                type="button"
-                onClick={cycleTheme}
-                title={`Thème : ${theme === 'light' ? 'clair' : theme === 'dark' ? 'sombre' : 'automatique'}`}
-                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] cursor-pointer transition-colors"
-              >
-                {theme === 'dark' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-                <span>{theme === 'light' ? 'Clair' : theme === 'dark' ? 'Sombre' : 'Auto'}</span>
-              </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={cycleTheme}
+              title={`Thème : ${theme === 'light' ? 'clair' : theme === 'dark' ? 'sombre' : 'automatique'}`}
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] cursor-pointer transition-colors"
+            >
+              {theme === 'dark' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              <span>{theme === 'light' ? 'Clair' : theme === 'dark' ? 'Sombre' : 'Auto'}</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  void handleLogout();
-                }}
-                title="Verrouiller / écran de connexion"
-                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] cursor-pointer transition-colors"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Quitter</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void handleLogout();
+              }}
+              title="Verrouiller / écran de connexion"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] bg-[var(--mg-surface)] border border-[var(--mg-border)] hover:text-[var(--mg-ink)] cursor-pointer transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Quitter</span>
+            </button>
           </div>
         </div>
       </aside>
@@ -1298,7 +1303,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setAddOpen(true)}
+            onClick={() => navigate('decouverte')}
             aria-label="Ajouter un appareil"
             title="Ajouter un appareil"
             className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[#4338ca] text-white cursor-pointer shrink-0 shadow-[0_6px_14px_rgba(67,56,202,0.25)] hover:bg-[#3730a3] active:scale-[0.99]"
@@ -1369,9 +1374,14 @@ export default function App() {
         {/* Contenu de la vue */}
         <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-5 lg:px-8 py-5 sm:py-7 min-w-0" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>
           {view === 'tableau-de-bord' && <DashboardView {...sharedViewProps} />}
-          {view === 'connectes' && <ConnectedView {...sharedViewProps} />}
-          {view === 'autorises' && <AuthorizedView {...sharedViewProps} />}
-          {view === 'filtrage' && (
+          {(view === 'appareils' || view === 'connectes' || view === 'autorises') && (
+            <DevicesView
+              {...sharedViewProps}
+              tab={devicesTab}
+              onTabChange={setDevicesTab}
+            />
+          )}
+          {(view === 'filtrage' || view === 'routeur') && (
             <FilteringView
               {...sharedViewProps}
               onRefresh={handleRefresh}
@@ -1384,6 +1394,7 @@ export default function App() {
               {...sharedViewProps}
               onStartDiscovery={handleStartDiscovery}
               onStopDiscovery={handleStopDiscovery}
+              onAdd={handleAddDevice}
             />
           )}
           {view === 'programmations' && (
@@ -1396,13 +1407,10 @@ export default function App() {
             <MonitoringView
               {...sharedViewProps}
               onRefresh={handleRefresh}
-              onRouterLogin={handleRouterLogin}
-              onRouterLogout={handleRouterLogoutDirect}
               suspicionHandlers={suspicionHandlers}
             />
           )}
           {view === 'historique' && <HistoryView {...sharedViewProps} onRefresh={handleRefresh} />}
-          {view === 'routeur' && <RouterInfoView {...sharedViewProps} onRefresh={handleRefresh} />}
           {view === 'securite' && (
             <SecurityView
               {...sharedViewProps}

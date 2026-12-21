@@ -202,7 +202,7 @@ const FAQS: FaqItem[] = [
   },
 ];
 
-export function GuideView({ navigate, openAdd }: ViewProps) {
+export function GuideView({ navigate }: ViewProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
@@ -222,16 +222,7 @@ export function GuideView({ navigate, openAdd }: ViewProps) {
               MacGuard protège votre réseau Wi-Fi Celtis en gérant une liste blanche d’adresses MAC. Suivez les étapes ci-dessous pour prendre en main chaque outil rapidement.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <Button variant="primary" size="md" onClick={() => navigate('decouverte')}>
-              <Wifi className="w-4 h-4" />
-              <span>Connecter un appareil</span>
-            </Button>
-            <Button variant="secondary" size="md" onClick={openAdd}>
-              <span>Ajouter manuellement</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </div>
+
         </div>
         <div className="relative lg:col-span-5 min-h-[190px] lg:min-h-[240px] bg-[var(--mg-surface-subtle)] overflow-hidden">
           <img
@@ -281,48 +272,6 @@ export function GuideView({ navigate, openAdd }: ViewProps) {
           ))}
         </div>
       </section>
-
-      {/* Carte des sections et outils */}
-      <Card
-        title="Rôle de chaque rubrique"
-        subtitle="Les outils sont regroupés exactement comme dans le menu latéral"
-      >
-        <div className="space-y-6">
-          {MODULE_GROUPS.map((section, idx) => {
-            const IconComp = section.Icon;
-            return (
-              <div
-                key={section.group}
-                className={idx > 0 ? 'pt-6 border-t border-[var(--mg-border)]' : ''}
-              >
-                <div className="flex items-center gap-2 mb-3">
-                  <IconComp className="w-4 h-4 text-[var(--mg-accent)] shrink-0" />
-                  <h4 className="mg-heading-sm">{section.group}</h4>
-                </div>
-                <div className="divide-y divide-[var(--mg-border)]">
-                  {section.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[14px] font-semibold text-[var(--mg-ink)]">
-                          {item.name}
-                        </div>
-                        <p className="mg-body-secondary mt-0.5">{item.summary}</p>
-                      </div>
-                      <Button variant="ghost" size="sm" onClick={() => navigate(item.id)}>
-                        <span>Ouvrir</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
 
       {/* Lexique + Questions fréquentes */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">

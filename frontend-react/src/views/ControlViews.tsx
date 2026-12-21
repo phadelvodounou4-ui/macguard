@@ -79,13 +79,21 @@ export function DiscoveryView({
   deviceHandlers,
   onStartDiscovery,
   onStopDiscovery,
+  onAdd,
 }: ViewProps & {
   onStartDiscovery: (duration: number) => void;
   onStopDiscovery: () => void;
+  onAdd: (payload: { name: string; mac: string; ssid: string }) => Promise<{ ok: boolean; error?: string }> | void;
 }) {
+  const [mode, setMode] = useState<'detecter' | 'manuel'>('detecter');
   const [duration, setDuration] = useState<number>(Math.max(10, Math.min(600, Number(data.discovery.duration || 90))));
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<'open' | 'close' | null>(null);
+  const [manualName, setManualName] = useState('');
+  const [manualMac, setManualMac] = useState('');
+  const [manualSsid, setManualSsid] = useState(data.router.ssids[0]?.internal || '');
+  const [manualBusy, setManualBusy] = useState(false);
+  const [manualMsg, setManualMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const active = data.discovery.active;
   const remainingSec = Math.max(0, Number(data.discovery.remaining || 0));
   const totalSec = Math.max(10, Math.min(600, Number(data.discovery.duration || duration || 90)));
@@ -132,8 +140,64 @@ export function DiscoveryView({
 
   const progressPct = active && totalSec > 0 ? Math.max(0, Math.min(100, (remainingSec / totalSec) * 100)) : 0;
 
+  const submitManual = async () => {
+    const mac = manualMac.trim();
+    if (!mac) { setManualMsg({ tone: 'err', text: "Indiquez l'adresse MAC de l'appareil." }); return; }
+    setManualBusy(true);
+    setManualMsg(null);
+    try {
+      const res = await Promise.resolve(onAdd({ name: manualName.trim(), mac, ssid: manualSsid || data.router.ssids[0]?.internal || '' }));
+      if (res && (res as any).ok === false) {
+        setManualMsg({ tone: 'err', text: (res as any).error || "Impossible d'ajouter l'appareil." });
+      } else {
+        setManualMsg({ tone: 'ok', text: 'Appareil ajouté.' });
+        setManualName('');
+        setManualMac('');
+      }
+    } catch (e: any) {
+      setManualMsg({ tone: 'err', text: e?.message || "Impossible d'ajouter l'appareil." });
+    } finally {
+      setManualBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setMode('detecter')} className={`min-h-[44px] px-4 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'detecter' ? 'bg-[#4338ca] text-white border-[#4338ca]' : 'bg-white border-[#e5e7eb] text-[#374151]'}`} aria-pressed={mode === 'detecter'}>Détecter (ouvrir le Wi-Fi)</button>
+        <button type="button" onClick={() => setMode('manuel')} className={`min-h-[44px] px-4 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'manuel' ? 'bg-[#4338ca] text-white border-[#4338ca]' : 'bg-white border-[#e5e7eb] text-[#374151]'}`} aria-pressed={mode === 'manuel'}>Ajouter par adresse MAC</button>
+      </div>
+
+      {mode === 'manuel' && (
+        <section className="bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border border-[#e5e7eb] dark:border-[var(--mg-border)] space-y-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <div>
+            <h2 className="text-[20px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Ajouter par adresse MAC</h2>
+            <p className="mt-1 text-[14px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Saisissez l'adresse MAC et le nom de l'appareil.</p>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="manual-name" className="block text-[13px] font-bold text-[#374151]">Nom de l'appareil (optionnel)</label>
+            <input id="manual-name" value={manualName} onChange={(e) => setManualName(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[#e5e7eb] bg-white px-3.5 text-[14px] text-[#111827] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15" placeholder="Ex. Téléphone de Paul" />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="manual-mac" className="block text-[13px] font-bold text-[#374151]">Adresse MAC</label>
+            <input id="manual-mac" value={manualMac} onChange={(e) => setManualMac(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[#e5e7eb] bg-white px-3.5 text-[14px] font-mono text-[#111827] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15" placeholder="AA:BB:CC:DD:EE:FF" autoCapitalize="characters" />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="manual-ssid" className="block text-[13px] font-bold text-[#374151]">Réseau Wi-Fi</label>
+            <select id="manual-ssid" value={manualSsid} onChange={(e) => setManualSsid(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[#e5e7eb] bg-white px-3.5 text-[14px] text-[#111827] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15">
+              {data.router.ssids.map((s) => (
+                <option key={s.internal} value={s.internal}>{s.name || s.internal}</option>
+              ))}
+            </select>
+          </div>
+          {manualMsg && <p className={`text-[13px] font-medium ${manualMsg.tone === 'ok' ? 'text-[#047857]' : 'text-[#b91c1c]'}`}>{manualMsg.text}</p>}
+          <button type="button" onClick={() => { void submitManual(); }} disabled={manualBusy} className="w-full min-h-[48px] rounded-[14px] bg-[#4338ca] text-white text-[15px] font-extrabold disabled:opacity-60 cursor-pointer">
+            {manualBusy ? 'Ajout en cours…' : 'Ajouter cet appareil'}
+          </button>
+        </section>
+      )}
+
+      {mode === 'detecter' && (<>
       {/* Carte principale */}
       <section
         className={`bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border ${active ? 'border-[#fde68a]' : 'border-[#e5e7eb] dark:border-[var(--mg-border)]'}`}
@@ -357,6 +421,7 @@ export function DiscoveryView({
         </div>
       </section>
 
+      </>)}
     </div>
   );
 }
@@ -607,18 +672,12 @@ export function MonitoringView({
   data,
   navigate,
   onRefresh,
-  onRouterLogin,
-  onRouterLogout,
   suspicionHandlers,
 }: ViewProps & {
   onRefresh: () => void;
-  onRouterLogin: () => Promise<{ ok: boolean; error?: string }> | void;
-  onRouterLogout: () => Promise<{ ok: boolean; error?: string }> | void;
   suspicionHandlers: SuspicionHandlers;
 }) {
   const [suspFilter, setSuspFilter] = useState<'active' | 'handled' | 'all'>('active');
-  const [routerBusy, setRouterBusy] = useState<'login' | 'logout' | null>(null);
-  const [confirmLogout, setConfirmLogout] = useState(false);
   const [showTtlInfo, setShowTtlInfo] = useState(false);
 
   const allSuspicions = data.tethering_suspicions || [];
@@ -649,26 +708,6 @@ export function MonitoringView({
         : 'Indisponible';
   const alertCount = data.tethering.active ? 1 : 0;
 
-  const doLogin = async () => {
-    if (routerBusy || data.router.connected) return;
-    setRouterBusy('login');
-    try {
-      await onRouterLogin();
-    } finally {
-      setRouterBusy(null);
-    }
-  };
-
-  const doLogout = async () => {
-    if (routerBusy || !data.router.connected) return;
-    setRouterBusy('logout');
-    try {
-      await onRouterLogout();
-    } finally {
-      setRouterBusy(null);
-      setConfirmLogout(false);
-    }
-  };
 
   return (
     <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
@@ -777,30 +816,8 @@ export function MonitoringView({
             <span className="text-[14px] font-extrabold text-[#111827] mg-tabular">{data.router.ssids.length}</span>
           </div>
         </div>
-        <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-2">
-          <div className="grid grid-cols-2 gap-3">
-            <Button
-              variant="primary"
-              size="lg"
-              disabled={data.router.connected || routerBusy !== null}
-              onClick={() => { void doLogin(); }}
-              className="w-full"
-              style={{ height: 44, borderRadius: 12 }}
-            >
-              {routerBusy === 'login' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Power className="w-4 h-4" aria-hidden="true" />}
-              <span>{routerBusy === 'login' ? 'Connexion…' : 'Reconnecter'}</span>
-            </Button>
-            <button
-              type="button"
-              disabled={!data.router.connected || routerBusy !== null}
-              onClick={() => setConfirmLogout(true)}
-              className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] text-[#b91c1c] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
-              style={{ height: 44, borderRadius: 12 }}
-            >
-              {routerBusy === 'logout' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <LogOut className="w-4 h-4" aria-hidden="true" />}
-              <span>{routerBusy === 'logout' ? 'Déconnexion…' : 'Déconnecter'}</span>
-            </button>
-          </div>
+        <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-1">
+          <p className="text-[12.5px] text-[#4b5563]">La connexion et la déconnexion se font dans <button type="button" onClick={() => navigate('parametres')} className="font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer">Paramètres</button>.</p>
         </div>
       </section>
 
@@ -808,6 +825,11 @@ export function MonitoringView({
       <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
           <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Source du trafic</h2>
+          {!trafficAvailable && (
+            <p className="mt-2 text-[13px] text-[#92400e]">
+              Source du trafic indisponible : <button type="button" onClick={() => navigate('diagnostic')} className="font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer">voir le diagnostic</button>.
+            </p>
+          )}
         </div>
         <div className="px-4 sm:px-5">
           <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
@@ -1098,45 +1120,7 @@ export function MonitoringView({
         </div>
       </section>
 
-      {/* Confirmation déconnexion box (bas d'écran) */}
-      {confirmLogout && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B1120]/55 px-0 sm:px-4" onClick={() => setConfirmLogout(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mg-surv-logout-title"
-            aria-describedby="mg-surv-logout-desc"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
-            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
-          >
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
-            <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-[12px] bg-[#fef2f2] text-[#b91c1c] flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <h3 id="mg-surv-logout-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">Déconnecter la box ?</h3>
-                <p id="mg-surv-logout-desc" className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] break-words">
-                  La surveillance sera suspendue jusqu’à votre prochaine reconnexion.
-                </p>
-              </div>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <Button variant="secondary" size="lg" onClick={() => setConfirmLogout(false)} className="w-full" style={{ height: 48, borderRadius: 14 }}>
-                Annuler
-              </Button>
-              <button
-                type="button"
-                onClick={() => { void doLogout(); }}
-                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#b91c1c] text-white text-[14px] font-bold cursor-pointer hover:bg-[#991b1b] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
-              >
-                Déconnecter
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+
     </div>
   );
 }
