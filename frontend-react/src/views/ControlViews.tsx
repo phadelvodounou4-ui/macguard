@@ -163,35 +163,32 @@ export function DiscoveryView({
 
   return (
     <div className="space-y-4" style={{ fontFamily: 'Manrope, sans-serif' }}>
-      <div className="flex gap-2">
-        <button type="button" onClick={() => setMode('detecter')} className={`min-h-[44px] px-4 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'detecter' ? 'bg-[#4338ca] text-white border-[#4338ca]' : 'bg-white border-[#e5e7eb] text-[#374151]'}`} aria-pressed={mode === 'detecter'}>Détecter (ouvrir le Wi-Fi)</button>
-        <button type="button" onClick={() => setMode('manuel')} className={`min-h-[44px] px-4 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'manuel' ? 'bg-[#4338ca] text-white border-[#4338ca]' : 'bg-white border-[#e5e7eb] text-[#374151]'}`} aria-pressed={mode === 'manuel'}>Ajouter par adresse MAC</button>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button type="button" onClick={() => setMode('detecter')} className={`w-full min-h-[44px] px-3 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'detecter' ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-accent)]' : 'bg-[var(--mg-surface)] border-[var(--mg-border)] text-[var(--mg-ink)]'}`} aria-pressed={mode === 'detecter'}>Détecter (ouvrir le Wi-Fi)</button>
+        <button type="button" onClick={() => setMode('manuel')} className={`w-full min-h-[44px] px-3 rounded-full border text-[13px] font-extrabold cursor-pointer ${mode === 'manuel' ? 'bg-[var(--mg-primary)] text-white border-[var(--mg-accent)]' : 'bg-[var(--mg-surface)] border-[var(--mg-border)] text-[var(--mg-ink)]'}`} aria-pressed={mode === 'manuel'}>Ajouter par adresse MAC</button>
       </div>
 
       {mode === 'manuel' && (
-        <section className="bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border border-[#e5e7eb] dark:border-[var(--mg-border)] space-y-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
-          <div>
-            <h2 className="text-[20px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Ajouter par adresse MAC</h2>
-            <p className="mt-1 text-[14px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Saisissez l'adresse MAC et le nom de l'appareil.</p>
+        <section className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] space-y-4" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+          <p className="text-[14px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Saisissez l'adresse MAC et le nom de l'appareil.</p>
+          <div className="space-y-1.5">
+            <label htmlFor="manual-name" className="block text-[13px] font-bold text-[var(--mg-ink)]">Nom de l'appareil (optionnel)</label>
+            <input id="manual-name" value={manualName} onChange={(e) => setManualName(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15" placeholder="Ex. Téléphone de Paul" />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="manual-name" className="block text-[13px] font-bold text-[#374151]">Nom de l'appareil (optionnel)</label>
-            <input id="manual-name" value={manualName} onChange={(e) => setManualName(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[#e5e7eb] bg-white px-3.5 text-[14px] text-[#111827] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15" placeholder="Ex. Téléphone de Paul" />
+            <label htmlFor="manual-mac" className="block text-[13px] font-bold text-[var(--mg-ink)]">Adresse MAC</label>
+            <input id="manual-mac" value={manualMac} onChange={(e) => setManualMac(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] font-mono text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15" placeholder="AA:BB:CC:DD:EE:FF" autoCapitalize="characters" />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="manual-mac" className="block text-[13px] font-bold text-[#374151]">Adresse MAC</label>
-            <input id="manual-mac" value={manualMac} onChange={(e) => setManualMac(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[#e5e7eb] bg-white px-3.5 text-[14px] font-mono text-[#111827] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15" placeholder="AA:BB:CC:DD:EE:FF" autoCapitalize="characters" />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="manual-ssid" className="block text-[13px] font-bold text-[#374151]">Réseau Wi-Fi</label>
-            <select id="manual-ssid" value={manualSsid} onChange={(e) => setManualSsid(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[#e5e7eb] bg-white px-3.5 text-[14px] text-[#111827] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15">
+            <label htmlFor="manual-ssid" className="block text-[13px] font-bold text-[var(--mg-ink)]">Réseau Wi-Fi</label>
+            <select id="manual-ssid" value={manualSsid} onChange={(e) => setManualSsid(e.target.value)} className="w-full h-[48px] rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface)] px-3.5 text-[14px] text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15">
               {data.router.ssids.map((s) => (
                 <option key={s.internal} value={s.internal}>{s.name || s.internal}</option>
               ))}
             </select>
           </div>
-          {manualMsg && <p className={`text-[13px] font-medium ${manualMsg.tone === 'ok' ? 'text-[#047857]' : 'text-[#b91c1c]'}`}>{manualMsg.text}</p>}
-          <button type="button" onClick={() => { void submitManual(); }} disabled={manualBusy} className="w-full min-h-[48px] rounded-[14px] bg-[#4338ca] text-white text-[15px] font-extrabold disabled:opacity-60 cursor-pointer">
+          {manualMsg && <p className={`text-[13px] font-medium ${manualMsg.tone === 'ok' ? 'text-[var(--mg-success)]' : 'text-[var(--mg-danger)]'}`}>{manualMsg.text}</p>}
+          <button type="button" onClick={() => { void submitManual(); }} disabled={manualBusy} className="w-full min-h-[48px] rounded-[14px] bg-[var(--mg-primary)] text-white text-[15px] font-extrabold disabled:opacity-60 cursor-pointer">
             {manualBusy ? 'Ajout en cours…' : 'Ajouter cet appareil'}
           </button>
         </section>
@@ -200,29 +197,29 @@ export function DiscoveryView({
       {mode === 'detecter' && (<>
       {/* Carte principale */}
       <section
-        className={`bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border ${active ? 'border-[#fde68a]' : 'border-[#e5e7eb] dark:border-[var(--mg-border)]'}`}
+        className={`bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[20px] p-[18px] border ${active ? 'border-[var(--mg-warning-border)]' : 'border-[var(--mg-border)] dark:border-[var(--mg-border)]'}`}
         style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}
       >
         <div className="flex flex-col gap-3">
           {!active ? (
             <>
-              <span className="inline-flex items-center gap-2 w-fit px-3 py-1.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857] text-[12px] font-extrabold">
+              <span className="inline-flex items-center gap-2 w-fit px-3 py-1.5 rounded-full bg-[var(--mg-success-soft)] border border-[var(--mg-success-border)] text-[var(--mg-success)] text-[12px] font-extrabold">
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 Wi-Fi protégé par la liste blanche
               </span>
-              <h2 className="text-[22px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Connecter un appareil</h2>
-              <p className="text-[14px] leading-[1.5] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+              <h2 className="text-[22px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Connecter un appareil</h2>
+              <p className="text-[14px] leading-[1.5] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">
                 En fonctionnement normal, la box bloque tout appareil inconnu. Ouvrez temporairement le Wi-Fi pour repérer le nouvel équipement et l'autoriser en un clic.
               </p>
 
               <div className="flex items-center justify-between gap-3 mt-1">
-                <span className="text-[14px] font-bold text-[#111827] dark:text-[var(--mg-ink)]">Durée d'ouverture</span>
+                <span className="text-[14px] font-bold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Durée d'ouverture</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     aria-label="Diminuer la durée"
                     onClick={() => setDuration((d) => Math.max(10, (Math.round(d / 10) * 10) - 10))}
-                    className="w-11 h-11 inline-flex items-center justify-center rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)]"
+                    className="w-11 h-11 inline-flex items-center justify-center rounded-[12px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)]"
                   >
                     <Minus className="w-5 h-5" />
                   </button>
@@ -235,15 +232,15 @@ export function DiscoveryView({
                       value={duration}
                       onChange={(e) => setDuration(Math.max(10, Math.min(600, Number(e.target.value) || 90)))}
                       aria-label="Durée d'ouverture en secondes"
-                      className="w-[72px] h-11 text-center text-[22px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] bg-transparent border-b border-[#e5e7eb] dark:border-[var(--mg-border)] outline-none"
+                      className="w-[72px] h-11 text-center text-[22px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] bg-transparent border-b border-[var(--mg-border)] dark:border-[var(--mg-border)] outline-none"
                     />
-                    <span className="text-[14px] font-bold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">s</span>
+                    <span className="text-[14px] font-bold text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">s</span>
                   </div>
                   <button
                     type="button"
                     aria-label="Augmenter la durée"
                     onClick={() => setDuration((d) => Math.min(600, (Math.round(d / 10) * 10) + 10))}
-                    className="w-11 h-11 inline-flex items-center justify-center rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)]"
+                    className="w-11 h-11 inline-flex items-center justify-center rounded-[12px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)]"
                   >
                     <Plus className="w-5 h-5" />
                   </button>
@@ -254,7 +251,7 @@ export function DiscoveryView({
                 type="button"
                 onClick={() => { void handleStart(); }}
                 disabled={busy === 'open' || !data.router.connected}
-                className="mt-1 w-full min-h-[52px] rounded-[14px] bg-[#4338ca] text-white text-[16px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_18px_rgba(67,56,202,0.22)] disabled:opacity-60"
+                className="mt-1 w-full min-h-[52px] rounded-[14px] bg-[var(--mg-primary)] text-white text-[16px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_18px_rgba(67,56,202,0.22)] disabled:opacity-60"
               >
                 <Wifi className="w-5 h-5" aria-hidden="true" />
                 <span>{busy === 'open' ? 'Ouverture…' : 'Ouvrir le Wi-Fi'}</span>
@@ -262,21 +259,21 @@ export function DiscoveryView({
             </>
           ) : (
             <>
-              <span className="inline-flex items-center gap-2 w-fit px-3 py-1.5 rounded-full bg-[#fffbeb] border border-[#fde68a] text-[#92400e] text-[12px] font-extrabold">
+              <span className="inline-flex items-center gap-2 w-fit px-3 py-1.5 rounded-full bg-[var(--mg-warning-soft)] border border-[var(--mg-warning-border)] text-[var(--mg-warning)] text-[12px] font-extrabold">
                 <AlertTriangle className="w-4 h-4" aria-hidden="true" />
                 Wi-Fi ouvert : filtrage suspendu
               </span>
 
               <div className="flex items-end gap-3">
-                <div className="text-[56px] leading-none font-extrabold text-[#92400e] tabular-nums">{fmt(remainingSec)}</div>
-                <div className="pb-1 text-[14px] font-semibold text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">sur {fmt(totalSec)}</div>
+                <div className="text-[56px] leading-none font-extrabold text-[var(--mg-warning)] tabular-nums">{fmt(remainingSec)}</div>
+                <div className="pb-1 text-[14px] font-semibold text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">sur {fmt(totalSec)}</div>
               </div>
 
-              <div className="h-[10px] w-full rounded-full bg-[#f3f4f6] overflow-hidden" aria-hidden="true">
-                <div className="h-full rounded-full bg-[#d97706] transition-[width] duration-300" style={{ width: `${progressPct}%` }} />
+              <div className="h-[10px] w-full rounded-full bg-[var(--mg-surface-subtle)] overflow-hidden" aria-hidden="true">
+                <div className="h-full rounded-full bg-[var(--mg-warning)] transition-[width] duration-300" style={{ width: `${progressPct}%` }} />
               </div>
 
-              <p className="text-[13px] leading-[1.5] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+              <p className="text-[13px] leading-[1.5] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">
                 Le filtrage reprend automatiquement à la fin du compte à rebours. Connectez maintenant l'appareil à autoriser.
               </p>
 
@@ -284,7 +281,7 @@ export function DiscoveryView({
                 type="button"
                 onClick={() => { void handleClose(); }}
                 disabled={busy === 'close'}
-                className="w-full min-h-[52px] rounded-[14px] bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c] text-[16px] font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full min-h-[52px] rounded-[14px] bg-[var(--mg-danger-soft)] border border-[var(--mg-danger-border)] text-[var(--mg-danger)] text-[16px] font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
                 <span>{busy === 'close' ? 'Fermeture…' : 'Fermer le Wi-Fi maintenant'}</span>
@@ -295,54 +292,54 @@ export function DiscoveryView({
       </section>
 
       {/* Appareils en attente */}
-      <section className="bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-4 border border-[#e5e7eb] dark:border-[var(--mg-border)]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
+      <section className="bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] rounded-[20px] p-4 border border-[var(--mg-border)] dark:border-[var(--mg-border)]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-[17px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Appareils en attente</h3>
-            <p className="mt-1 text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Validez ou refusez chaque demande détectée pendant l'ouverture du Wi-Fi.</p>
+            <h3 className="text-[17px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Appareils en attente</h3>
+            <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Validez ou refusez chaque demande détectée pendant l'ouverture du Wi-Fi.</p>
           </div>
-          <span className={`inline-flex items-center justify-center min-w-[32px] h-8 px-2 rounded-full text-[13px] font-extrabold ${pending.length > 0 ? 'bg-[#eef2ff] text-[#4338ca]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>
+          <span className={`inline-flex items-center justify-center min-w-[32px] h-8 px-2 rounded-full text-[13px] font-extrabold ${pending.length > 0 ? 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]' : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)]'}`}>
             {items.filter((d) => d.status === 'pending').length}
           </span>
         </div>
 
         {items.filter((d) => d.status === 'pending').length === 0 ? (
-          <div className="mt-4 border-[1.5px] border-dashed border-[#d1d5db] rounded-[16px] p-6 text-center">
-            <div className="mx-auto w-12 h-12 rounded-[12px] bg-[#f4f5fb] text-[#6b7280] flex items-center justify-center">
+          <div className="mt-4 border-[1.5px] border-dashed border-[var(--mg-border-strong)] rounded-[16px] p-6 text-center">
+            <div className="mx-auto w-12 h-12 rounded-[12px] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)] flex items-center justify-center">
               <Inbox className="w-6 h-6" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-[15px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Aucun nouvel appareil</p>
-            <p className="mt-1 text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">Ouvrez le Wi-Fi ci-dessus puis connectez l'appareil que vous souhaitez autoriser.</p>
+            <p className="mt-3 text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)]">Aucun nouvel appareil</p>
+            <p className="mt-1 text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">Ouvrez le Wi-Fi ci-dessus puis connectez l'appareil que vous souhaitez autoriser.</p>
           </div>
         ) : (
           <div className="mt-4 space-y-3">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6b7280]" aria-hidden="true" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--mg-ink-muted)]" aria-hidden="true" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Rechercher par nom, MAC ou IP"
                 aria-label="Rechercher un appareil en attente"
-                className="w-full h-12 pl-11 pr-4 rounded-[14px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[14px] text-[#111827] dark:text-[var(--mg-ink)] placeholder:text-[#6b7280] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15"
+                className="w-full h-12 pl-11 pr-4 rounded-[14px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[14px] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15"
               />
             </div>
 
             {pending.length === 0 ? (
-              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] py-2">Aucun appareil trouvé.</p>
+              <p className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] py-2">Aucun appareil trouvé.</p>
             ) : pending.map((item) => (
-              <article key={item.key} className="bg-[#f8f9ff] dark:bg-[var(--mg-surface-subtle)] border-[1.5px] border-[#c7d2fe] dark:border-[var(--mg-accent-border)] rounded-[16px] p-[14px]">
+              <article key={item.key} className="bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] border-[1.5px] border-[var(--mg-accent-border)] dark:border-[var(--mg-accent-border)] rounded-[16px] p-[14px]">
                 <div className="flex flex-col gap-[10px]">
                   <div className="flex items-start gap-3">
-                    <span className="w-11 h-11 rounded-[12px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
+                    <span className="w-11 h-11 rounded-[12px] bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">
                       <Wifi className="w-[22px] h-[22px]" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.name || 'Appareil sans nom'}</p>
-                      <p className="text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] truncate mt-0.5">{(item.vendor || 'Inconnu')}{item.ip ? ` · ${item.ip}` : ''}</p>
+                      <p className="text-[15px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] truncate">{item.name || 'Appareil sans nom'}</p>
+                      <p className="text-[12px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] truncate mt-0.5">{(item.vendor || 'Inconnu')}{item.ip ? ` · ${item.ip}` : ''}</p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#047857] shrink-0">
-                      <span className="w-2 h-2 rounded-full bg-[#047857]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--mg-success)] shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-[var(--mg-success)]" aria-hidden="true" />
                       En ligne
                     </span>
                   </div>
@@ -355,14 +352,14 @@ export function DiscoveryView({
                       aria-label={`Copier l'adresse MAC ${item.mac}`}
                       title="Copier la MAC"
                     >
-                      <span className="font-mono text-[13px] font-semibold text-[#111827] dark:text-[var(--mg-ink)] truncate">{item.mac}</span>
-                      <Copy className="w-4 h-4 text-[#6b7280] shrink-0" aria-hidden="true" />
+                      <span className="font-mono text-[13px] font-semibold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] truncate">{item.mac}</span>
+                      <Copy className="w-4 h-4 text-[var(--mg-ink-muted)] shrink-0" aria-hidden="true" />
                     </button>
-                    <span className="text-[12px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] shrink-0">{ago(item.lastSeen) || "détecté à l'instant"}</span>
+                    <span className="text-[12px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] shrink-0">{ago(item.lastSeen) || "détecté à l'instant"}</span>
                   </div>
 
                   {isPrivateMacUI(item.mac) && (
-                    <span className="inline-flex items-center gap-2 w-fit px-2.5 py-1.5 rounded-[10px] bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-[12px] font-semibold">
+                    <span className="inline-flex items-center gap-2 w-fit px-2.5 py-1.5 rounded-[10px] bg-[var(--mg-info-soft)] border border-[var(--mg-info-border)] text-[var(--mg-info)] text-[12px] font-semibold">
                       <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       MAC privée probable : vérifiez le nom
                     </span>
@@ -372,7 +369,7 @@ export function DiscoveryView({
                     <button
                       type="button"
                       onClick={() => deviceHandlers.onAllow(item)}
-                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-[#4338ca] text-white text-[14px] font-extrabold"
+                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-[var(--mg-primary)] text-white text-[14px] font-extrabold"
                     >
                       <Check className="w-4 h-4" aria-hidden="true" />
                       <span>Autoriser</span>
@@ -380,7 +377,7 @@ export function DiscoveryView({
                     <button
                       type="button"
                       onClick={() => deviceHandlers.onDeny(item)}
-                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)] text-[14px] font-extrabold"
+                      className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-[12px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] text-[14px] font-extrabold"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                       <span>Refuser</span>
@@ -391,34 +388,6 @@ export function DiscoveryView({
             ))}
           </div>
         )}
-      </section>
-
-      {/* Bonnes pratiques */}
-      <section className="bg-white dark:bg-[var(--mg-surface)] rounded-[20px] p-4 border border-[#e5e7eb] dark:border-[var(--mg-border)] space-y-[14px]" style={{ boxShadow: '0 1px 4px rgba(17,24,39,0.05)' }}>
-        <h3 className="text-[17px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Bonnes pratiques</h3>
-        <div className="space-y-[14px]">
-          <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-[10px] bg-[#fff7ed] text-[#b45309] flex items-center justify-center shrink-0"><AlertTriangle className="w-5 h-5" /></span>
-            <div>
-              <p className="text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Ouverture limitée</p>
-              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] mt-0.5">Tout appareil possédant la clé Wi-Fi peut se connecter pendant le compte à rebours.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-[10px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0"><Check className="w-5 h-5" /></span>
-            <div>
-              <p className="text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Fermeture automatique</p>
-              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] mt-0.5">Le filtrage reprend seul à la fin du délai, même si vous quittez cette page.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-[10px] bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center shrink-0"><Info className="w-5 h-5" /></span>
-            <div>
-              <p className="text-[14px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)]">Adresse MAC privée</p>
-              <p className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] mt-0.5">Vérifiez le nom avant d'autoriser : iOS et Android génèrent parfois une adresse aléatoire.</p>
-            </div>
-          </div>
-        </div>
       </section>
 
       </>)}
@@ -671,10 +640,8 @@ export function SchedulesView({
 export function MonitoringView({
   data,
   navigate,
-  onRefresh,
   suspicionHandlers,
 }: ViewProps & {
-  onRefresh: () => void;
   suspicionHandlers: SuspicionHandlers;
 }) {
   const [suspFilter, setSuspFilter] = useState<'active' | 'handled' | 'all'>('active');
@@ -713,61 +680,61 @@ export function MonitoringView({
     <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
       {/* 1. Vue d'ensemble */}
       <div className="grid grid-cols-2 gap-[10px]">
-        <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-3 min-w-0">
+        <div className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-[8px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-[8px] bg-[var(--mg-success-soft)] text-[var(--mg-success)] flex items-center justify-center shrink-0">
               <Activity className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <span className="text-[12px] font-medium text-[#4b5563] truncate">Moteur</span>
+            <span className="text-[12px] font-medium text-[var(--mg-ink-secondary)] truncate">Moteur</span>
           </div>
           <div className="mt-2 flex items-center gap-2 min-w-0">
-            <span className={`w-2 h-2 rounded-full shrink-0 ${data.monitor.enabled ? 'bg-[#10b981]' : 'bg-[#9ca3af]'}`} aria-hidden="true" />
-            <span className={`text-[16px] font-extrabold truncate ${data.monitor.enabled ? 'text-[#047857]' : 'text-[#4b5563]'}`}>
+            <span className={`w-2 h-2 rounded-full shrink-0 ${data.monitor.enabled ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-neutral-solid)]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${data.monitor.enabled ? 'text-[var(--mg-success)]' : 'text-[var(--mg-ink-secondary)]'}`}>
               {data.monitor.enabled ? 'Active' : 'Suspendue'}
             </span>
           </div>
         </div>
 
-        <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-3 min-w-0">
+        <div className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${data.router.connected ? 'bg-[#ecfdf5] text-[#047857]' : 'bg-[#fef2f2] text-[#b91c1c]'}`}>
+            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${data.router.connected ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]' : 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]'}`}>
               <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <span className="text-[12px] font-medium text-[#4b5563] truncate">Session box</span>
+            <span className="text-[12px] font-medium text-[var(--mg-ink-secondary)] truncate">Session box</span>
           </div>
           <div className="mt-2 flex items-center gap-2 min-w-0">
-            <span className={`w-2 h-2 rounded-full shrink-0 ${data.router.connected ? 'bg-[#10b981]' : 'bg-[#ef4444]'}`} aria-hidden="true" />
-            <span className={`text-[16px] font-extrabold truncate ${data.router.connected ? 'text-[#047857]' : 'text-[#b91c1c]'}`}>
+            <span className={`w-2 h-2 rounded-full shrink-0 ${data.router.connected ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-danger)]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${data.router.connected ? 'text-[var(--mg-success)]' : 'text-[var(--mg-danger)]'}`}>
               {data.router.connected ? 'Ouverte' : 'Fermée'}
             </span>
           </div>
         </div>
 
-        <div className={`rounded-[16px] border bg-white p-3 min-w-0 ${trafficAvailable ? 'border-[#e5e7eb]' : 'border-[#fde68a]'}`}>
+        <div className={`rounded-[16px] border bg-[var(--mg-surface)] p-3 min-w-0 ${trafficAvailable ? 'border-[var(--mg-border)]' : 'border-[var(--mg-warning-border)]'}`}>
           <div className="flex items-center gap-2 min-w-0">
-            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${trafficAvailable ? 'bg-[#ecfdf5] text-[#047857]' : 'bg-[#fffbeb] text-[#b45309]'}`}>
+            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${trafficAvailable ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]' : 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)]'}`}>
               <Radio className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <span className="text-[12px] font-medium text-[#4b5563] truncate">Source du trafic</span>
+            <span className="text-[12px] font-medium text-[var(--mg-ink-secondary)] truncate">Source du trafic</span>
           </div>
           <div className="mt-2 flex items-center gap-2 min-w-0">
-            <span className={`w-2 h-2 rounded-full shrink-0 ${trafficAvailable ? 'bg-[#10b981]' : 'bg-[#f59e0b]'}`} aria-hidden="true" />
-            <span className={`text-[16px] font-extrabold truncate ${trafficAvailable ? 'text-[#047857]' : 'text-[#b45309]'}`}>
+            <span className={`w-2 h-2 rounded-full shrink-0 ${trafficAvailable ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-warning)]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${trafficAvailable ? 'text-[var(--mg-success)]' : 'text-[var(--mg-warning)]'}`}>
               {trafficAvailable ? 'Disponible' : 'Indisponible'}
             </span>
           </div>
         </div>
 
-        <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-3 min-w-0">
+        <div className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${alertCount > 0 ? 'bg-[#fef2f2] text-[#b91c1c]' : 'bg-[#ecfdf5] text-[#047857]'}`}>
+            <span className={`w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 ${alertCount > 0 ? 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)]' : 'bg-[var(--mg-success-soft)] text-[var(--mg-success)]'}`}>
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <span className="text-[12px] font-medium text-[#4b5563] truncate">Alertes conso.</span>
+            <span className="text-[12px] font-medium text-[var(--mg-ink-secondary)] truncate">Alertes conso.</span>
           </div>
           <div className="mt-2 flex items-center gap-2 min-w-0">
-            <span className={`w-2 h-2 rounded-full shrink-0 ${alertCount > 0 ? 'bg-[#ef4444]' : 'bg-[#10b981]'}`} aria-hidden="true" />
-            <span className={`text-[16px] font-extrabold truncate ${alertCount > 0 ? 'text-[#b91c1c]' : 'text-[#047857]'}`}>
+            <span className={`w-2 h-2 rounded-full shrink-0 ${alertCount > 0 ? 'bg-[var(--mg-danger)]' : 'bg-[var(--mg-success)]'}`} aria-hidden="true" />
+            <span className={`text-[16px] font-extrabold truncate ${alertCount > 0 ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-success)]'}`}>
               {alertCount > 0 ? String(alertCount) : 'Aucune'}
             </span>
           </div>
@@ -775,25 +742,25 @@ export function MonitoringView({
       </div>
 
       {/* 2. Moteur de surveillance */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Moteur de surveillance</h2>
-          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Vérification périodique automatique</p>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Moteur de surveillance</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Vérification périodique automatique</p>
         </div>
         <div className="px-4 sm:px-5">
-          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
-            <span className="text-[14px] text-[#4b5563]">Dernier passage</span>
-            <span className="text-[14px] font-extrabold text-[#111827] text-right break-words">
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[var(--mg-surface-subtle)]">
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Dernier passage</span>
+            <span className="text-[14px] font-extrabold text-[var(--mg-ink)] text-right break-words">
               {data.monitor.last_run ? `${ago(data.monitor.last_run)} (${formatTime(data.monitor.last_run)})` : '—'}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
-            <span className="text-[14px] text-[#4b5563]">Intervalle</span>
-            <span className="text-[14px] font-extrabold text-[#111827] text-right">{data.monitor.interval} secondes</span>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[var(--mg-surface-subtle)]">
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Intervalle</span>
+            <span className="text-[14px] font-extrabold text-[var(--mg-ink)] text-right">{data.monitor.interval} secondes</span>
           </div>
           <div className="flex items-center justify-between gap-4 min-h-[44px] py-2">
-            <span className="text-[14px] text-[#4b5563]">Dernière erreur</span>
-            <span className={`text-[14px] font-extrabold text-right break-words ${data.monitor.last_error ? 'text-[#b91c1c]' : 'text-[#111827]'}`}>
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Dernière erreur</span>
+            <span className={`text-[14px] font-extrabold text-right break-words ${data.monitor.last_error ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink)]'}`}>
               {data.monitor.last_error || 'Aucune'}
             </span>
           </div>
@@ -801,55 +768,55 @@ export function MonitoringView({
       </section>
 
       {/* 3. Session avec la box */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Session avec la box</h2>
-          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Communication locale d'administration</p>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Session avec la box</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Communication locale d'administration</p>
         </div>
         <div className="px-4 sm:px-5">
-          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
-            <span className="text-[14px] text-[#4b5563]">Filtrage</span>
-            <span className="text-[14px] font-extrabold text-[#111827]">{data.router.filter.enabled ? 'Actif' : 'Inactif'}</span>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[var(--mg-surface-subtle)]">
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Filtrage</span>
+            <span className="text-[14px] font-extrabold text-[var(--mg-ink)]">{data.router.filter.enabled ? 'Actif' : 'Inactif'}</span>
           </div>
           <div className="flex items-center justify-between gap-4 min-h-[44px] py-2">
-            <span className="text-[14px] text-[#4b5563]">Réseaux lus</span>
-            <span className="text-[14px] font-extrabold text-[#111827] mg-tabular">{data.router.ssids.length}</span>
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Réseaux lus</span>
+            <span className="text-[14px] font-extrabold text-[var(--mg-ink)] mg-tabular">{data.router.ssids.length}</span>
           </div>
         </div>
         <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-1">
-          <p className="text-[12.5px] text-[#4b5563]">La connexion et la déconnexion se font dans <button type="button" onClick={() => navigate('parametres')} className="font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer">Paramètres</button>.</p>
+          <p className="text-[12.5px] text-[var(--mg-ink-secondary)]">La connexion et la déconnexion se font dans <button type="button" onClick={() => navigate('parametres')} className="font-bold text-[var(--mg-accent)] underline underline-offset-2 cursor-pointer">Paramètres</button>.</p>
         </div>
       </section>
 
       {/* 4. Source du trafic */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Source du trafic</h2>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Source du trafic</h2>
           {!trafficAvailable && (
-            <p className="mt-2 text-[13px] text-[#92400e]">
-              Source du trafic indisponible : <button type="button" onClick={() => navigate('diagnostic')} className="font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer">voir le diagnostic</button>.
+            <p className="mt-2 text-[13px] text-[var(--mg-warning)]">
+              Source du trafic indisponible : <button type="button" onClick={() => navigate('diagnostic')} className="font-bold text-[var(--mg-accent)] underline underline-offset-2 cursor-pointer">voir le diagnostic</button>.
             </p>
           )}
         </div>
         <div className="px-4 sm:px-5">
-          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
-            <span className="text-[14px] text-[#4b5563]">Appareils mesurés</span>
-            <span className="text-[14px] font-extrabold text-[#111827] mg-tabular">{rows.length}</span>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[var(--mg-surface-subtle)]">
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Appareils mesurés</span>
+            <span className="text-[14px] font-extrabold text-[var(--mg-ink)] mg-tabular">{rows.length}</span>
           </div>
-          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[#eef0f5]">
-            <span className="text-[14px] text-[#4b5563]">Paquets analysés</span>
-            <span className="text-[14px] font-extrabold text-[#111827] mg-tabular">{data.capture.packets.toLocaleString('fr-FR')}</span>
+          <div className="flex items-center justify-between gap-4 min-h-[44px] py-2 border-b border-[var(--mg-surface-subtle)]">
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Paquets analysés</span>
+            <span className="text-[14px] font-extrabold text-[var(--mg-ink)] mg-tabular">{data.capture.packets.toLocaleString('fr-FR')}</span>
           </div>
           <div className="flex items-center justify-between gap-4 min-h-[44px] py-2">
-            <span className="text-[14px] text-[#4b5563]">Capture locale</span>
-            <span className={`text-[14px] font-extrabold ${data.capture.running ? 'text-[#047857]' : 'text-[#6b7280]'}`}>
+            <span className="text-[14px] text-[var(--mg-ink-secondary)]">Capture locale</span>
+            <span className={`text-[14px] font-extrabold ${data.capture.running ? 'text-[var(--mg-success)]' : 'text-[var(--mg-ink-muted)]'}`}>
               {data.capture.running ? 'Active' : 'Inactive'}
             </span>
           </div>
         </div>
         {!trafficAvailable && (
           <div className="px-4 sm:px-5 pb-4 sm:pb-5">
-            <div className="mt-1 flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e]">
+            <div className="mt-1 flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-[13px] leading-snug break-words">
                 Aucune source de trafic : la consommation par appareil et la détection de partage ne peuvent pas être mesurées pour le moment.
@@ -860,31 +827,31 @@ export function MonitoringView({
       </section>
 
       {/* 5. Alerte de consommation élevée */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Alerte de consommation élevée</h2>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Alerte de consommation élevée</h2>
         </div>
         <div className="p-4 sm:p-5 space-y-3">
           {data.tethering.active ? (
-            <div className="flex items-start gap-2.5 rounded-[14px] border border-[#fecaca] bg-[#fef2f2] p-3.5 text-[#991b1b]">
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] p-3.5 text-[var(--mg-danger)]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-[14px] font-extrabold text-[#b91c1c] break-words">{data.tethering.name || data.tethering.mac}</p>
+                <p className="text-[14px] font-extrabold text-[var(--mg-danger)] break-words">{data.tethering.name || data.tethering.mac}</p>
                 <p className="mt-1 text-[13px] leading-snug break-words">{data.tethering.detail}</p>
               </div>
             </div>
           ) : (
-            <div className="flex items-start gap-2.5 rounded-[14px] border border-[#a7f3d0] bg-[#ecfdf5] p-3.5 text-[#065f46]">
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-success-border)] bg-[var(--mg-success-soft)] p-3.5 text-[var(--mg-success)]">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-[13px] leading-snug font-semibold">Aucune alerte de consommation en cours.</p>
             </div>
           )}
-          <p className="text-[13px] leading-snug text-[#4b5563] break-words">
-            Seuil configuré : <span className="font-extrabold text-[#111827] mg-tabular">{data.heavy_usage_threshold_mb} Mo</span> par intervalle de surveillance (notification uniquement, sans coupure).{' '}
+          <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
+            Seuil configuré : <span className="font-extrabold text-[var(--mg-ink)] mg-tabular">{data.heavy_usage_threshold_mb} Mo</span> par intervalle de surveillance (notification uniquement, sans coupure).{' '}
             <button
               type="button"
               onClick={() => navigate('parametres')}
-              className="font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer"
+              className="font-bold text-[var(--mg-accent)] underline underline-offset-2 cursor-pointer"
             >
               Modifier le seuil
             </button>
@@ -893,16 +860,16 @@ export function MonitoringView({
       </section>
 
       {/* 6. Partage de connexion suspect */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Partage de connexion suspect</h2>
-              <p className="mt-1 text-[13px] leading-snug text-[#4b5563] break-words">
+              <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Partage de connexion suspect</h2>
+              <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
                 Analyse comportementale 100 % locale dans l'application, sans lecture TTL ni matériel supplémentaire.
               </p>
             </div>
-            <span className="shrink-0 inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full bg-[#eef2ff] text-[#4338ca] border border-[#c7d2fe] text-[12px] font-extrabold">
+            <span className="shrink-0 inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] border border-[var(--mg-accent-border)] text-[12px] font-extrabold">
               {activeSuspicions.length}
             </span>
           </div>
@@ -922,14 +889,14 @@ export function MonitoringView({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSuspFilter(tab.key)}
-                  className={`min-h-[56px] rounded-[14px] border px-2 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 ${
+                  className={`min-h-[56px] rounded-[14px] border px-2 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
                     active
-                      ? 'bg-[#eef2ff] border-[#4338ca] border-[1.5px] text-[#4338ca]'
-                      : 'bg-white border-[#e5e7eb] text-[#4b5563] hover:bg-[#f9fafb]'
+                      ? 'bg-[var(--mg-accent-soft)] border-[var(--mg-accent)] border-[1.5px] text-[var(--mg-accent)]'
+                      : 'bg-[var(--mg-surface)] border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)]'
                   }`}
                 >
-                  <span className={`text-[18px] leading-none font-extrabold mg-tabular ${active ? 'text-[#4338ca]' : 'text-[#111827]'}`}>{tab.count}</span>
-                  <span className={`text-[11px] font-semibold ${active ? 'text-[#4338ca]' : 'text-[#4b5563]'}`}>{tab.label}</span>
+                  <span className={`text-[18px] leading-none font-extrabold mg-tabular ${active ? 'text-[var(--mg-accent)]' : 'text-[var(--mg-ink)]'}`}>{tab.count}</span>
+                  <span className={`text-[11px] font-semibold ${active ? 'text-[var(--mg-accent)]' : 'text-[var(--mg-ink-secondary)]'}`}>{tab.label}</span>
                 </button>
               );
             })}
@@ -939,27 +906,27 @@ export function MonitoringView({
             variant="secondary"
             size="lg"
             onClick={suspicionHandlers.onScan}
-            className="w-full bg-white border-[#d1d5db] text-[#4338ca]"
+            className="w-full bg-[var(--mg-surface)] border-[var(--mg-border-strong)] text-[var(--mg-accent)]"
             style={{ height: 44, borderRadius: 12 }}
           >
             <RefreshCw className="w-4 h-4" aria-hidden="true" />
             <span>Analyser</span>
           </Button>
 
-          <div className="rounded-[14px] border border-[#bfdbfe] bg-[#eff6ff] overflow-hidden">
+          <div className="rounded-[14px] border border-[var(--mg-info-border)] bg-[var(--mg-info-soft)] overflow-hidden">
             <button
               type="button"
               aria-expanded={showTtlInfo}
               onClick={() => setShowTtlInfo((v) => !v)}
               className="w-full flex items-center gap-2.5 px-3.5 py-3 text-left cursor-pointer"
             >
-              <Info className="w-4 h-4 text-[#2563eb] shrink-0" aria-hidden="true" />
-              <span className="flex-1 min-w-0 text-[13px] font-bold text-[#1e40af]">Estimation sans TTL</span>
-              <ChevronDown className={`w-4 h-4 text-[#2563eb] shrink-0 transition-transform ${showTtlInfo ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <Info className="w-4 h-4 text-[var(--mg-info)] shrink-0" aria-hidden="true" />
+              <span className="flex-1 min-w-0 text-[13px] font-bold text-[var(--mg-info)]">Estimation sans TTL</span>
+              <ChevronDown className={`w-4 h-4 text-[var(--mg-info)] shrink-0 transition-transform ${showTtlInfo ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             {showTtlInfo && (
               <div className="px-3.5 pb-3.5 pl-10">
-                <p className="text-[13px] leading-snug text-[#1e40af] break-words">
+                <p className="text-[13px] leading-snug text-[var(--mg-info)] break-words">
                   Sur un téléphone seul avec une box Huawei, les paquets TTL ne sont pas accessibles. Ce score combine volume, écart à la médiane, profil mobile, ratio d'envoi et répétitions. Aucune coupure n'est appliquée sans votre confirmation.
                 </p>
               </div>
@@ -967,13 +934,13 @@ export function MonitoringView({
           </div>
 
           {!detectionEnabled ? (
-            <p className="text-[13px] leading-snug text-[#4b5563]">
+            <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)]">
               La détection de partage est actuellement désactivée dans les paramètres.
             </p>
           ) : !trafficAvailable ? (
-            <div className="rounded-[16px] border border-dashed border-[#d1d5db] bg-[#f9fafb] p-5 text-center">
-              <p className="text-[14px] font-extrabold text-[#111827]">Analyse indisponible</p>
-              <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">
+            <div className="rounded-[16px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
+              <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Analyse indisponible</p>
+              <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">
                 Aucune source de trafic : impossible de détecter un partage pour le moment.
               </p>
             </div>
@@ -986,32 +953,32 @@ export function MonitoringView({
                 const isHandled = s.status === 'quarantined' || s.status === 'blocked' || s.status === 'dismissed';
                 const riskBadgeClass =
                   s.level === 'high'
-                    ? 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]'
+                    ? 'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border-[var(--mg-danger-border)]'
                     : s.level === 'medium'
-                      ? 'bg-[#fffbeb] text-[#b45309] border-[#fde68a]'
-                      : 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]';
+                      ? 'bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] border-[var(--mg-warning-border)]'
+                      : 'bg-[var(--mg-info-soft)] text-[var(--mg-info)] border-[var(--mg-info-border)]';
                 return (
-                  <article key={s.id} className="rounded-[16px] border border-[#e5e7eb] bg-[#f8f9ff] p-4 space-y-3 min-w-0">
+                  <article key={s.id} className="rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4 space-y-3 min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[15px] font-extrabold text-[#111827] break-words">{s.name}</span>
+                          <span className="text-[15px] font-extrabold text-[var(--mg-ink)] break-words">{s.name}</span>
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${riskBadgeClass}`}>
                             {risk.label} · {s.score}/100
                           </span>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-[#e5e7eb] bg-white text-[11px] font-bold text-[#4b5563]">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[11px] font-bold text-[var(--mg-ink-secondary)]">
                             {st.label}
                           </span>
                         </div>
-                        <p className="mt-1 text-[12px] font-mono text-[#4b5563] break-all">{s.mac}{s.ip ? ` · ${s.ip}` : ''}</p>
-                        <p className="mt-1 text-[12.5px] text-[#4b5563] mg-tabular">
+                        <p className="mt-1 text-[12px] font-mono text-[var(--mg-ink-secondary)] break-all">{s.mac}{s.ip ? ` · ${s.ip}` : ''}</p>
+                        <p className="mt-1 text-[12.5px] text-[var(--mg-ink-secondary)] mg-tabular">
                           Total {formatBytes(s.totalBytes)}
                           {sample ? ` (↓ ${formatBytes(sample.rx_bytes)} / ↑ ${formatBytes(sample.tx_bytes)})` : ''}
                           {' · '}Vu {ago(s.lastDetectedAt)}
                         </p>
                       </div>
                       <div className="w-28 shrink-0 pt-1">
-                        <div className="h-2 rounded-full bg-[#e5e7eb] overflow-hidden">
+                        <div className="h-2 rounded-full bg-[var(--mg-border)] overflow-hidden">
                           <div className={`h-full rounded-full transition-all duration-300 ${risk.barClass}`} style={{ width: `${Math.min(100, s.score)}%` }} />
                         </div>
                       </div>
@@ -1020,18 +987,18 @@ export function MonitoringView({
                     {s.signals.length > 0 && (
                       <ul className="grid grid-cols-1 gap-2">
                         {s.signals.map((sig) => (
-                          <li key={`${s.id}-${sig.code}`} className="px-3 py-2 rounded-[12px] bg-white border border-[#e5e7eb] text-[12.5px] leading-snug">
+                          <li key={`${s.id}-${sig.code}`} className="px-3 py-2 rounded-[12px] bg-[var(--mg-surface)] border border-[var(--mg-border)] text-[12.5px] leading-snug">
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="font-semibold text-[#111827]">{sig.label}</span>
-                              <span className="text-[11.5px] font-semibold text-[#4338ca]">+{sig.weight} pts</span>
+                              <span className="font-semibold text-[var(--mg-ink)]">{sig.label}</span>
+                              <span className="text-[11.5px] font-semibold text-[var(--mg-accent)]">+{sig.weight} pts</span>
                             </div>
-                            <p className="text-[#4b5563] mt-0.5 break-words">{sig.detail}</p>
+                            <p className="text-[var(--mg-ink-secondary)] mt-0.5 break-words">{sig.detail}</p>
                           </li>
                         ))}
                       </ul>
                     )}
 
-                    {s.note && <p className="text-[12.5px] italic text-[#6b7280]">Note : {s.note}</p>}
+                    {s.note && <p className="text-[12.5px] italic text-[var(--mg-ink-muted)]">Note : {s.note}</p>}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {!isHandled ? (
@@ -1069,9 +1036,9 @@ export function MonitoringView({
               })}
             </div>
           ) : (
-            <div className="rounded-[16px] border border-dashed border-[#d1d5db] bg-[#f9fafb] p-5 text-center">
-              <p className="text-[14px] font-extrabold text-[#111827]">Aucun partage suspect détecté</p>
-              <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">
+            <div className="rounded-[16px] border border-dashed border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] p-5 text-center">
+              <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Aucun partage suspect détecté</p>
+              <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">
                 {suspFilter === 'active'
                   ? 'Aucun appareil actif ne dépasse les seuils comportementaux configurés.'
                   : 'Aucun élément dans cette catégorie.'}
@@ -1082,10 +1049,10 @@ export function MonitoringView({
       </section>
 
       {/* 7. Consommation par appareil */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Consommation par appareil</h2>
-          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Source : {trafficSourceLabel.toLowerCase()}</p>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Consommation par appareil</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Source : {trafficSourceLabel.toLowerCase()}</p>
         </div>
         <div className="p-4 sm:p-5">
           {rows.length > 0 ? (
@@ -1097,24 +1064,24 @@ export function MonitoringView({
                   <div key={row.mac} className="space-y-1.5 min-w-0">
                     <div className="flex items-start justify-between gap-3 min-w-0">
                       <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-[#111827] truncate">{label}</p>
-                        <p className="text-[11.5px] font-mono text-[#6b7280] break-all">{row.mac}</p>
+                        <p className="text-[13.5px] font-semibold text-[var(--mg-ink)] truncate">{label}</p>
+                        <p className="text-[11.5px] font-mono text-[var(--mg-ink-muted)] break-all">{row.mac}</p>
                       </div>
-                      <div className="shrink-0 text-right text-[12px] text-[#4b5563] mg-tabular">
-                        <p className="font-extrabold text-[#111827]">{formatBytes(row.total_bytes)}</p>
+                      <div className="shrink-0 text-right text-[12px] text-[var(--mg-ink-secondary)] mg-tabular">
+                        <p className="font-extrabold text-[var(--mg-ink)]">{formatBytes(row.total_bytes)}</p>
                         <p>↓ {formatBytes(row.rx_bytes)} · ↑ {formatBytes(row.tx_bytes)}</p>
                       </div>
                     </div>
-                    <div className="h-2 rounded-full bg-[#e5e7eb] overflow-hidden">
-                      <div className="h-full rounded-full bg-[#4338ca]" style={{ width: `${pct}%` }} />
+                    <div className="h-2 rounded-full bg-[var(--mg-border)] overflow-hidden">
+                      <div className="h-full rounded-full bg-[var(--mg-primary)]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="rounded-[14px] border border-[#e5e7eb] bg-[#f9fafb] p-4">
-              <p className="text-[13px] leading-snug text-[#4b5563]">Aucun compteur de trafic disponible pour le moment.</p>
+            <div className="rounded-[14px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4">
+              <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Aucun compteur de trafic disponible pour le moment.</p>
             </div>
           )}
         </div>
@@ -1136,7 +1103,7 @@ const HISTORY_FILTERS: Array<{ value: 'all' | EventAction; label: string }> = [
   { value: 'tethering', label: 'Alertes' },
 ];
 
-export function HistoryView({ data, onRefresh }: ViewProps & { onRefresh: () => void }) {
+export function HistoryView({ data }: ViewProps) {
   const [query, setQuery] = useState('');
   const [action, setAction] = useState<'all' | EventAction>('all');
 
@@ -1153,12 +1120,6 @@ export function HistoryView({ data, onRefresh }: ViewProps & { onRefresh: () => 
       <ViewHead
         title="Historique"
         subtitle={`Journal chronologique des ${data.events.length} dernières actions effectuées sur votre Wi-Fi.`}
-        actions={
-          <Button variant="secondary" onClick={onRefresh}>
-            <RefreshCw className="w-4 h-4" />
-            <span>Recharger</span>
-          </Button>
-        }
       />
 
       <FilterToolbar

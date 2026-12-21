@@ -60,7 +60,10 @@
   --mg-accent-hover: #3730A3;
   --mg-accent-soft: #EEF2FF;
   --mg-accent-border: #C7D2FE;
+  --mg-accent-on-solid: #E0E7FF;
   --mg-accent-ink: #FFFFFF;
+  --mg-primary: #4338CA;
+  --mg-primary-hover: #3730A3;
 
   /* États sémantiques */
   --mg-success: #046C4E;
@@ -70,10 +73,15 @@
   --mg-warning: #92400E;
   --mg-warning-soft: #FFFBEB;
   --mg-warning-border: #FDE68A;
+  --mg-warning-strong: #B45309;
+  --mg-warning-strong-hover: #92400E;
 
   --mg-danger: #B91C1C;
   --mg-danger-soft: #FEF2F2;
   --mg-danger-border: #FECACA;
+  --mg-danger-solid: #B91C1C;
+  --mg-danger-solid-hover: #991B1B;
+  --mg-neutral-solid: #4B5563;
 
   --mg-info: #075985;
   --mg-info-soft: #F0F9FF;
@@ -132,11 +140,16 @@
   --mg-ink-secondary: #B8C6DB;
   --mg-ink-muted: #8EA2BD;
 
-  --mg-accent: #818CF8;
-  --mg-accent-hover: #6366F1;
+  --mg-accent: #A5B4FC;
+  --mg-accent-hover: #818CF8;
   --mg-accent-soft: rgba(129, 140, 248, 0.18);
   --mg-accent-border: rgba(129, 140, 248, 0.38);
+  --mg-accent-on-solid: #E0E7FF;
   --mg-accent-ink: #0B1222;
+  --mg-primary: #4338CA;
+  --mg-primary-hover: #3730A3;
+  --mg-danger-solid: #B91C1C;
+  --mg-danger-solid-hover: #991B1B;
 
   --mg-success: #34D399;
   --mg-success-soft: rgba(52, 211, 153, 0.15);
@@ -145,8 +158,11 @@
   --mg-warning: #FBBF24;
   --mg-warning-soft: rgba(251, 191, 36, 0.15);
   --mg-warning-border: rgba(251, 191, 36, 0.30);
+  --mg-warning-strong: #B45309;
+  --mg-warning-strong-hover: #92400E;
+  --mg-neutral-solid: #475569;
 
-  --mg-danger: #F87171;
+  --mg-danger: #FCA5A5;
   --mg-danger-soft: rgba(248, 113, 113, 0.15);
   --mg-danger-border: rgba(248, 113, 113, 0.30);
 

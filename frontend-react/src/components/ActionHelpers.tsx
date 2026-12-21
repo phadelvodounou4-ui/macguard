@@ -123,7 +123,7 @@ export function EventRow({
           </p>
         )}
         {details.length > 0 && (
-          <p className="text-[12.5px] font-medium text-[var(--mg-ink-muted)] mt-1 truncate">
+          <p className="text-[12.5px] font-medium text-[var(--mg-ink-muted)] mt-1 leading-snug break-words">
             {details.map((part, idx) => (
               <React.Fragment key={`${part}-${idx}`}>
                 {idx > 0 && <span aria-hidden="true" className="mx-1.5">·</span>}

@@ -37,6 +37,7 @@ export default defineConfig({
     copyUnbundledSrcAssets,
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null,
       includeAssets: [
         'icon.svg',
         'icon-maskable.svg',
@@ -89,8 +90,7 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       devOptions: {
-        enabled: true,
-        type: 'module',
+        enabled: false,
       },
     }),
   ],

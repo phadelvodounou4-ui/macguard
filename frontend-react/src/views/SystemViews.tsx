@@ -33,116 +33,6 @@ import {
 } from '../components/ui';
 import type { ViewProps } from './OverviewViews';
 
-/* ------------------------------------------------------------------ 9. Infos routeur */
-export function RouterInfoView({ data, onRefresh }: ViewProps & { onRefresh: () => void }) {
-  const { router, limit } = data;
-
-  return (
-    <div className="space-y-6">
-      <div className="mg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-center">
-          <h2 className="mg-heading-lg">Informations routeur</h2>
-          <p className="mg-body-secondary mt-1.5 max-w-xl">
-            Réseaux Wi-Fi (SSID) et état du filtrage lus directement sur votre box Celtis.
-          </p>
-          <div className="mt-4">
-            <Button variant="secondary" size="sm" onClick={onRefresh}>
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Relire la box</span>
-            </Button>
-          </div>
-        </div>
-        <div className="lg:col-span-5 h-44 lg:h-auto bg-[var(--mg-surface-subtle)] overflow-hidden">
-          <img
-            src="/src/assets/images/hero_router_3d_1797724086972.jpg"
-            alt="Routeur Wi-Fi blanc et aluminium brossé en rendu 3D"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center mg-studio-img"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card title="Connexion">
-          <KeyValueGrid
-            rows={[
-              {
-                label: 'État',
-                value: router.connected ? (
-                  <SemanticText tone="success">Connectée</SemanticText>
-                ) : (
-                  <SemanticText tone="danger">Fermée</SemanticText>
-                ),
-              },
-              { label: 'Session', value: router.session },
-              { label: 'Dernière erreur', value: router.error || 'Aucune' },
-            ]}
-          />
-        </Card>
-
-        <Card title="Filtrage">
-          <KeyValueGrid
-            rows={[
-              {
-                label: 'Filtrage MAC',
-                value: router.filter.enabled ? (
-                  <SemanticText tone="success">Actif</SemanticText>
-                ) : (
-                  <SemanticText tone="warning">Inactif</SemanticText>
-                ),
-              },
-              {
-                label: 'Politique',
-                value: router.filter.policy === 'whitelist' ? 'Liste blanche' : 'Liste noire',
-              },
-              { label: 'Entrées max par SSID', value: String(limit.router_max_per_ssid), mono: true },
-            ]}
-          />
-        </Card>
-      </div>
-
-      <Card
-        title="Réseaux Wi-Fi détectés"
-        subtitle={`${router.ssids.length} réseau${router.ssids.length > 1 ? 'x' : ''} actif${router.ssids.length > 1 ? 's' : ''}`}
-        noPadding
-      >
-        <div className="mg-table-scroll overflow-x-auto">
-          <table className="mg-table w-full border-collapse">
-            <thead>
-              <tr>
-                <th>Nom du réseau</th>
-                <th>Identifiant technique</th>
-                <th>Bande</th>
-                <th className="text-right">État</th>
-              </tr>
-            </thead>
-            <tbody>
-              {router.ssids.map((ssid) => (
-                <tr key={ssid.internal}>
-                  <td className="font-semibold text-[var(--mg-ink)]">{ssid.name}</td>
-                  <td className="mg-mono text-[var(--mg-ink-muted)]">{ssid.internal}</td>
-                  <td className="text-[var(--mg-ink-secondary)]">{bandLabel(ssid.band)}</td>
-                  <td className="text-right">
-                    {ssid.enabled ? (
-                      <SemanticText tone="success">Actif</SemanticText>
-                    ) : (
-                      <SemanticText tone="muted">Désactivé</SemanticText>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      <InlineAlert tone="info" title="Modèle et firmware :">
-        Ces informations détaillées ne sont pas exposées par l'interface locale de la box. MacGuard n'affiche aucune donnée estimée ou fictive.
-      </InlineAlert>
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ 10. Sécurité */
 export function SecurityView({
   data,
@@ -254,45 +144,45 @@ export function SecurityView({
 
   return (
     <div className="space-y-4 pb-4 max-w-[760px] mx-auto" style={{ fontFamily: 'Manrope, sans-serif' }}>
-      <p className="text-[13px] leading-snug text-[#4b5563] break-words">
+      <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
         Vérifiez la posture de sécurité de MacGuard et gérez l'accès à la session d'administration.
       </p>
 
       {/* 1. Compte administrateur */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Compte administrateur</h2>
-          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Session locale protégée</p>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Compte administrateur</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Session locale protégée</p>
         </div>
         <div className="p-4 sm:p-5 space-y-4">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-12 h-12 rounded-full bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">
+            <span className="w-12 h-12 rounded-full bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">
               <User className="w-5 h-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[16px] leading-tight font-extrabold text-[#111827]">Administrateur local</p>
+              <p className="text-[16px] leading-tight font-extrabold text-[var(--mg-ink)]">Administrateur local</p>
               <div className="mt-1.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] text-[11px] font-extrabold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--mg-success-soft)] text-[var(--mg-success)] border border-[var(--mg-success-border)] text-[11px] font-extrabold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--mg-success)]" aria-hidden="true" />
                   Session protégée
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="rounded-[14px] border border-[#e5e7eb] overflow-hidden">
+          <div className="rounded-[14px] border border-[var(--mg-border)] overflow-hidden">
             <button
               type="button"
               aria-expanded={detailsOpen}
               aria-controls="mg-security-details"
               onClick={() => setDetailsOpen((v) => !v)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2.5 text-left cursor-pointer hover:bg-[#f9fafb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4338ca]"
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2.5 text-left cursor-pointer hover:bg-[var(--mg-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--mg-accent)]"
             >
-              <span className="text-[14px] font-bold text-[#111827]">Détails techniques</span>
-              <ChevronDown className={`w-4 h-4 text-[#4b5563] shrink-0 transition-transform ${detailsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <span className="text-[14px] font-bold text-[var(--mg-ink)]">Détails techniques</span>
+              <ChevronDown className={`w-4 h-4 text-[var(--mg-ink-secondary)] shrink-0 transition-transform ${detailsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             {detailsOpen && (
-              <div id="mg-security-details" className="border-t border-[#eef0f5] px-3.5">
+              <div id="mg-security-details" className="border-t border-[var(--mg-surface-subtle)] px-3.5">
                 {[
                   { label: 'Profil', value: 'Administrateur local', mono: false },
                   { label: 'Authentification', value: 'Mot de passe défini dans .env', mono: false },
@@ -301,10 +191,10 @@ export function SecurityView({
                 ].map((row, idx, arr) => (
                   <div
                     key={row.label}
-                    className={`flex items-start justify-between gap-4 min-h-[44px] py-2.5 ${idx < arr.length - 1 ? 'border-b border-[#eef0f5]' : ''}`}
+                    className={`flex items-start justify-between gap-4 min-h-[44px] py-2.5 ${idx < arr.length - 1 ? 'border-b border-[var(--mg-surface-subtle)]' : ''}`}
                   >
-                    <span className="text-[14px] text-[#4b5563] shrink-0">{row.label}</span>
-                    <span className={`text-[14px] font-semibold text-[#111827] text-right break-words min-w-0 ${row.mono ? 'font-mono text-[12.5px]' : ''}`}>
+                    <span className="text-[14px] text-[var(--mg-ink-secondary)] shrink-0">{row.label}</span>
+                    <span className={`text-[14px] font-semibold text-[var(--mg-ink)] text-right break-words min-w-0 ${row.mono ? 'font-mono text-[12.5px]' : ''}`}>
                       {row.value}
                     </span>
                   </div>
@@ -313,16 +203,16 @@ export function SecurityView({
             )}
           </div>
 
-          <p className="text-[12.5px] leading-snug text-[#4b5563] break-words">
-            Modifiez <code className="px-1.5 py-0.5 rounded-[6px] bg-[#f3f4f6] text-[#111827] font-mono text-[11.5px]">WEB_PASSWORD</code> dans{' '}
-            <code className="px-1.5 py-0.5 rounded-[6px] bg-[#f3f4f6] text-[#111827] font-mono text-[11.5px]">.env</code> puis redémarrez MacGuard pour changer le mot de passe.
+          <p className="text-[12.5px] leading-snug text-[var(--mg-ink-secondary)] break-words">
+            Modifiez <code className="px-1.5 py-0.5 rounded-[6px] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink)] font-mono text-[11.5px]">WEB_PASSWORD</code> dans{' '}
+            <code className="px-1.5 py-0.5 rounded-[6px] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink)] font-mono text-[11.5px]">.env</code> puis redémarrez MacGuard pour changer le mot de passe.
           </p>
 
           <button
             type="button"
             onClick={() => setConfirmLogout(true)}
             disabled={logoutBusy}
-            className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[#fecaca] bg-[#fef2f2] text-[#b91c1c] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+            className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
             <span>Fermer ma session</span>
@@ -331,50 +221,50 @@ export function SecurityView({
       </section>
 
       {/* 2. Posture de sécurité */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Posture de sécurité</h2>
-          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Contrôles actifs sur ce poste</p>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Posture de sécurité</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Contrôles actifs sur ce poste</p>
         </div>
         <div className="p-4 sm:p-5 space-y-4">
           <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-[10px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-[10px] bg-[var(--mg-success-soft)] text-[var(--mg-success)] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[14px] font-extrabold text-[#111827]">Accès limité à ce poste</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-[#4b5563] break-words">Interface accessible sur le réseau local — utilisez un mot de passe robuste.</p>
+              <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Accès limité à ce poste</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">Interface accessible sur le réseau local — utilisez un mot de passe robuste.</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-[10px] bg-[#ecfdf5] text-[#047857] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-[10px] bg-[var(--mg-success-soft)] text-[var(--mg-success)] flex items-center justify-center shrink-0">
               <Lock className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[14px] font-extrabold text-[#111827]">Protection CSRF et cookies stricts</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-[#4b5563] break-words">Les requêtes POST vérifient l'origine et la session expire automatiquement après 12 h.</p>
+              <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Protection CSRF et cookies stricts</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">Les requêtes POST vérifient l'origine et la session expire automatiquement après 12 h.</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-[10px] bg-[#fff7ed] text-[#b45309] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-[10px] bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] flex items-center justify-center shrink-0">
               <AlertTriangle className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[14px] font-extrabold text-[#111827]">Session unique sur la box</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-[#4b5563] break-words">Évitez d'ouvrir simultanément l'interface d'administration sur le PC et un téléphone.</p>
+              <p className="text-[14px] font-extrabold text-[var(--mg-ink)]">Session unique sur la box</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">Évitez d'ouvrir simultanément l'interface d'administration sur le PC et un téléphone.</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* 3. Mots de passe configurés */}
-      <section className="rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb]">
-          <h2 className="text-[17px] leading-tight font-extrabold text-[#111827]">Mots de passe configurés</h2>
-          <p className="mt-1 text-[13px] leading-snug text-[#4b5563]">Affichage temporaire (30 s)</p>
+      <section className="rounded-[20px] border border-[var(--mg-border)] bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)]">
+          <h2 className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Mots de passe configurés</h2>
+          <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)]">Affichage temporaire (30 s)</p>
         </div>
         <div className="p-4 sm:p-5 space-y-4">
-          <p className="text-[13px] leading-snug text-[#4b5563] break-words">
+          <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
             Réservé aux accès directs depuis ce PC. Les valeurs se masquent automatiquement à la fin du compte à rebours.
           </p>
 
@@ -383,7 +273,7 @@ export function SecurityView({
               type="button"
               onClick={() => setConfirmReveal(true)}
               disabled={loadingCreds}
-              className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[#fde68a] bg-[#fffbeb] text-[#92400e] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d97706] focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] text-[var(--mg-warning)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
             >
               <KeyRound className="w-4 h-4" aria-hidden="true" />
               <span>{loadingCreds ? 'Lecture…' : 'Afficher les mots de passe'}</span>
@@ -391,32 +281,32 @@ export function SecurityView({
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[13px] font-semibold text-[#92400e]">Masquage automatique dans {secondsLeft} s</p>
+                <p className="text-[13px] font-semibold text-[var(--mg-warning)]">Masquage automatique dans {secondsLeft} s</p>
                 <button
                   type="button"
                   onClick={hideNow}
-                  className="text-[13px] font-bold text-[#4338ca] underline underline-offset-2 cursor-pointer"
+                  className="text-[13px] font-bold text-[var(--mg-accent)] underline underline-offset-2 cursor-pointer"
                 >
                   Masquer maintenant
                 </button>
               </div>
-              <div className="h-2 rounded-full bg-[#e5e7eb] overflow-hidden" aria-hidden="true">
-                <div className="h-full rounded-full bg-[#d97706] transition-[width] duration-1000 linear" style={{ width: `${(secondsLeft / 30) * 100}%` }} />
+              <div className="h-2 rounded-full bg-[var(--mg-border)] overflow-hidden" aria-hidden="true">
+                <div className="h-full rounded-full bg-[var(--mg-warning)] transition-[width] duration-1000 linear" style={{ width: `${(secondsLeft / 30) * 100}%` }} />
               </div>
 
               <div className="space-y-3">
                 {credentialRows.map((row) => (
                   <div key={row.label} className="min-w-0">
-                    <p className="text-[12.5px] font-semibold text-[#4b5563] mb-1.5">{row.label}</p>
+                    <p className="text-[12.5px] font-semibold text-[var(--mg-ink-secondary)] mb-1.5">{row.label}</p>
                     <div className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1 rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2.5">
-                        <p className="font-mono text-[12.5px] text-[#111827] break-words">{row.value}</p>
+                      <div className="min-w-0 flex-1 rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] px-3 py-2.5">
+                        <p className="font-mono text-[12.5px] text-[var(--mg-ink)] break-words">{row.value}</p>
                       </div>
                       <button
                         type="button"
                         aria-label={`Copier ${row.label.toLowerCase()}`}
                         onClick={() => { void copyValue(row.value, row.label); }}
-                        className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-[12px] border border-[#e5e7eb] bg-white text-[#4b5563] hover:bg-[#f9fafb] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2"
+                        className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-[12px] border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
                       >
                         <Copy className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -428,7 +318,7 @@ export function SecurityView({
           )}
 
           {credsError && !revealed && (
-            <div className="flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e]" role="alert">
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)]" role="alert">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-[13px] leading-snug break-words">{credsError}</p>
             </div>
@@ -445,12 +335,12 @@ export function SecurityView({
             aria-labelledby="mg-creds-title"
             aria-describedby="mg-creds-desc"
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-5 shadow-2xl"
             style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
           >
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
-            <h3 id="mg-creds-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">Afficher les mots de passe ?</h3>
-            <p id="mg-creds-desc" className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] break-words">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[var(--mg-border-strong)]" aria-hidden="true" />
+            <h3 id="mg-creds-title" className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Afficher les mots de passe ?</h3>
+            <p id="mg-creds-desc" className="mt-2 text-[13.5px] leading-relaxed text-[var(--mg-ink-secondary)] break-words">
               Les mots de passe configurés vont s'afficher pendant 30 secondes sur cet écran. Assurez-vous que personne ne regarde votre écran.
             </p>
             <div className="mt-5 grid grid-cols-2 gap-3">
@@ -458,7 +348,7 @@ export function SecurityView({
               <button
                 type="button"
                 onClick={() => { setConfirmReveal(false); void doReveal(); }}
-                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#b45309] text-white text-[14px] font-bold cursor-pointer hover:bg-[#92400e] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b45309] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[var(--mg-warning-strong)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-warning-strong-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-warning)] focus-visible:ring-offset-2"
               >
                 Afficher
               </button>
@@ -476,17 +366,17 @@ export function SecurityView({
             aria-labelledby="mg-seclogout-title"
             aria-describedby="mg-seclogout-desc"
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-5 shadow-2xl"
             style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
           >
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[var(--mg-border-strong)]" aria-hidden="true" />
             <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-[12px] bg-[#fef2f2] text-[#b91c1c] flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-[12px] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h3 id="mg-seclogout-title" className="text-[17px] leading-tight font-extrabold text-[#111827]">Fermer la session ?</h3>
-                <p id="mg-seclogout-desc" className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] break-words">
+                <h3 id="mg-seclogout-title" className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]">Fermer la session ?</h3>
+                <p id="mg-seclogout-desc" className="mt-2 text-[13.5px] leading-relaxed text-[var(--mg-ink-secondary)] break-words">
                   Vous devrez vous reconnecter pour accéder à MacGuard.
                 </p>
               </div>
@@ -496,7 +386,7 @@ export function SecurityView({
               <button
                 type="button"
                 onClick={() => { setConfirmLogout(false); setLogoutBusy(true); void Promise.resolve(onLogout()).finally(() => setLogoutBusy(false)); }}
-                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[#b91c1c] text-white text-[14px] font-bold cursor-pointer hover:bg-[#991b1b] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center w-full h-12 rounded-[14px] bg-[var(--mg-danger-solid)] text-white text-[14px] font-bold cursor-pointer hover:bg-[var(--mg-danger-solid-hover)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
               >
                 Fermer ma session
               </button>
@@ -513,7 +403,7 @@ type SettingsActionResult = { ok: boolean; error?: string };
 type SettingsNotice = { tone: 'success' | 'error' | 'info'; text: string };
 
 const SETTINGS_CARD_CLASS =
-  'rounded-[20px] border border-[#e5e7eb] dark:border-[var(--mg-border)] bg-white dark:bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden';
+  'rounded-[20px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(17,24,39,0.05)] overflow-hidden';
 
 function parseSettingNumber(value: string): number {
   const text = value.trim().replace(',', '.');
@@ -536,7 +426,7 @@ function SettingsCard({
 }) {
   return (
     <section className={SETTINGS_CARD_CLASS}>
-      <div className="px-4 sm:px-5 py-4 border-b border-[#e5e7eb] dark:border-[var(--mg-border)]">
+      <div className="px-4 sm:px-5 py-4 border-b border-[var(--mg-border)] dark:border-[var(--mg-border)]">
         <h2 className="text-[16px] leading-tight font-extrabold text-[var(--mg-ink)]">{title}</h2>
         {subtitle ? (
           <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
@@ -574,13 +464,13 @@ function SettingsCollapsibleCard({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={onToggle}
-        className="w-full min-h-[64px] flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left cursor-pointer transition-colors hover:bg-[#f9fafb] dark:hover:bg-[var(--mg-surface-subtle)] active:bg-[#f4f5fb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4338ca]"
+        className="w-full min-h-[64px] flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left cursor-pointer transition-colors hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] active:bg-[var(--mg-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--mg-accent)]"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] leading-tight font-extrabold text-[var(--mg-ink)]">
             {title}
           </span>
-          <span className="block mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] truncate">
+          <span className="block mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] break-words">
             {open ? subtitle : summary}
           </span>
         </span>
@@ -594,7 +484,7 @@ function SettingsCollapsibleCard({
       {open ? (
         <div
           id={panelId}
-          className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-[#e5e7eb] dark:border-[var(--mg-border)] space-y-4"
+          className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-[var(--mg-border)] dark:border-[var(--mg-border)] space-y-4"
         >
           {children}
         </div>
@@ -612,9 +502,9 @@ function SettingsNoticeLine({ notice }: { notice: SettingsNotice | null }) {
       role={isError ? 'alert' : 'status'}
       className={`flex items-start gap-2 text-[13px] leading-snug font-semibold break-words ${
         isError
-          ? 'text-[#b91c1c]'
+          ? 'text-[var(--mg-danger)]'
           : isSuccess
-            ? 'text-[#047857]'
+            ? 'text-[var(--mg-success)]'
             : 'text-[var(--mg-ink-secondary)]'
       }`}
     >
@@ -669,14 +559,14 @@ function SettingsNumberField({
         htmlFor={id}
         className={`block text-[14px] leading-[1.25] font-extrabold ${
           reserveLabelSpace ? 'min-h-[35px]' : ''
-        } ${disabled ? 'text-[#6b7280] dark:text-[var(--mg-ink-muted)]' : 'text-[var(--mg-ink)]'}`}
+        } ${disabled ? 'text-[var(--mg-ink-muted)] dark:text-[var(--mg-ink-muted)]' : 'text-[var(--mg-ink)]'}`}
       >
         {label}
       </label>
       {help ? (
         <p
           id={helpId}
-          className="mt-1 text-[13px] leading-snug text-[#4b5563] dark:text-[var(--mg-ink-secondary)] break-words"
+          className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words"
         >
           {help}
         </p>
@@ -684,10 +574,10 @@ function SettingsNumberField({
       <div
         className={`mt-2 flex h-12 items-center gap-2 rounded-[14px] border px-3.5 transition-colors ${
           disabled
-            ? 'bg-[#f3f4f6] dark:bg-[var(--mg-surface-subtle)] border-[#e5e7eb] dark:border-[var(--mg-border)]'
+            ? 'bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] border-[var(--mg-border)] dark:border-[var(--mg-border)]'
             : error
-              ? 'bg-white dark:bg-[var(--mg-surface)] border-[#dc2626] focus-within:ring-2 focus-within:ring-[#dc2626]/15'
-              : 'bg-white dark:bg-[var(--mg-surface)] border-[#e5e7eb] dark:border-[var(--mg-border)] focus-within:border-[#4338ca] focus-within:ring-2 focus-within:ring-[#4338ca]/15'
+              ? 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-danger)] focus-within:ring-2 focus-within:ring-[var(--mg-danger)]/15'
+              : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] focus-within:border-[var(--mg-accent)] focus-within:ring-2 focus-within:ring-[var(--mg-accent)]/15'
         }`}
       >
         <input
@@ -704,15 +594,15 @@ function SettingsNumberField({
           onChange={(event) => onChange(event.target.value)}
           className={`w-full min-w-0 h-full bg-transparent border-0 outline-none px-0 text-[16px] font-bold mg-tabular ${
             disabled
-              ? 'text-[#6b7280] dark:text-[var(--mg-ink-muted)] cursor-not-allowed'
+              ? 'text-[var(--mg-ink-muted)] dark:text-[var(--mg-ink-muted)] cursor-not-allowed'
               : 'text-[var(--mg-ink)]'
           }`}
         />
         <span
           className={`shrink-0 rounded-[8px] px-2 py-1 text-[12px] font-bold ${
             disabled
-              ? 'bg-[#e5e7eb] text-[#6b7280] dark:bg-[var(--mg-border)] dark:text-[var(--mg-ink-muted)]'
-              : 'bg-[#f3f4f6] text-[#4b5563] dark:bg-[var(--mg-surface-subtle)] dark:text-[var(--mg-ink-secondary)]'
+              ? 'bg-[var(--mg-border)] text-[var(--mg-ink-muted)] dark:bg-[var(--mg-border)] dark:text-[var(--mg-ink-muted)]'
+              : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] dark:bg-[var(--mg-surface-subtle)] dark:text-[var(--mg-ink-secondary)]'
           }`}
         >
           {unit}
@@ -722,7 +612,7 @@ function SettingsNumberField({
         <p
           id={errorId}
           role="alert"
-          className="mt-1.5 text-[12.5px] leading-snug font-semibold text-[#b91c1c] break-words"
+          className="mt-1.5 text-[12.5px] leading-snug font-semibold text-[var(--mg-danger)] break-words"
         >
           {error}
         </p>
@@ -1148,17 +1038,17 @@ export function SettingsView({
             <div className="text-[32px] leading-none font-extrabold tracking-[-0.02em] text-[var(--mg-ink)]">
               {limitValue}
             </div>
-            <p className="mt-1.5 text-[13.5px] font-medium text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+            <p className="mt-1.5 text-[13.5px] font-medium text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">
               appareils distincts autorisés
             </p>
           </div>
           {isOverLimit ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fef2f2] text-[#b91c1c] border border-[#fecaca] text-[12px] font-extrabold shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border border-[var(--mg-danger-border)] text-[12px] font-extrabold shrink-0">
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               Limite dépassée
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] text-[12px] font-extrabold shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--mg-success-soft)] text-[var(--mg-success)] border border-[var(--mg-success-border)] text-[12px] font-extrabold shrink-0">
               <Check className="w-3.5 h-3.5" aria-hidden="true" />
               Dans la limite
             </span>
@@ -1167,19 +1057,19 @@ export function SettingsView({
 
         <div className="mt-4">
           <div className="flex items-center justify-between gap-3 text-[13px] mb-2">
-            <span className="font-medium text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+            <span className="font-medium text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">
               Occupés actuellement
             </span>
             <span
               className={`font-extrabold mg-tabular ${
-                isOverLimit ? 'text-[#b91c1c]' : 'text-[var(--mg-ink)]'
+                isOverLimit ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink)]'
               }`}
             >
               {used} / {limitValue}
             </span>
           </div>
           <div
-            className="h-2.5 w-full rounded-full bg-[#e5e7eb] dark:bg-[var(--mg-border)] overflow-hidden"
+            className="h-2.5 w-full rounded-full bg-[var(--mg-border)] dark:bg-[var(--mg-border)] overflow-hidden"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={limitValue}
@@ -1188,23 +1078,23 @@ export function SettingsView({
           >
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                isOverLimit ? 'bg-[#b91c1c]' : 'bg-[#4338ca]'
+                isOverLimit ? 'bg-[var(--mg-danger-solid)]' : 'bg-[var(--mg-primary)]'
               }`}
               style={{ width: `${pct}%` }}
             />
           </div>
-          <p className="mt-2 text-[12.5px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+          <p className="mt-2 text-[12.5px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">
             {pct} % de la limite configurée
           </p>
           {isOverLimit ? (
-            <p className="mt-1 text-[12.5px] font-semibold text-[#b91c1c] break-words">
+            <p className="mt-1 text-[12.5px] font-semibold text-[var(--mg-danger)] break-words">
               La limite est dépassée de {overBy} appareil{overBy > 1 ? 's' : ''}.
             </p>
           ) : null}
         </div>
 
         {limitValue > routerMaxPerSsid ? (
-          <div className="mt-4 flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e] dark:border-[#a16207] dark:bg-[#3a2d0b] dark:text-[#fde68a]">
+          <div className="mt-4 flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)] dark:border-[var(--mg-warning-border)] dark:bg-[var(--mg-warning-soft)] dark:text-[var(--mg-warning)]">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[13px] leading-snug break-words">
               La box Celtis accepte au maximum <strong className="font-extrabold">{routerMaxPerSsid}</strong>{' '}
@@ -1223,22 +1113,22 @@ export function SettingsView({
               return (
                 <div
                   key={band}
-                  className="rounded-[14px] border border-[#e5e7eb] dark:border-[var(--mg-border)] bg-[#f9fafb] dark:bg-[var(--mg-surface-subtle)] p-3"
+                  className="rounded-[14px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-3"
                 >
                   <div className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="font-semibold text-[var(--mg-ink-secondary)]">{band} :</span>
                     <span
-                      className={`font-extrabold mg-tabular ${bandOver ? 'text-[#b91c1c]' : 'text-[var(--mg-ink)]'}`}
+                      className={`font-extrabold mg-tabular ${bandOver ? 'text-[var(--mg-danger)]' : 'text-[var(--mg-ink)]'}`}
                     >
                       {bandUsed} / {routerMaxPerSsid}
                     </span>
                   </div>
                   <div
-                    className="mt-2 h-2 rounded-full bg-[#e5e7eb] dark:bg-[var(--mg-border)] overflow-hidden"
+                    className="mt-2 h-2 rounded-full bg-[var(--mg-border)] dark:bg-[var(--mg-border)] overflow-hidden"
                     aria-hidden="true"
                   >
                     <div
-                      className={`h-full rounded-full ${bandOver ? 'bg-[#b91c1c]' : 'bg-[#4338ca]'}`}
+                      className={`h-full rounded-full ${bandOver ? 'bg-[var(--mg-danger-solid)]' : 'bg-[var(--mg-primary)]'}`}
                       style={{ width: `${bandPct}%` }}
                     />
                   </div>
@@ -1321,7 +1211,7 @@ export function SettingsView({
             <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">
               Analyse automatique dans l'app
             </h3>
-            <p className="mt-1 text-[13px] leading-snug text-[#4b5563] dark:text-[var(--mg-ink-secondary)] break-words">
+            <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
               Signale les appareils suspects selon le volume, l'écart à la médiane, le profil mobile
               et les répétitions.
             </p>
@@ -1330,8 +1220,8 @@ export function SettingsView({
             <span
               className={`text-[13px] font-bold ${
                 tethEnabled
-                  ? 'text-[#047857]'
-                  : 'text-[#4b5563] dark:text-[var(--mg-ink-secondary)]'
+                  ? 'text-[var(--mg-success)]'
+                  : 'text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]'
               }`}
             >
               {tethEnabled ? 'Activée' : 'Désactivée'}
@@ -1345,14 +1235,14 @@ export function SettingsView({
                 setTethEnabled((value) => !value);
                 setTethMsg(null);
               }}
-              className={`relative inline-flex h-11 w-[68px] shrink-0 items-center rounded-full border px-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 ${
+              className={`relative inline-flex h-11 w-[68px] shrink-0 items-center rounded-full border px-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
                 tethEnabled
-                  ? 'bg-[#4338ca] border-[#4338ca]'
-                  : 'bg-[#d1d5db] border-[#9ca3af] dark:bg-[#374151] dark:border-[#4b5563]'
+                  ? 'bg-[var(--mg-primary)] border-[var(--mg-accent)]'
+                  : 'bg-[var(--mg-border-strong)] border-[var(--mg-ink-muted)] dark:bg-[var(--mg-border-strong)] dark:border-[var(--mg-border-strong)]'
               }`}
             >
               <span
-                className={`block h-8 w-8 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ${
+                className={`block h-8 w-8 rounded-full bg-[var(--mg-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 ${
                   tethEnabled ? 'translate-x-[26px]' : 'translate-x-0'
                 }`}
                 aria-hidden="true"
@@ -1444,12 +1334,12 @@ export function SettingsView({
         </div>
 
         {tethRangeError ? (
-          <p role="alert" className="text-[12.5px] leading-snug font-semibold text-[#b91c1c] break-words">
+          <p role="alert" className="text-[12.5px] leading-snug font-semibold text-[var(--mg-danger)] break-words">
             {tethRangeError}
           </p>
         ) : null}
 
-        <p className="text-[13px] leading-snug text-[#4b5563] dark:text-[var(--mg-ink-secondary)] break-words">
+        <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
           Aucune action automatique : vous confirmez toujours avant d'avertir, limiter ou bloquer.
         </p>
 
@@ -1486,7 +1376,7 @@ export function SettingsView({
         open={wifiOpen}
         onToggle={() => setWifiOpen((open) => !open)}
       >
-        <div className="flex items-start gap-2.5 rounded-[14px] border border-[#fde68a] bg-[#fffbeb] p-3.5 text-[#92400e] dark:border-[#a16207] dark:bg-[#3a2d0b] dark:text-[#fde68a]">
+        <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--mg-warning-border)] bg-[var(--mg-warning-soft)] p-3.5 text-[var(--mg-warning)] dark:border-[var(--mg-warning-border)] dark:bg-[var(--mg-warning-soft)] dark:text-[var(--mg-warning)]">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="text-[13px] leading-snug break-words">
             <strong className="font-extrabold">Attention :</strong> modifier le mot de passe
@@ -1503,7 +1393,7 @@ export function SettingsView({
               void loadWifiRadios();
             }}
             disabled={wifiLoading || !data.router.connected}
-            className="w-full sm:w-auto rounded-[14px] bg-white dark:bg-[var(--mg-surface)] border-[#e5e7eb] dark:border-[var(--mg-border)] text-[var(--mg-ink)]"
+            className="w-full sm:w-auto rounded-[14px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)]"
             style={{ height: 48 }}
           >
             <RefreshCw
@@ -1513,7 +1403,7 @@ export function SettingsView({
             <span>{wifiLoading ? 'Chargement…' : 'Charger les réseaux Wi-Fi'}</span>
           </Button>
           {!data.router.connected ? (
-            <span className="text-[13px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)]">
+            <span className="text-[13px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)]">
               Connectez la box d'abord.
             </span>
           ) : null}
@@ -1537,7 +1427,7 @@ export function SettingsView({
                   setWifiPass2('');
                   setWifiMsg(null);
                 }}
-                className="mt-2 w-full h-12 rounded-[14px] border border-[#e5e7eb] dark:border-[var(--mg-border)] bg-white dark:bg-[var(--mg-surface)] px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] outline-none focus:border-[#4338ca] focus:ring-2 focus:ring-[#4338ca]/15"
+                className="mt-2 w-full h-12 rounded-[14px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] outline-none focus:border-[var(--mg-accent)] focus:ring-2 focus:ring-[var(--mg-accent)]/15"
               >
                 {wifiRadios.map((radio) => (
                   <option key={radio.internal} value={radio.internal}>
@@ -1557,10 +1447,10 @@ export function SettingsView({
                   Nouveau mot de passe
                 </label>
                 <div
-                  className={`mt-2 flex h-12 items-center rounded-[14px] border bg-white dark:bg-[var(--mg-surface)] ${
+                  className={`mt-2 flex h-12 items-center rounded-[14px] border bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] ${
                     wifiPassError
-                      ? 'border-[#dc2626]'
-                      : 'border-[#e5e7eb] dark:border-[var(--mg-border)] focus-within:border-[#4338ca] focus-within:ring-2 focus-within:ring-[#4338ca]/15'
+                      ? 'border-[var(--mg-danger)]'
+                      : 'border-[var(--mg-border)] dark:border-[var(--mg-border)] focus-within:border-[var(--mg-accent)] focus-within:ring-2 focus-within:ring-[var(--mg-accent)]/15'
                   }`}
                 >
                   <input
@@ -1575,14 +1465,14 @@ export function SettingsView({
                     autoComplete="new-password"
                     aria-invalid={wifiPassError ? true : undefined}
                     aria-describedby={wifiPassError ? 'mg-wifi-pass-error' : undefined}
-                    className="w-full min-w-0 h-full bg-transparent border-0 outline-none px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] placeholder:text-[#6b7280]"
+                    className="w-full min-w-0 h-full bg-transparent border-0 outline-none px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)]"
                   />
                   <button
                     type="button"
                     onClick={() => setWifiShow((value) => !value)}
                     aria-label={wifiShow ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     aria-pressed={wifiShow}
-                    className="shrink-0 w-11 h-11 mr-0.5 inline-flex items-center justify-center rounded-[10px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] hover:bg-[#f3f4f6] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer"
+                    className="shrink-0 w-11 h-11 mr-0.5 inline-flex items-center justify-center rounded-[10px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer"
                   >
                     {wifiShow ? (
                       <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -1595,7 +1485,7 @@ export function SettingsView({
                   <p
                     id="mg-wifi-pass-error"
                     role="alert"
-                    className="mt-1.5 text-[12.5px] leading-snug font-semibold text-[#b91c1c] break-words"
+                    className="mt-1.5 text-[12.5px] leading-snug font-semibold text-[var(--mg-danger)] break-words"
                   >
                     {wifiPassError}
                   </p>
@@ -1610,10 +1500,10 @@ export function SettingsView({
                   Confirmer le mot de passe
                 </label>
                 <div
-                  className={`mt-2 flex h-12 items-center rounded-[14px] border bg-white dark:bg-[var(--mg-surface)] ${
+                  className={`mt-2 flex h-12 items-center rounded-[14px] border bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] ${
                     wifiPass2Error
-                      ? 'border-[#dc2626]'
-                      : 'border-[#e5e7eb] dark:border-[var(--mg-border)] focus-within:border-[#4338ca] focus-within:ring-2 focus-within:ring-[#4338ca]/15'
+                      ? 'border-[var(--mg-danger)]'
+                      : 'border-[var(--mg-border)] dark:border-[var(--mg-border)] focus-within:border-[var(--mg-accent)] focus-within:ring-2 focus-within:ring-[var(--mg-accent)]/15'
                   }`}
                 >
                   <input
@@ -1628,7 +1518,7 @@ export function SettingsView({
                     autoComplete="new-password"
                     aria-invalid={wifiPass2Error ? true : undefined}
                     aria-describedby={wifiPass2Error ? 'mg-wifi-pass2-error' : undefined}
-                    className="w-full min-w-0 h-full bg-transparent border-0 outline-none px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] placeholder:text-[#6b7280]"
+                    className="w-full min-w-0 h-full bg-transparent border-0 outline-none px-3.5 text-[15px] font-semibold text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)]"
                   />
                   <button
                     type="button"
@@ -1639,7 +1529,7 @@ export function SettingsView({
                         : 'Afficher la confirmation du mot de passe'
                     }
                     aria-pressed={wifiShow}
-                    className="shrink-0 w-11 h-11 mr-0.5 inline-flex items-center justify-center rounded-[10px] text-[#4b5563] dark:text-[var(--mg-ink-secondary)] hover:bg-[#f3f4f6] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer"
+                    className="shrink-0 w-11 h-11 mr-0.5 inline-flex items-center justify-center rounded-[10px] text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer"
                   >
                     {wifiShow ? (
                       <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -1652,7 +1542,7 @@ export function SettingsView({
                   <p
                     id="mg-wifi-pass2-error"
                     role="alert"
-                    className="mt-1.5 text-[12.5px] leading-snug font-semibold text-[#b91c1c] break-words"
+                    className="mt-1.5 text-[12.5px] leading-snug font-semibold text-[var(--mg-danger)] break-words"
                   >
                     {wifiPass2Error}
                   </p>
@@ -1691,13 +1581,13 @@ export function SettingsView({
       {/* 5. Connexion à la box */}
       <SettingsCard title="Connexion à la box">
         <div className="flex flex-col gap-4">
-          <div className="rounded-[16px] border border-[#e5e7eb] dark:border-[var(--mg-border)] bg-[#f9fafb] dark:bg-[var(--mg-surface-subtle)] p-4">
+          <div className="rounded-[16px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">
                   Session d'administration
                 </h3>
-                <p className="mt-1 text-[13px] leading-snug text-[#4b5563] dark:text-[var(--mg-ink-secondary)] break-words">
+                <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
                   {data.router.connected
                     ? 'Ouverte : MacGuard peut lire et mettre à jour la liste blanche.'
                     : 'Fermée : la surveillance automatique est actuellement en pause.'}
@@ -1706,13 +1596,13 @@ export function SettingsView({
               <span
                 className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-extrabold border ${
                   data.router.connected
-                    ? 'bg-[#ecfdf5] text-[#047857] border-[#a7f3d0]'
-                    : 'bg-[#f3f4f6] text-[#4b5563] border-[#e5e7eb] dark:bg-[var(--mg-surface)] dark:text-[var(--mg-ink-secondary)] dark:border-[var(--mg-border)]'
+                    ? 'bg-[var(--mg-success-soft)] text-[var(--mg-success)] border-[var(--mg-success-border)]'
+                    : 'bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-secondary)] border-[var(--mg-border)] dark:bg-[var(--mg-surface)] dark:text-[var(--mg-ink-secondary)] dark:border-[var(--mg-border)]'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    data.router.connected ? 'bg-[#047857]' : 'bg-[#6b7280]'
+                    data.router.connected ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-neutral-solid)]'
                   }`}
                   aria-hidden="true"
                 />
@@ -1743,7 +1633,7 @@ export function SettingsView({
               type="button"
               disabled={!data.router.connected}
               onClick={onRouterLogout}
-              className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] text-[#b91c1c] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b91c1c] focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center gap-2 w-full h-11 rounded-[12px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] text-[14px] font-bold cursor-pointer transition-all duration-150 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-danger)] focus-visible:ring-offset-2"
               style={{ height: 44, borderRadius: 12 }}
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
@@ -1759,14 +1649,14 @@ export function SettingsView({
         <div className="space-y-3">
           <div className="min-w-0">
             <h3 className="text-[15px] font-extrabold text-[var(--mg-ink)]">Thème visuel</h3>
-            <p className="mt-1 text-[13px] leading-snug text-[#4b5563] dark:text-[var(--mg-ink-secondary)] break-words">
+            <p className="mt-1 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
               Choisissez un thème clair, sombre ou synchronisé avec votre système.
             </p>
           </div>
           <div
             role="group"
             aria-label="Thème visuel"
-            className="grid grid-cols-3 gap-1 rounded-[16px] bg-[#f3f4f6] dark:bg-[var(--mg-surface-subtle)] p-1"
+            className="grid grid-cols-3 gap-1 rounded-[16px] bg-[var(--mg-surface-subtle)] dark:bg-[var(--mg-surface-subtle)] p-1"
           >
             {(
               [
@@ -1782,10 +1672,10 @@ export function SettingsView({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onThemeChange(option.value)}
-                  className={`h-11 min-h-[44px] rounded-[12px] text-[13.5px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 ${
+                  className={`h-11 min-h-[44px] rounded-[12px] text-[13.5px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 ${
                     active
-                      ? 'bg-[#4338ca] text-white shadow-[0_2px_8px_rgba(67,56,202,0.25)]'
-                      : 'bg-transparent text-[#4b5563] dark:text-[var(--mg-ink-secondary)] hover:bg-white/70 dark:hover:bg-[var(--mg-surface)]'
+                      ? 'bg-[var(--mg-primary)] text-white shadow-[0_2px_8px_rgba(67,56,202,0.25)]'
+                      : 'bg-transparent text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-hover)] dark:hover:bg-[var(--mg-surface)]'
                   }`}
                 >
                   {option.label}
@@ -1805,28 +1695,28 @@ export function SettingsView({
               label: 'Utilisateurs & sécurité',
               desc: 'Mots de passe et accès',
               Icon: Lock,
-              tint: 'bg-[#eef2ff] text-[#4338ca]',
+              tint: 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]',
             },
             {
               id: 'diagnostic' as const,
               label: 'Diagnostic',
               desc: "Vérifier le fonctionnement de l'app",
               Icon: Stethoscope,
-              tint: 'bg-[#ecfeff] text-[#0e7490]',
+              tint: 'bg-[var(--mg-info-soft)] text-[var(--mg-info)]',
             },
             {
               id: 'guide' as const,
               label: "Guide d'utilisation",
               desc: 'Aide et explications',
               Icon: BookOpen,
-              tint: 'bg-[#f5f3ff] text-[#6d28d9]',
+              tint: 'bg-[var(--mg-accent-soft)] text-[var(--mg-accent)]',
             },
           ].map(({ id, label, desc, Icon, tint }) => (
             <button
               key={id}
               type="button"
               onClick={() => navigate(id)}
-              className="w-full min-h-[64px] flex items-center gap-3 p-3 rounded-[16px] border border-[#e5e7eb] dark:border-[var(--mg-border)] bg-white dark:bg-[var(--mg-surface)] hover:bg-[#f9fafb] dark:hover:bg-[var(--mg-surface-subtle)] hover:border-[#c7d2fe] text-left transition-all cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2"
+              className="w-full min-h-[64px] flex items-center gap-3 p-3 rounded-[16px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] hover:border-[var(--mg-accent-border)] text-left transition-all cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
             >
               <span
                 className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 ${tint}`}
@@ -1837,12 +1727,12 @@ export function SettingsView({
                 <span className="block text-[15px] leading-tight font-extrabold text-[var(--mg-ink)] break-words">
                   {label}
                 </span>
-                <span className="block mt-0.5 text-[13px] leading-snug text-[#4b5563] dark:text-[var(--mg-ink-secondary)] break-words">
+                <span className="block mt-0.5 text-[13px] leading-snug text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words">
                   {desc}
                 </span>
               </span>
               <ChevronRight
-                className="w-5 h-5 shrink-0 text-[#6b7280] dark:text-[var(--mg-ink-muted)]"
+                className="w-5 h-5 shrink-0 text-[var(--mg-ink-muted)] dark:text-[var(--mg-ink-muted)]"
                 aria-hidden="true"
               />
             </button>
@@ -1862,10 +1752,10 @@ export function SettingsView({
             aria-labelledby="mg-wifi-confirm-title"
             aria-describedby="mg-wifi-confirm-desc"
             onClick={(event) => event.stopPropagation()}
-            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] dark:border-[var(--mg-border)] bg-white dark:bg-[var(--mg-surface)] p-5 shadow-2xl"
+            className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[var(--mg-border)] dark:border-[var(--mg-border)] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] p-5 shadow-2xl"
             style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
           >
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db] dark:bg-[var(--mg-border-strong)]" aria-hidden="true" />
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[var(--mg-border-strong)] dark:bg-[var(--mg-border-strong)]" aria-hidden="true" />
             <h3
               id="mg-wifi-confirm-title"
               className="text-[17px] leading-tight font-extrabold text-[var(--mg-ink)]"
@@ -1874,7 +1764,7 @@ export function SettingsView({
             </h3>
             <p
               id="mg-wifi-confirm-desc"
-              className="mt-2 text-[13.5px] leading-relaxed text-[#4b5563] dark:text-[var(--mg-ink-secondary)] break-words"
+              className="mt-2 text-[13.5px] leading-relaxed text-[var(--mg-ink-secondary)] dark:text-[var(--mg-ink-secondary)] break-words"
             >
               Le mot de passe du réseau « {activeWifiName} » va être modifié. Les appareils reliés à
               ce Wi-Fi seront déconnectés et devront se reconnecter avec le nouveau mot de passe.
@@ -1912,11 +1802,8 @@ export function SettingsView({
 /* ------------------------------------------------------------------ 12. Diagnostic */
 export function DiagnosticsView({
   data,
-  navigate,
-  onRefresh,
   notify,
 }: ViewProps & {
-  onRefresh: () => void;
   notify: (msg: string, variant?: 'success' | 'warning' | 'error' | 'info') => void;
 }) {
   const issues: Array<{ tone: 'danger' | 'warning'; title: string; text: string }> = [];
@@ -1993,69 +1880,21 @@ export function DiagnosticsView({
         />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-        <div className="xl:col-span-2 space-y-6">
-          <Card title="Points à vérifier">
-            {issues.length > 0 ? (
-              <div className="space-y-3">
-                {issues.map((issue) => (
-                  <InlineAlert key={issue.title} tone={issue.tone} title={issue.title}>
-                    {issue.text}
-                  </InlineAlert>
-                ))}
-              </div>
-            ) : (
-              <p className="mg-body">
-                Tous les services répondent normalement. Aucune anomalie détectée.
-              </p>
-            )}
-          </Card>
-
-          <Card title="Capture locale" subtitle="Diagnostic de l'analyse réseau">
-            <KeyValueGrid
-              rows={[
-                {
-                  label: 'État',
-                  value: data.capture.running ? (
-                    <SemanticText tone="success">Active</SemanticText>
-                  ) : (
-                    <SemanticText tone="muted">Inactive</SemanticText>
-                  ),
-                },
-                { label: 'Interface', value: data.capture.interface, mono: true },
-                {
-                  label: 'Paquets analysés',
-                  value: data.capture.packets.toLocaleString('fr-FR'),
-                  mono: true,
-                },
-                { label: 'Adresses résolues', value: String(data.capture.resolved), mono: true },
-              ]}
-            />
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card title="Environnement et raccourcis">
-            <KeyValueGrid
-              rows={[
-                { label: 'Version', value: '1.4', mono: true },
-                { label: 'Police principale', value: 'Manrope (locale)' },
-                { label: 'Police données', value: 'JetBrains Mono (locale)' },
-                { label: 'Intervalle', value: `${data.monitor.interval} s`, mono: true },
-                { label: 'Accès', value: data.loopback_only ? 'Boucle locale' : 'Réseau local' },
-              ]}
-            />
-            <div className="flex flex-col gap-2 mt-5 pt-4 border-t border-[var(--mg-border)]">
-              <Button variant="secondary" size="sm" block onClick={() => navigate('surveillance')}>
-                Ouvrir la surveillance
-              </Button>
-              <Button variant="secondary" size="sm" block onClick={() => navigate('routeur')}>
-                Voir les infos routeur
-              </Button>
-            </div>
-          </Card>
-        </div>
-      </div>
+      <Card title="Points à vérifier">
+        {issues.length > 0 ? (
+          <div className="space-y-3">
+            {issues.map((issue) => (
+              <InlineAlert key={issue.title} tone={issue.tone} title={issue.title}>
+                {issue.text}
+              </InlineAlert>
+            ))}
+          </div>
+        ) : (
+          <p className="mg-body">
+            Tous les services répondent normalement. Aucune anomalie détectée.
+          </p>
+        )}
+      </Card>
     </div>
   );
 }

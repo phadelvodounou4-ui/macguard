@@ -51,7 +51,7 @@ export function Button({
     ghost:
       'bg-transparent text-[var(--mg-ink-secondary)] border border-transparent hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]',
     danger:
-      'bg-[var(--mg-danger)] text-white border border-transparent shadow-[0_4px_12px_-4px_rgba(185,28,28,0.45)] hover:opacity-92',
+      'bg-[var(--mg-danger-solid)] text-white border border-transparent shadow-[0_4px_12px_-4px_rgba(185,28,28,0.45)] hover:bg-[var(--mg-danger-solid-hover)]',
     'danger-soft':
       'bg-[var(--mg-danger-soft)] text-[var(--mg-danger)] border border-[var(--mg-danger-border)] hover:opacity-90',
     'success-soft':
@@ -83,7 +83,7 @@ export function Card({ title, subtitle, actions, children, noPadding = false, cl
   return (
     <section className={`mg-card overflow-visible ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--mg-border)] bg-[linear-gradient(180deg,rgba(248,250,255,0.9),rgba(255,255,255,0))]">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--mg-border)]">
           <div className="min-w-0">
             {title && <h3 className="mg-heading-md">{title}</h3>}
             {subtitle && <p className="mg-body-secondary mt-0.5">{subtitle}</p>}
@@ -146,10 +146,10 @@ export function KpiCard({
   };
   const toneBg: Record<string, string> = {
     neutral: 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border)]',
-    success: 'bg-[linear-gradient(180deg,rgba(236,253,245,0.95),rgba(255,255,255,1))] border-[var(--mg-success-border)]',
-    warning: 'bg-[linear-gradient(180deg,rgba(255,251,235,0.96),rgba(255,255,255,1))] border-[var(--mg-warning-border)]',
-    danger: 'bg-[linear-gradient(180deg,rgba(254,242,242,0.96),rgba(255,255,255,1))] border-[var(--mg-danger-border)]',
-    info: 'bg-[linear-gradient(180deg,rgba(239,246,255,0.96),rgba(255,255,255,1))] border-[var(--mg-info-border)]',
+    success: 'bg-[var(--mg-success-soft)] border-[var(--mg-success-border)]',
+    warning: 'bg-[var(--mg-warning-soft)] border-[var(--mg-warning-border)]',
+    danger: 'bg-[var(--mg-danger-soft)] border-[var(--mg-danger-border)]',
+    info: 'bg-[var(--mg-info-soft)] border-[var(--mg-info-border)]',
   };
   const dot: Record<string, string> = {
     neutral: 'bg-[var(--mg-ink-muted)]',
@@ -413,8 +413,8 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`min-h-[36px] px-3 sm:px-3.5 py-2 text-[13px] leading-none rounded-[10px] whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 border ${
               active
-                ? 'bg-[#4338ca] text-white font-extrabold border-[#4338ca] shadow-sm'
-                : 'bg-transparent text-[var(--mg-ink-secondary)] font-semibold hover:text-[var(--mg-ink)] hover:bg-white/70 dark:hover:bg-[var(--mg-surface)] border-transparent'
+                ? 'bg-[var(--mg-primary)] text-white font-extrabold border-[var(--mg-accent)] shadow-sm'
+                : 'bg-transparent text-[var(--mg-ink-secondary)] font-semibold hover:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-hover)] dark:hover:bg-[var(--mg-surface)] border-transparent'
             }`}
           >
             {opt.label}
@@ -521,7 +521,7 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
         className={`inline-flex items-center justify-center w-11 h-11 rounded-[12px] border transition-colors cursor-pointer ${
           open
             ? 'bg-[var(--mg-surface-subtle)] border-[var(--mg-border-strong)] text-[var(--mg-ink)]'
-            : 'bg-white dark:bg-[var(--mg-surface)] border-[#e5e7eb] dark:border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'
+            : 'bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink-secondary)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)]'
         }`}
       >
         <MoreHorizontal className="w-5 h-5" />

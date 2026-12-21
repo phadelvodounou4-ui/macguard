@@ -57,7 +57,7 @@ import {
   resolveTetheringSettings,
 } from './utils/tethering';
 import { Button, InlineAlert, ToastRegion } from './components/ui';
-import { AddDeviceModal, ConfirmModal, ExpirationModal, PromptModal } from './components/Modals';
+import { ConfirmModal, ExpirationModal, PromptModal } from './components/Modals';
 import { LoginScreen, normalizeServerUrl } from './components/LoginScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
@@ -229,7 +229,6 @@ export default function App() {
   useEffect(() => { devicesTabRef.current = devicesTab; }, [devicesTab]);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [addOpen, setAddOpen] = useState(false);
   const [expirationTarget, setExpirationTarget] = useState<DeviceItem | null>(null);
   const [confirmOptions, setConfirmOptions] = useState<ConfirmOptions | null>(null);
   const [promptOptions, setPromptOptions] = useState<PromptOptions | null>(null);
@@ -294,7 +293,6 @@ export default function App() {
     setConnectionError(null);
     setRefreshing(false);
     setLoginNotice(notice);
-    setAddOpen(false);
     setExpirationTarget(null);
     setConfirmOptions(null);
     setPromptOptions(null);
@@ -497,7 +495,6 @@ export default function App() {
   }, [data?.discovery.active, data?.discovery.endsAt]);
 
   const navOpenRef = useRef(navOpen);
-  const addOpenRef = useRef(addOpen);
   const expirationTargetRef = useRef(expirationTarget);
   const confirmRef = useRef(confirmOptions);
   const promptRef = useRef(promptOptions);
@@ -506,7 +503,6 @@ export default function App() {
     settingsDirtyRef.current = dirty;
   }, []);
   useEffect(() => { navOpenRef.current = navOpen; }, [navOpen]);
-  useEffect(() => { addOpenRef.current = addOpen; }, [addOpen]);
   useEffect(() => { expirationTargetRef.current = expirationTarget; }, [expirationTarget]);
   useEffect(() => { confirmRef.current = confirmOptions; }, [confirmOptions]);
   useEffect(() => { promptRef.current = promptOptions; }, [promptOptions]);
@@ -555,7 +551,6 @@ export default function App() {
       if (promptRef.current) { setPromptOptions(null); return true; }
       if (confirmRef.current) { setConfirmOptions(null); return true; }
       if (expirationTargetRef.current) { setExpirationTarget(null); return true; }
-      if (addOpenRef.current) { setAddOpen(false); return true; }
       if (navOpenRef.current) { setNavOpen(false); return true; }
       return false;
     };
@@ -961,7 +956,7 @@ export default function App() {
       onQuarantine: (s: TetheringSuspicion) =>
         setConfirmOptions({
           title: 'Mettre en quarantaine ?',
-          message: `${s.name} sera retiré temporairement de la liste blanche. Vous pourrez le réautoriser en un clic depuis « Appareils autorisés ».`,
+          message: `${s.name} sera retiré temporairement de la liste blanche. Vous pourrez le réautoriser en un clic dans « Appareils › Bloqués ».`,
           confirmText: 'Mettre en quarantaine',
           tone: 'danger' as const,
           onConfirm: () => {
@@ -1149,7 +1144,6 @@ export default function App() {
   const sharedViewProps = {
     data,
     navigate,
-    openAdd: () => setAddOpen(true),
     onCopyMac: handleCopyMac,
     deviceHandlers,
   };
@@ -1245,7 +1239,7 @@ export default function App() {
             aria-label={data.router.connected ? 'Box Celtis connectée. Ouvrir les paramètres' : 'Box Celtis hors ligne. Ouvrir les paramètres'}
             title="Ouvrir les paramètres"
           >
-            <span className={`w-2 h-2 rounded-full shrink-0 ${data.router.connected ? 'bg-[#16a34a]' : 'bg-[#dc2626]'}`} aria-hidden="true" />
+            <span className={`w-2 h-2 rounded-full shrink-0 ${data.router.connected ? 'bg-[var(--mg-success)]' : 'bg-[var(--mg-danger)]'}`} aria-hidden="true" />
             <span>Box Celtis · {data.router.connected ? 'Connectée' : 'Hors ligne'}</span>
           </button>
 
@@ -1278,26 +1272,26 @@ export default function App() {
       {/* Espace de travail principal */}
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* Topbar */}
-        <header className="mg-topbar-safe sticky top-0 z-30 bg-white dark:bg-[var(--mg-surface)] border-b border-[#e5e7eb] dark:border-[var(--mg-border)] px-4 pb-3 flex items-center gap-2 sm:gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
+        <header className="mg-topbar-safe sticky top-0 z-30 bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border-b border-[var(--mg-border)] dark:border-[var(--mg-border)] px-4 pb-3 flex items-center gap-2 sm:gap-3" style={{ fontFamily: 'Manrope, sans-serif' }}>
           <button
             type="button"
             onClick={() => setNavOpen(true)}
             aria-label="Ouvrir le menu"
             title="Menu"
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)] hover:bg-[#f4f5fb] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="hidden sm:block text-[12px] font-semibold text-[#6b7280] dark:text-[var(--mg-ink-muted)] leading-none mb-1">{meta.group}</p>
-            <h1 className="text-[20px] font-extrabold text-[#111827] dark:text-[var(--mg-ink)] truncate leading-tight">{meta.title}</h1>
+            <p className="hidden sm:block text-[12px] font-semibold text-[var(--mg-ink-muted)] dark:text-[var(--mg-ink-muted)] leading-none mb-1">{meta.group}</p>
+            <h1 className="text-[17px] sm:text-[20px] font-extrabold text-[var(--mg-ink)] dark:text-[var(--mg-ink)] leading-tight break-words">{meta.title}</h1>
           </div>
           <button
             type="button"
             onClick={() => { void handleRefresh(); }}
             title="Actualiser"
             aria-label="Actualiser"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-white dark:bg-[var(--mg-surface)] border border-[#e5e7eb] dark:border-[var(--mg-border)] text-[#111827] dark:text-[var(--mg-ink)] hover:bg-[#f4f5fb] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[var(--mg-surface)] dark:bg-[var(--mg-surface)] border border-[var(--mg-border)] dark:border-[var(--mg-border)] text-[var(--mg-ink)] dark:text-[var(--mg-ink)] hover:bg-[var(--mg-surface-subtle)] dark:hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0"
           >
             <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -1306,7 +1300,7 @@ export default function App() {
             onClick={() => navigate('decouverte')}
             aria-label="Ajouter un appareil"
             title="Ajouter un appareil"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[#4338ca] text-white cursor-pointer shrink-0 shadow-[0_6px_14px_rgba(67,56,202,0.25)] hover:bg-[#3730a3] active:scale-[0.99]"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-[12px] bg-[var(--mg-primary)] text-white cursor-pointer shrink-0 shadow-[0_6px_14px_rgba(67,56,202,0.25)] hover:bg-[#3730a3] active:scale-[0.99]"
           >
             <Plus className="w-5 h-5" />
           </button>
@@ -1323,32 +1317,14 @@ export default function App() {
                     ? 'Connexion à la box interrompue.'
                     : 'Connexion au serveur MacGuard interrompue.'
                 }
-                action={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      void handleRefresh();
-                    }}
-                  >
-                    Réessayer
-                  </Button>
-                }
               >
                 {connectionError} Les données affichées peuvent dater de la dernière synchronisation.
+                Utilisez l’actualisation en haut de l’écran pour réessayer.
               </InlineAlert>
             )}
             {!data.router.connected && (
-              <InlineAlert
-                tone="danger"
-                title="Box déconnectée."
-                action={
-                  <Button variant="secondary" size="sm" onClick={handleRouterLogin}>
-                    Reconnecter
-                  </Button>
-                }
-              >
-                {data.router.error || 'Vérifiez que la box est allumée et joignable.'}
+              <InlineAlert tone="danger" title="Box déconnectée.">
+                {data.router.error || 'Vérifiez que la box est allumée et joignable.'} La reconnexion se fait dans Paramètres › Connexion à la box.
               </InlineAlert>
             )}
             {data.discovery.active && (
@@ -1356,9 +1332,11 @@ export default function App() {
                 tone="warning"
                 title="Wi-Fi temporairement ouvert."
                 action={
-                  <Button variant="danger-soft" size="sm" onClick={handleStopDiscovery}>
-                    Fermer maintenant
-                  </Button>
+                  view === 'decouverte' ? undefined : (
+                    <Button variant="danger-soft" size="sm" onClick={handleStopDiscovery}>
+                      Fermer maintenant
+                    </Button>
+                  )
                 }
               >
                 Fermeture automatique dans{' '}
@@ -1406,11 +1384,10 @@ export default function App() {
           {view === 'surveillance' && (
             <MonitoringView
               {...sharedViewProps}
-              onRefresh={handleRefresh}
               suspicionHandlers={suspicionHandlers}
             />
           )}
-          {view === 'historique' && <HistoryView {...sharedViewProps} onRefresh={handleRefresh} />}
+          {view === 'historique' && <HistoryView {...sharedViewProps} />}
           {view === 'securite' && (
             <SecurityView
               {...sharedViewProps}
@@ -1438,7 +1415,6 @@ export default function App() {
           {view === 'diagnostic' && (
             <DiagnosticsView
               {...sharedViewProps}
-              onRefresh={handleRefresh}
               notify={notify}
             />
           )}
@@ -1458,12 +1434,6 @@ export default function App() {
 
 
       {/* Modales */}
-      <AddDeviceModal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        ssids={data.router.ssids}
-        onSubmit={handleAddDevice}
-      />
       <ExpirationModal
         item={expirationTarget}
         ssids={data.router.ssids}

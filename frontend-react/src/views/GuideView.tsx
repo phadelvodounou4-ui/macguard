@@ -4,9 +4,7 @@ import {
   ChevronDown,
   BookOpen,
   Shield,
-  Wifi,
   Clock,
-  Settings,
   CheckCircle2,
   AlertTriangle,
   Lock,
@@ -23,12 +21,6 @@ interface GuideStep {
   target: ViewId;
 }
 
-interface GuideModuleGroup {
-  group: string;
-  Icon: React.ComponentType<{ className?: string }>;
-  items: Array<{ id: ViewId; name: string; summary: string }>;
-}
-
 interface FaqItem {
   question: string;
   answer: string;
@@ -38,9 +30,9 @@ const QUICK_STEPS: GuideStep[] = [
   {
     num: '01',
     title: 'Vérifier la connexion à la box',
-    desc: 'Assurez-vous que la session avec votre box Celtis est ouverte et que les réseaux 2,4 GHz et 5 GHz sont bien détectés.',
-    actionLabel: 'Voir les infos routeur',
-    target: 'routeur',
+    desc: 'Assurez-vous que la session avec votre box Celtis est ouverte (Paramètres › Connexion à la box) et que les réseaux 2,4 GHz et 5 GHz sont bien détectés.',
+    actionLabel: 'Ouvrir les paramètres',
+    target: 'parametres',
   },
   {
     num: '02',
@@ -62,82 +54,6 @@ const QUICK_STEPS: GuideStep[] = [
     desc: 'Fixez une coupure à date précise ou activez un forfait de 24 h de connexion réelle valable sur une fenêtre de 48 h.',
     actionLabel: 'Gérer les programmations',
     target: 'programmations',
-  },
-];
-
-const MODULE_GROUPS: GuideModuleGroup[] = [
-  {
-    group: 'Appareils Wi-Fi',
-    Icon: Wifi,
-    items: [
-      {
-        id: 'connectes',
-        name: 'Appareils connectés',
-        summary: 'Affiche en direct les équipements actuellement actifs sur le Wi-Fi et leur volume échangé.',
-      },
-      {
-        id: 'autorises',
-        name: 'Appareils autorisés',
-        summary: 'Regroupe la liste blanche, les accès expirés et les équipements bloqués ou retirés.',
-      },
-      {
-        id: 'decouverte',
-        name: 'Connecter un appareil',
-        summary: 'Ouvre le Wi-Fi pendant un délai choisi afin de repérer puis valider ou refuser les nouveaux venus.',
-      },
-      {
-        id: 'programmations',
-        name: 'Programmations',
-        summary: 'Permet d’attribuer une date de fin d’accès ou un forfait 24 h / 48 h et de suivre le temps restant.',
-      },
-    ],
-  },
-  {
-    group: 'Sécurité & réseau',
-    Icon: Shield,
-    items: [
-      {
-        id: 'filtrage',
-        name: 'Filtrage MAC',
-        summary: 'Active ou suspend la protection, bascule entre liste blanche/noire et contrôle la capacité de chaque bande.',
-      },
-      {
-        id: 'surveillance',
-        name: 'Surveillance',
-        summary: 'Suit l’état de la session box, la capture locale, les alertes de consommation élevée et le trafic par appareil.',
-      },
-      {
-        id: 'historique',
-        name: 'Historique',
-        summary: 'Conserve le journal chronologique filtrable de toutes les autorisations, refus, blocages et expirations.',
-      },
-      {
-        id: 'routeur',
-        name: 'Infos routeur',
-        summary: 'Présente l’état brut de la box Celtis et la liste exacte des réseaux Wi-Fi (SSID) exposés.',
-      },
-    ],
-  },
-  {
-    group: 'Système',
-    Icon: Settings,
-    items: [
-      {
-        id: 'parametres',
-        name: 'Paramètres',
-        summary: 'Centralise la limite d’appareils, le seuil d’alerte en Mo, la session routeur et le thème clair/sombre.',
-      },
-      {
-        id: 'securite',
-        name: 'Utilisateurs & sécurité',
-        summary: 'Résume la protection du poste local et permet de consulter temporairement les identifiants ou fermer la session.',
-      },
-      {
-        id: 'diagnostic',
-        name: 'Diagnostic',
-        summary: 'Signale les anomalies éventuelles et permet de copier un rapport technique complet en un clic.',
-      },
-    ],
   },
 ];
 
@@ -178,7 +94,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Que se passe-t-il si je quitte la page pendant le mode découverte ?',
     answer:
-      'Le compte à rebours continue en arrière-plan et le filtrage MAC est rétabli automatiquement à zéro. Vous pouvez aussi refermer manuellement le Wi-Fi à tout moment depuis le bandeau d’alerte en haut.',
+      'Le compte à rebours continue en arrière-plan et le filtrage MAC est rétabli automatiquement à zéro. Vous pouvez aussi refermer manuellement le Wi-Fi à tout moment depuis le bouton « Fermer le Wi-Fi maintenant » de l’écran « Connecter un appareil » (bouton +).',
   },
   {
     question: 'Pourquoi un appareil déjà autorisé apparaît-il comme « nouveau » ?',
@@ -188,12 +104,12 @@ const FAQS: FaqItem[] = [
   {
     question: 'Comment réautoriser un appareil bloqué, expiré ou retiré ?',
     answer:
-      'Rendez-vous dans « Appareils autorisés », sélectionnez l’onglet « Expirés » ou « Bloqués », puis cliquez sur « Réautoriser » à droite de la ligne concernée.',
+      'Rendez-vous dans « Appareils », ouvrez l’onglet « Expirés » ou « Bloqués », puis cliquez sur « Réautoriser » sous l’appareil concerné.',
   },
   {
     question: 'Que faire si la box Celtis est affichée « Hors ligne » ?',
     answer:
-      'Cliquez sur « Reconnecter » dans le bandeau d’alerte en haut ou dans « Paramètres ». Évitez d’ouvrir en même temps l’interface d’administration de la box sur un autre appareil, car elle ne tolère qu’une session active.',
+      'Ouvrez « Paramètres » › « Connexion à la box » puis cliquez sur « Connecter ». Évitez d’ouvrir en même temps l’interface d’administration de la box sur un autre appareil, car elle ne tolère qu’une session active.',
   },
   {
     question: 'Où trouver les options de thème et de déconnexion ?',

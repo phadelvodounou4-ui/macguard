@@ -135,7 +135,7 @@ export function LoginScreen({
 
   return (
     <div
-      className="min-h-[100dvh] bg-[#f4f5fb] text-[#111827] flex flex-col overflow-hidden"
+      className="min-h-[100dvh] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink)] flex flex-col overflow-hidden"
       style={{
         fontFamily: 'Manrope, sans-serif',
         paddingTop: 'max(16px, env(safe-area-inset-top))',
@@ -160,11 +160,11 @@ export function LoginScreen({
                 <Shield className="w-7 h-7 text-white" aria-hidden="true" />
               </span>
             </div>
-            <p className="text-[20px] font-extrabold tracking-[-0.01em] text-[#111827]">MacGuard</p>
-            <h1 className="mt-3 text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[#111827]">
+            <p className="text-[20px] font-extrabold tracking-[-0.01em] text-[var(--mg-ink)]">MacGuard</p>
+            <h1 className="mt-3 text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[var(--mg-ink)]">
               {standalone ? 'Connexion à votre box' : 'Connexion à MacGuard'}
             </h1>
-            <p className="mt-1.5 text-[13px] leading-snug text-[#6b7280]">
+            <p className="mt-1.5 text-[13px] leading-snug text-[var(--mg-ink-muted)]">
               {standalone ? 'Connectez-vous au routeur depuis ce téléphone.' : "Accédez à la console d'administration."}
             </p>
           </div>
@@ -172,7 +172,7 @@ export function LoginScreen({
           {/* 3. Carte */}
           <section
             key={shakeKey}
-            className={`mg-login-enter rounded-[28px] border border-[#e9eaf2] bg-white p-6 ${error ? 'mg-shake' : ''}`}
+            className={`mg-login-enter rounded-[28px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-6 ${error ? 'mg-shake' : ''}`}
             style={{ boxShadow: '0 18px 50px rgba(17,24,39,0.08), 0 2px 8px rgba(17,24,39,0.04)' }}
           >
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
@@ -181,15 +181,15 @@ export function LoginScreen({
                   {!editAddress ? (
                     <div className="flex items-center justify-between gap-3 min-h-[44px] px-1">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-[10px] bg-[#f4f5fb] text-[#6b7280] flex items-center justify-center shrink-0">
+                        <span className="w-8 h-8 rounded-[10px] bg-[var(--mg-surface-subtle)] text-[var(--mg-ink-muted)] flex items-center justify-center shrink-0">
                           <Server className="w-4 h-4" aria-hidden="true" />
                         </span>
-                        <span className="text-[13px] font-mono text-[#4b5563] truncate">{addressDisplay}</span>
+                        <span className="text-[13px] font-mono text-[var(--mg-ink-secondary)] truncate">{addressDisplay}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => { setEditAddress(true); window.setTimeout(() => serverRef.current?.focus(), 0); }}
-                        className="shrink-0 text-[13px] font-bold text-[#4338ca] px-2 py-2 rounded-[10px] hover:bg-[#eef2ff] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+                        className="shrink-0 text-[13px] font-bold text-[var(--mg-accent)] px-2 py-2 rounded-[10px] hover:bg-[var(--mg-accent-soft)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)]"
                       >
                         Modifier
                       </button>
@@ -197,11 +197,11 @@ export function LoginScreen({
                   ) : (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <label htmlFor="mg-login-server" className="block text-[13px] font-bold text-[#374151]">Adresse de la box</label>
-                        <button type="button" onClick={() => setEditAddress(false)} className="text-[12px] font-semibold text-[#6b7280] px-1 py-1 cursor-pointer">OK</button>
+                        <label htmlFor="mg-login-server" className="block text-[13px] font-bold text-[var(--mg-ink)]">Adresse de la box</label>
+                        <button type="button" onClick={() => setEditAddress(false)} className="text-[12px] font-semibold text-[var(--mg-ink-muted)] px-1 py-1 cursor-pointer">OK</button>
                       </div>
                       <div className="relative">
-                        <Server className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#9ca3af]" aria-hidden="true" />
+                        <Server className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[var(--mg-ink-muted)]" aria-hidden="true" />
                         <input
                           ref={serverRef}
                           id="mg-login-server"
@@ -215,7 +215,7 @@ export function LoginScreen({
                           autoCorrect="off"
                           spellCheck={false}
                           disabled={busy}
-                          className="w-full h-[56px] rounded-[16px] border border-[#e5e7eb] bg-white pl-11 pr-4 text-[14px] font-mono text-[#111827] placeholder:text-[#9ca3af] outline-none transition-all duration-150 focus:border-[#4338ca] focus:ring-4 focus:ring-[#4338ca]/10 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
+                          className="w-full h-[56px] rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-4 text-[14px] font-mono text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
                         />
                       </div>
                     </div>
@@ -224,11 +224,11 @@ export function LoginScreen({
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="mg-login-username" className="block text-[13px] font-bold text-[#374151]">
+                <label htmlFor="mg-login-username" className="block text-[13px] font-bold text-[var(--mg-ink)]">
                   {standalone ? 'Identifiant' : "Identifiant"}
                 </label>
                 <div className="relative">
-                  <User className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#9ca3af]" aria-hidden="true" />
+                  <User className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[var(--mg-ink-muted)]" aria-hidden="true" />
                   <input
                     ref={usernameRef}
                     id="mg-login-username"
@@ -242,17 +242,17 @@ export function LoginScreen({
                     spellCheck={false}
                     autoFocus={standalone ? !routerUsername : false}
                     disabled={busy}
-                    className="w-full h-[56px] rounded-[16px] border border-[#e5e7eb] bg-white pl-11 pr-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] outline-none transition-all duration-150 focus:border-[#4338ca] focus:ring-4 focus:ring-[#4338ca]/10 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
+                    className="w-full h-[56px] rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-4 text-[15px] text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="mg-login-password" className="block text-[13px] font-bold text-[#374151]">
+                <label htmlFor="mg-login-password" className="block text-[13px] font-bold text-[var(--mg-ink)]">
                   Mot de passe
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#9ca3af]" aria-hidden="true" />
+                  <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[var(--mg-ink-muted)]" aria-hidden="true" />
                   <input
                     ref={passwordRef}
                     id="mg-login-password"
@@ -263,7 +263,7 @@ export function LoginScreen({
                     autoComplete="current-password"
                     autoFocus={standalone ? (Boolean(routerUsername) && !routerPassword) : true}
                     disabled={busy}
-                    className="w-full h-[56px] rounded-[16px] border border-[#e5e7eb] bg-white pl-11 pr-12 text-[15px] text-[#111827] placeholder:text-[#9ca3af] outline-none transition-all duration-150 focus:border-[#4338ca] focus:ring-4 focus:ring-[#4338ca]/10 disabled:bg-[#f9fafb] disabled:text-[#6b7280]"
+                    className="w-full h-[56px] rounded-[16px] border border-[var(--mg-border)] bg-[var(--mg-surface)] pl-11 pr-12 text-[15px] text-[var(--mg-ink)] placeholder:text-[var(--mg-ink-muted)] outline-none transition-all duration-150 focus:border-[var(--mg-accent)] focus:ring-4 focus:ring-[var(--mg-accent)]/10 disabled:bg-[var(--mg-surface-subtle)] disabled:text-[var(--mg-ink-muted)]"
                   />
                   <button
                     type="button"
@@ -271,7 +271,7 @@ export function LoginScreen({
                     aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     aria-pressed={showPassword}
                     disabled={busy}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-[12px] text-[#6b7280] hover:bg-[#f4f5fb] hover:text-[#111827] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-[12px] text-[var(--mg-ink-muted)] hover:bg-[var(--mg-surface-subtle)] hover:text-[var(--mg-ink)] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)]"
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
                   </button>
@@ -281,12 +281,12 @@ export function LoginScreen({
               {standalone && (
                 <div className="flex items-center justify-between gap-3 min-h-[44px] py-0.5">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[13px] font-medium text-[#374151]">Se souvenir du mot de passe</span>
+                    <span className="text-[13px] font-medium text-[var(--mg-ink)]">Se souvenir du mot de passe</span>
                     <button
                       type="button"
                       aria-label="Informations sur la mémorisation du mot de passe"
                       onClick={() => setRememberInfoOpen(true)}
-                      className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#6b7280] hover:bg-[#f4f5fb] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+                      className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[var(--mg-ink-muted)] hover:bg-[var(--mg-surface-subtle)] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)]"
                     >
                       <Info className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -298,35 +298,35 @@ export function LoginScreen({
                     aria-label="Se souvenir du mot de passe"
                     onClick={() => setRemember((v) => !v)}
                     disabled={busy}
-                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border px-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2 disabled:opacity-60 ${
-                      remember ? 'bg-[#4338ca] border-[#4338ca]' : 'bg-[#d1d5db] border-[#c4c9d4]'
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border px-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2 disabled:opacity-60 ${
+                      remember ? 'bg-[var(--mg-primary)] border-[var(--mg-accent)]' : 'bg-[var(--mg-border-strong)] border-[var(--mg-border-strong)]'
                     }`}
                   >
-                    <span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${remember ? 'translate-x-5' : 'translate-x-0'}`} aria-hidden="true" />
+                    <span className={`block h-5 w-5 rounded-full bg-[var(--mg-surface)] shadow-sm transition-transform duration-200 ${remember ? 'translate-x-5' : 'translate-x-0'}`} aria-hidden="true" />
                   </button>
                 </div>
               )}
 
               {standalone && (
-                <div className="flex items-start gap-2 rounded-[12px] bg-[#fffbeb] border border-[#fde68a] px-3 py-2.5">
-                  <AlertIcon className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" aria-hidden="true" />
-                  <p className="text-[11.5px] leading-snug text-[#92400e] break-words">
+                <div className="flex items-start gap-2 rounded-[12px] bg-[var(--mg-warning-soft)] border border-[var(--mg-warning-border)] px-3 py-2.5">
+                  <AlertIcon className="w-4 h-4 text-[var(--mg-warning)] shrink-0 mt-0.5" aria-hidden="true" />
+                  <p className="text-[11.5px] leading-snug text-[var(--mg-warning)] break-words">
                     <span className="font-bold">Une seule connexion admin à la fois.</span>
                   </p>
                 </div>
               )}
 
               {error && (
-                <div role="alert" className="rounded-[14px] border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-[#991b1b]">
+                <div role="alert" className="rounded-[14px] border border-[var(--mg-danger-border)] bg-[var(--mg-danger-soft)] px-3.5 py-3 text-[var(--mg-danger)]">
                   <p className="text-[12.5px] leading-snug font-semibold break-words">{error}</p>
-                  <p className="mt-1.5 text-[11.5px] leading-snug text-[#991b1b] break-words">{SINGLE_ADMIN_MSG}</p>
+                  <p className="mt-1.5 text-[11.5px] leading-snug text-[var(--mg-danger)] break-words">{SINGLE_ADMIN_MSG}</p>
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full min-h-[56px] inline-flex items-center justify-center gap-2.5 rounded-[16px] text-white text-[16px] font-extrabold px-4 py-3 transition-all duration-150 cursor-pointer active:scale-[0.985] disabled:opacity-75 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca] focus-visible:ring-offset-2"
+                className="w-full min-h-[56px] inline-flex items-center justify-center gap-2.5 rounded-[16px] text-white text-[16px] font-extrabold px-4 py-3 transition-all duration-150 cursor-pointer active:scale-[0.985] disabled:opacity-75 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)] focus-visible:ring-offset-2"
                 style={{ background: 'linear-gradient(135deg, #5b4ff0 0%, #4338ca 100%)', boxShadow: '0 10px 24px rgba(67,56,202,0.30)' }}
               >
                 {busy ? (
@@ -343,7 +343,7 @@ export function LoginScreen({
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-[#6b7280] hover:text-[#4338ca] cursor-pointer rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-[var(--mg-ink-muted)] hover:text-[var(--mg-accent)] cursor-pointer rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)]"
             >
               Besoin d'aide ?
             </button>
@@ -365,7 +365,7 @@ export function LoginScreen({
       {/* Bottom sheet: info mémorisation */}
       {rememberInfoOpen && (
         <BottomSheet title="Se souvenir du mot de passe" onClose={() => setRememberInfoOpen(false)}>
-          <p className="text-[14px] leading-relaxed text-[#4b5563]">
+          <p className="text-[14px] leading-relaxed text-[var(--mg-ink-secondary)]">
             Pratique pour vous reconnecter plus vite. À éviter sur un téléphone partagé. L'identifiant est toujours mémorisé ; le mot de passe seulement si vous cochez cette option.
           </p>
         </BottomSheet>
@@ -377,8 +377,8 @@ export function LoginScreen({
 function HelpRow({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="w-8 h-8 rounded-[10px] bg-[#eef2ff] text-[#4338ca] flex items-center justify-center shrink-0">{icon}</span>
-      <p className="text-[13px] leading-snug text-[#4b5563] pt-1.5 break-words">{text}</p>
+      <span className="w-8 h-8 rounded-[10px] bg-[var(--mg-accent-soft)] text-[var(--mg-accent)] flex items-center justify-center shrink-0">{icon}</span>
+      <p className="text-[13px] leading-snug text-[var(--mg-ink-secondary)] pt-1.5 break-words">{text}</p>
     </div>
   );
 }
@@ -397,16 +397,16 @@ function BottomSheet({ title, onClose, children }: { title: string; onClose: () 
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[#e5e7eb] bg-white p-5 shadow-2xl"
+        className="w-full sm:max-w-[520px] sm:mb-6 rounded-t-[24px] sm:rounded-[24px] border border-[var(--mg-border)] bg-[var(--mg-surface)] p-5 shadow-2xl"
         style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
       >
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true" />
+        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[var(--mg-border-strong)]" aria-hidden="true" />
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h3 className="text-[17px] font-extrabold text-[#111827]">{title}</h3>
+          <h3 className="text-[17px] font-extrabold text-[var(--mg-ink)]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-[10px] text-[#6b7280] hover:bg-[#f4f5fb] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-[10px] text-[var(--mg-ink-muted)] hover:bg-[var(--mg-surface-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mg-accent)]"
             aria-label="Fermer"
           >
             <ChevronDown className="w-5 h-5" aria-hidden="true" />
