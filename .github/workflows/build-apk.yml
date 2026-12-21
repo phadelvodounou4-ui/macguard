@@ -57,6 +57,10 @@ jobs:
         working-directory: frontend-react
         run: node scripts/apply-native-plugin.mjs
 
+      - name: Apply stable debug keystore (keeps app data on update)
+        working-directory: frontend-react
+        run: node scripts/apply-debug-keystore.mjs
+
       - name: Apply MacGuard launcher icons
         working-directory: frontend-react
         run: |

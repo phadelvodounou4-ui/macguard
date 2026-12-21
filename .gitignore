@@ -20,6 +20,7 @@ dist/
 *.apk
 *.idsig
 *.keystore
+!frontend-react/android-keystore/macguard-debug.keystore
 
 # Outils Android (binaires lourds, préinstallés ailleurs)
 tools/android/
