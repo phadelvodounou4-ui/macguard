@@ -108,19 +108,6 @@ export function DashboardView({
                   : `${connectedDevices.length} appareil${connectedDevices.length > 1 ? 's' : ''} actif${connectedDevices.length > 1 ? 's' : ''} sur ${ssids.length} bandes Wi-Fi · sync. ${formatRelativeTime(router.lastSync).toLowerCase()}`}
               </p>
 
-              <div className="mt-3 flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
-                <Button variant="hero" size="sm" onClick={() => onNavigate('connect')}>
-                  Connecter un appareil
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('mac-filter')}
-                  className="inline-flex h-9 items-center justify-center px-3 rounded-[8px] text-[13px] font-medium text-[#d8e3f4] border border-white/15 hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Réglages du filtrage
-                </button>
-              </div>
             </div>
           </div>
 
@@ -156,6 +143,20 @@ export function DashboardView({
               </span>
             </div>
           </div>
+        </div>
+
+        <div className="mt-4 flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
+          <Button variant="hero" size="sm" onClick={() => onNavigate('connect')}>
+            Connecter un appareil
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Button>
+          <button
+            type="button"
+            onClick={() => onNavigate('mac-filter')}
+            className="inline-flex h-9 items-center justify-center px-3 rounded-[8px] text-[13px] font-medium text-[#d8e3f4] border border-white/15 hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Réglages du filtrage
+          </button>
         </div>
       </section>
 
